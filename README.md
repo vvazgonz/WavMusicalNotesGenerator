@@ -4,9 +4,18 @@ Me desperté un día con ganas de crear un generador de notas musicales, ya que 
 
 ## Uso
 
-Requiere Python 3.11 o posterior con `numpy` y `scipy`. Para guardar en FLAC, OGG o MP3, también `soundfile`.
+Requiere Python 3.11 o posterior. Para instalar lo necesario en un entorno propio:
 
 ```sh
+python -m venv .venv
+source .venv/bin/activate          # en fish, activate.fish; en Windows, .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+`soundfile` solo hace falta para guardar en FLAC, OGG o MP3.
+
+```sh
+python main.py --listar                     # estilos, voces, intros e instrumentos
 python main.py                              # pieza nueva; muestra su semilla
 python main.py --semilla 42 --salida a.wav  # repite siempre la misma pieza
 python main.py --modo menor                 # fija la escala: mayor o menor
@@ -107,3 +116,8 @@ Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el i
 - `musica/orquesta.py`: instrumentos y comprobación de sus datos.
 - `musica/mezcla.py`: efectos y estéreo.
 - `musica/salida.py`: guardado en cada formato.
+- `musica/listado.py`: resumen que muestra `--listar`.
+
+## Licencia
+
+El código y los estilos se publican con la [licencia MIT](LICENSE): puedes usarlos, modificarlos y compartirlos conservando el aviso. La licencia no pone condiciones a la música que generes con el programa.

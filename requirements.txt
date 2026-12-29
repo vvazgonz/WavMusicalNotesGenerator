@@ -1,0 +1,3 @@
+numpy
+scipy
+soundfile  # solo para guardar en FLAC, OGG o MP3

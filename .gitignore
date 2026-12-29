@@ -3,3 +3,4 @@ __pycache__/
 *.flac
 *.ogg
 *.mp3
+.venv/

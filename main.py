@@ -4,6 +4,7 @@ import re
 
 from musica.archivos import cargar_estilo, estilos_disponibles
 from musica.estilos import ESCALAS
+from musica.listado import listar
 from musica.melodia import componer_armonicos
 from musica.mezcla import SAMPLERATE, a_int16, mezclar, mezclar_estereo
 from musica.orquesta import SENOIDAL
@@ -23,8 +24,11 @@ def leer_duracion(texto):
 
 def main():
     parser = argparse.ArgumentParser(description="Genera música al azar.")
+    parser.add_argument("--listar", action="store_true",
+                        help="muestra los estilos y los instrumentos, y termina; con --estilo, "
+                             "solo ese")
     parser.add_argument("--semilla", type=int, help="repite una pieza anterior")
-    parser.add_argument("--estilo", default="pop",
+    parser.add_argument("--estilo",
                         help=f"{', '.join(estilos_disponibles())}, o la ruta de un archivo .toml; "
                              "por defecto, pop")
     parser.add_argument("--modo", choices=[*ESCALAS, "armonicos"],
@@ -44,11 +48,14 @@ def main():
     parser.add_argument("--salida", default="melodia_generada.wav",
                         help="archivo de salida: .wav, .flac, .ogg o .mp3")
     args = parser.parse_args()
+    if args.listar:
+        print(listar(args.estilo))
+        return
     try:
         comprobar_salida(args.salida)
     except ValueError as error:
         parser.error(str(error))
-    if args.modo == "armonicos" and (args.estilo != "pop" or args.voces or args.solista
+    if args.modo == "armonicos" and (args.estilo or args.voces or args.solista
                                      or args.coro or args.cancion or args.duracion):
         parser.error("--modo armonicos solo admite --semilla y --salida")
 
@@ -57,10 +64,11 @@ def main():
     if args.modo == "armonicos":
         pista = mezclar(componer_armonicos(rng), {"senoidal": SENOIDAL})
     else:
+        nombre = args.estilo or "pop"
         try:
-            estilo, orquesta = cargar_estilo(args.estilo, args.solista, args.coro)
+            estilo, orquesta = cargar_estilo(nombre, args.solista, args.coro)
         except (OSError, ValueError) as error:  # incluye los errores de sintaxis TOML
-            parser.error(f"no se pudo usar el estilo {args.estilo}: {error}")
+            parser.error(f"no se pudo usar el estilo {nombre}: {error}")
         if args.modo not in (None, *estilo.progresiones):
             parser.error(f"ese estilo solo admite los modos: {', '.join(estilo.progresiones)}")
         if args.intro and not (args.cancion or args.duracion):
