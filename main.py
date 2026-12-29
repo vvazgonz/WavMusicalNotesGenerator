@@ -29,6 +29,12 @@ def leer_canciones(texto):
     return int(texto)
 
 
+def leer_forma(texto):
+    if not texto.isdecimal() or not int(texto):
+        raise argparse.ArgumentTypeError("debe ser el número de una forma, desde 1")
+    return int(texto)
+
+
 def leer_fundido(texto):
     if not re.fullmatch(r"\d+(\.\d+)?", texto) or float(texto) > 8:
         raise argparse.ArgumentTypeError("debe ser un número de segundos, de 0 a 8")
@@ -49,6 +55,7 @@ def crear_album(args, semilla, estilos, voces):
             minutos, segundos = divmod(muestras // SAMPLERATE, 60)
             print(f"{numero:2}. {minutos}:{segundos:02}  {cancion.nombre_estilo}, "
                   f"semilla {cancion.semilla}: {cancion.plan.tonalidad()}, "
+                  f"forma {cancion.plan.numero_forma}, "
                   f"intro {cancion.plan.intro or 'ninguna'}", flush=True)
             muestras += len(audio)
             yield audio
@@ -81,6 +88,9 @@ def main():
                         help="duración aproximada de la canción; no hace falta añadir --cancion")
     parser.add_argument("--intro", help="intro de la canción, entre las del estilo; "
                                         "por defecto, al azar")
+    parser.add_argument("--forma", type=leer_forma, metavar="N",
+                        help="número de la forma de la canción, entre las del estilo "
+                             "(--listar las muestra); por defecto, al azar")
     parser.add_argument("--album", type=leer_canciones, metavar="N",
                         help="enlaza N canciones distintas en un solo archivo; --duracion es "
                              "la de cada una")
@@ -100,13 +110,15 @@ def main():
         parser.error(str(error))
     if args.modo == "armonicos" and (args.estilo or args.voces or args.solista
                                      or args.coro or args.cancion or args.duracion
-                                     or args.album):
+                                     or args.album or args.forma):
         parser.error("--modo armonicos solo admite --semilla y --salida")
 
     if args.fundido is not None and not args.album:
         parser.error("--fundido necesita --album")
     if args.album and args.intro:
         parser.error("--intro no se puede usar con --album: cada canción sortea la suya")
+    if args.album and args.forma:
+        parser.error("--forma no se puede usar con --album: cada canción sortea la suya")
     nombres = args.estilo or ["pop"]
     if len(nombres) > 1 and not args.album:
         parser.error("solo se pueden indicar varios estilos con --album")
@@ -140,7 +152,13 @@ def main():
             parser.error("--intro necesita --cancion o --duracion")
         if args.intro and args.intro not in estilo.intros:
             parser.error(f"ese estilo tiene las intros: {', '.join(estilo.intros)}")
-        plan = planificar(rng, estilo, args.modo, args.cancion, args.duracion, args.intro)
+        if args.forma and not (args.cancion or args.duracion):
+            parser.error("--forma necesita --cancion o --duracion")
+        if args.forma and args.forma > len(estilo.formas):
+            parser.error(f"no existe la forma {args.forma}: ese estilo tiene "
+                         f"{len(estilo.formas)}")
+        plan = planificar(rng, estilo, args.modo, args.cancion, args.duracion, args.intro,
+                          args.forma)
         partitura = componer_pieza(rng, plan, orquesta, voces)
         if not partitura:
             parser.error("ninguna de las voces pedidas tiene instrumento en ese estilo")

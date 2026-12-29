@@ -81,14 +81,22 @@ function leerFormulario() {
     $("semilla").focus();
     throw new Error("La semilla debe ser un número entero, sin signos ni letras.");
   }
-  return {
+  const eleccion = {
     estilo: elegido("estilo"),
     modo: $("modo").value || null,
     intro: $("intro").disabled ? null : $("intro").value || null,
     duracion: duracion === "tiempo" ? Number($("segundos").value) : duracion,
     semilla: texto ? Number(texto) : null,
-    ...cambiosPendientes(),
   };
+  return { ...eleccion, forma: formaQueSuena(eleccion), ...cambiosPendientes() };
+}
+
+// Mientras no cambien el estilo, el modo ni la semilla, se conserva la forma de la pieza: así
+// una favorita antigua, o un estilo que se está editando, no pasa a tener otra.
+function formaQueSuena(eleccion) {
+  const misma = pieza && eleccion.duracion !== "corta"
+    && ["estilo", "modo", "semilla"].every((c) => eleccion[c] === pieza.eleccion[c]);
+  return misma ? pieza.eleccion.forma : null;
 }
 
 function ponerFormulario(eleccion) {
@@ -159,7 +167,7 @@ function mostrarPieza() {
   $("sonar-editor").hidden = false;
   $("nombre").textContent = `${eleccion.estilo}, semilla ${eleccion.semilla}`;
   $("detalles").textContent = [modificada && "con cambios sin guardar", tonalidad,
-    intro && `intro ${intro}`].filter(Boolean).join(", ");
+    eleccion.forma && `forma ${eleccion.forma}`, intro && `intro ${intro}`].filter(Boolean).join(", ");
   $("onda").setAttribute("aria-valuemax", Math.round(segundos));
   $("secciones").replaceChildren(...secciones.map(({ nombre, inicio, fin }) => {
     const rotulo = elemento("span", { textContent: nombre });
@@ -228,7 +236,7 @@ const alternar = () => (audio.paused ? audio.play() : audio.pause());
 
 // --- Favoritas ---
 
-const CAMPOS = ["estilo", "modo", "intro", "duracion", "semilla"];
+const CAMPOS = ["estilo", "modo", "intro", "duracion", "semilla", "forma"];
 const igualQuePieza = (f) => pieza && !pieza.modificada
   && CAMPOS.every((c) => f[c] === pieza.eleccion[c]);
 
@@ -260,7 +268,7 @@ function mostrarFavoritas(lista) {
     }));
     nombre.addEventListener("keydown", (e) => { if (e.key === "Enter") nombre.blur(); });
     const detalles = [f.estilo, `semilla ${f.semilla}`, describirDuracion(f.duracion), f.tonalidad,
-      f.intro && `intro ${f.intro}`].filter(Boolean).join(", ");
+      f.forma && `forma ${f.forma}`, f.intro && `intro ${f.intro}`].filter(Boolean).join(", ");
     const volver = elemento("button", {
       type: "button", className: "volver", textContent: "Escuchar", disabled: ocupada,
       ariaLabel: `Escuchar ${f.nombre || f.estilo}, semilla ${f.semilla}`,

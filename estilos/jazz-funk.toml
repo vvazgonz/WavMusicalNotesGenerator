@@ -64,8 +64,11 @@ platillo = [
 
 # Forma de la canción (--cancion). Hay intro, A, B, solo, puente y final, de cuatro compases.
 [cancion]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
 forma = [
-  "intro", "A", "A", "B", "A", "solo", "solo", "solo", "B", "puente", "A", "A", "final",
+  ["intro", "A", "A", "B", "A", "solo", "solo", "solo", "B", "puente", "A", "A", "final"],
+  ["intro", "A", "B", "A", "solo", "solo", "B", "A", "solo", "puente", "A", "final"],
+  ["intro", "B", "A", "A", "solo", "solo", "B", "A", "A", "final"],
 ]
 
 [cancion.intros.bateria]

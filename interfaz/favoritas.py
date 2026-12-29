@@ -5,8 +5,13 @@ import os
 from datetime import date
 from threading import Lock
 
-CAMPOS = ["estilo", "modo", "intro", "duracion", "semilla"]
+CAMPOS = ["estilo", "modo", "intro", "duracion", "semilla", "forma"]
 NOMBRE_MAXIMO = 80
+
+
+def con_forma(favorita):
+    """Las antiguas no apuntaban la forma: cada estilo tenía solo la que ahora es la 1."""
+    return {"forma": None if favorita["duracion"] == "corta" else 1} | favorita
 
 
 class Favoritas:
@@ -23,9 +28,9 @@ class Favoritas:
             lista = error
         # Si el archivo está mal no se sobrescribe: puede arreglarse a mano.
         if not isinstance(lista, list) or not all(
-                isinstance(f, dict) and {"id", *CAMPOS} <= set(f) for f in lista):
+                isinstance(f, dict) and {"id", *CAMPOS} <= {"forma", *f} for f in lista):
             raise ValueError(f"no se puede leer {self.ruta}; corrígelo o cámbialo de sitio")
-        return lista
+        return [con_forma(favorita) for favorita in lista]
 
     def escribir(self, lista):
         provisional = self.ruta.with_suffix(".tmp")

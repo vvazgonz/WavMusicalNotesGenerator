@@ -8,6 +8,7 @@ from pathlib import Path
 
 from musica.album import elegir_canciones
 from musica.archivos import cargar_estilo, estilos_incluidos
+from musica.melodia import componer_tema, inventar_motivo
 from musica.pieza import VOCES_PEDIBLES, componer_pieza
 from musica.plan import planificar
 
@@ -29,6 +30,48 @@ class Composicion(unittest.TestCase):
                             self.assertTrue(all(e.inicio >= 0 and e.duracion > 0
                                                 and 20 <= e.frecuencia <= 20000
                                                 and 0 <= e.intensidad <= 1 for e in partitura))
+
+    def test_formas(self):
+        def tema(estilo, semilla, forma):
+            rng = random.Random(semilla)
+            plan = planificar(rng, estilo, None, True, None, None, forma)
+            motivo = inventar_motivo(rng, estilo, plan.acordes_del_tema()[0])
+            return plan.tonica, plan.tempo, plan.intro, componer_tema(rng, plan, motivo)
+
+        for nombre in estilos_incluidos():
+            with self.subTest(estilo=nombre):
+                estilo, _ = cargar_estilo(nombre)
+                numeros = range(1, len(estilo.formas) + 1)
+                planes = [componer(nombre, 5, True, forma=numero)[0] for numero in numeros]
+                self.assertEqual([plan.forma for plan in planes], estilo.formas)
+                for semilla in range(5):
+                    self.assertTrue(all(tema(estilo, semilla, None) == tema(estilo, semilla, n)
+                                        for n in numeros))
+                sorteos = [[planificar(random.Random(s), estilo, None, True).numero_forma
+                            for s in range(60)] for _ in range(2)]
+                self.assertEqual(*sorteos)
+                self.assertEqual(set(sorteos[0]), set(numeros))
+
+    def test_duracion_conserva_la_forma(self):
+        estilo, _ = cargar_estilo("rock")
+        for semilla in range(20):
+            cancion = planificar(random.Random(semilla), estilo, None, True)
+            medida = planificar(random.Random(semilla), estilo, None, False, 180)
+            self.assertEqual(cancion.numero_forma, medida.numero_forma)
+        corta = planificar(random.Random(5), estilo)
+        self.assertEqual((corta.numero_forma, corta.forma), (0, ["A", "A", "B", "A"]))
+
+    def test_empezar_por_la_b_no_cambia_el_tema(self):
+        planes = [self.con_estilo(f"[cancion]\nforma = {forma}")[0]
+                  for forma in ('["A", "B", "A"]', '[["B", "A", "B", "A"]]')]
+        self.assertEqual([plan.numero_forma for plan in planes], [1, 1])
+        for semilla in range(10):
+            temas = []
+            for plan in planes:
+                rng = random.Random(semilla)
+                motivo = inventar_motivo(rng, plan.estilo, plan.acordes_del_tema()[0])
+                temas.append((motivo, componer_tema(rng, plan, motivo)))
+            self.assertEqual(*temas)
 
     def test_una_voz_aislada_toca_lo_mismo(self):
         estilo, orquesta = cargar_estilo("salsa")

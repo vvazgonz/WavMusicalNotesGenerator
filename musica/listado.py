@@ -14,7 +14,9 @@ def describir_estilo(nombre):
     lineas = [f"modos: {', '.join(estilo.progresiones)}",
               f"tempo: {estilo.tempo[0]} a {estilo.tempo[1]}",
               f"voces: {', '.join(voces)}",
-              f"intros: {', '.join(estilo.intros)}"]
+              f"intros: {', '.join(estilo.intros)}",
+              *(f"forma {numero}: {'-'.join(forma)}"
+                for numero, forma in enumerate(estilo.formas, 1))]
     if propios:
         lineas.append(f"instrumentos propios: {', '.join(propios)}")
     return "\n    ".join([f"  {nombre}", *lineas])

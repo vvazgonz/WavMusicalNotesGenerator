@@ -52,6 +52,14 @@ frecuencia = 560
 patrones = [[0, [0.5, 0.5], 1, [1.5, 0.5], 2, [2.5, 0.5], 3, [3.5, 0.5],
              4, [4.75, 0.6], 5, [5.5, 0.5], 6, [6.5, 0.5], [6.75, 0.6], 7, [7.5, 0.5]]]
 
+[cancion]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
+  ["intro", "A", "A", "B", "A", "puente", "solo", "solo", "solo", "B", "A", "final"],
+  ["intro", "B", "A", "A", "B", "solo", "puente", "B", "solo", "A", "final"],
+]
+
 [cancion.intros.clave]
 clave = 1
 conga_aguda = 2

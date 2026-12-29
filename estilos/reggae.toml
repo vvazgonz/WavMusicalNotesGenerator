@@ -28,6 +28,12 @@ frecuencia = 380
 patrones = [[], [[1.25, 0.5], [1.5, 0.8], [3.25, 0.5], [3.5, 0.8], [3.75, 0.6]]]
 
 [cancion]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
+  ["intro", "A", "B", "A", "B", "puente", "A", "solo", "A", "final"],
+  ["intro", "A", "A", "B", "puente", "solo", "puente", "A", "A", "final"],
+]
 subida = 0
 
 [cancion.intros.bajo]

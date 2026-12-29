@@ -43,7 +43,7 @@ def salto(anteriores, siguiente):
     ajenas = len(notas_de(siguiente) - notas_de(ultimo, ultimo.subida))
     tempo = abs(siguiente.tempo / ultimo.tempo - 1) * 10
     repeticiones = sum(2 * ((plan.tonica, plan.modo) == (siguiente.tonica, siguiente.modo))
-                       + (plan.acordes_de(1) == siguiente.acordes_de(1))
+                       + (plan.acordes_del_tema() == siguiente.acordes_del_tema())
                        + (plan.intro == siguiente.intro) for plan in anteriores)
     return ajenas + tempo + repeticiones
 

@@ -73,11 +73,14 @@ Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y 
 
 Con `--cancion`, la pieza corta de una semilla se convierte en el tema de una canción con intro, solos, puente y final. Las repeticiones varían, y cada sección tiene sus propias voces. `--duracion` repite o recorta las secciones centrales para acercarse al tiempo pedido.
 
-Cada estilo define la suya:
+Cada estilo define una o varias formas, y la semilla elige una:
 
 ```toml
 [cancion]
-forma = ["intro", "A", "A", "B", "solo", "puente", "A", "final"]
+forma = [
+  ["intro", "A", "A", "B", "solo", "puente", "A", "final"],
+  ["intro", "B", "A", "B", "solo", "A", "final"],
+]
 subida = 2                # semitonos que sube en la última A
 
 [cancion.intros.bajo]     # cada canción sortea una de las intros del estilo
@@ -93,7 +96,11 @@ puente = 0.3
 climax = 1
 ```
 
-El programa muestra qué intro ha tocado, y `--intro bajo` elige una concreta. Si un estilo define sus intros, sustituyen a las heredadas. El instrumento de los solos se elige con `solo` en `[voces]`.
+Si solo hay una forma, basta con su lista: `forma = ["intro", "A", "B", "A"]`. Todas deben tener al menos una A, y o todas llevan intro o ninguna. Las de un estilo sustituyen a las heredadas. Añadir, quitar o reordenar formas cambia la que toca a cada semilla.
+
+El programa muestra el número de la forma que ha tocado, `--forma 2` elige una concreta y `--listar` las enseña todas. La forma 1 de cada estilo incluido es la que tenían todas sus canciones en la versión 1.0.0: con `--forma 1`, las semillas de entonces suenan igual.
+
+También muestra qué intro ha tocado, y `--intro bajo` elige una concreta. Si un estilo define sus intros, sustituyen a las heredadas. El instrumento de los solos se elige con `solo` en `[voces]`.
 
 ## Álbumes
 
@@ -105,7 +112,7 @@ python main.py --album 6 --estilo jazz-funk electro-funk --salida album.ogg
 
 Los estilos se alternan. Cada canción se elige entre varias para que su tonalidad y su tempo sigan bien a los de la anterior, y entra mientras esta se apaga; `--fundido` cambia los segundos que se solapan. `--duracion` es la de cada canción.
 
-El programa muestra en qué minuto empieza cada una y su semilla. Con ella puedes generarla suelta: `--semilla N --estilo jazz-funk --cancion`, junto con las mismas opciones que usaras en el álbum.
+El programa muestra en qué minuto empieza cada una, su semilla y su forma. Con ella puedes generarla suelta: `--semilla N --estilo jazz-funk --cancion`, junto con las mismas opciones que usaras en el álbum.
 
 ## Crear un estilo
 
@@ -227,7 +234,7 @@ python -m unittest                     # todos, en menos de un minuto
 python -m unittest tests.test_errores  # solo una parte
 ```
 
-Comprueban que cada semilla sigue dando la misma pieza, que los estilos componen en todos sus modos e intros, que un TOML mal escrito da un mensaje claro y que todos los formatos se guardan bien.
+Comprueban que cada semilla sigue dando la misma pieza, que los estilos componen en todos sus modos, intros y formas, que un TOML mal escrito da un mensaje claro y que todos los formatos se guardan bien.
 
 Las semillas se comparan con `tests/referencias.json`. Si añades un estilo, o cambias uno a propósito, actualízalo:
 

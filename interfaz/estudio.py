@@ -47,7 +47,7 @@ def listar_estilos():
         estilos.append({"nombre": nombre, "propio": nombre in propios,
                         "descripcion": describir(nombre),
                         "modos": list(estilo.progresiones), "tempo": list(estilo.tempo),
-                        "intros": list(estilo.intros) if "intro" in estilo.forma else []})
+                        "intros": list(estilo.intros) if "intro" in estilo.formas[0] else []})
     return estilos
 
 
@@ -56,7 +56,7 @@ def formatos_disponibles():
 
 
 def leer_eleccion(datos):
-    """Comprueba lo que llega de la página: estilo, modo, intro, duración y semilla.
+    """Comprueba lo que llega de la página: estilo, modo, intro, duración, semilla y forma.
 
     La duración es "corta", "cancion" o los segundos. Lo que se deja al azar es None.
     """
@@ -76,10 +76,13 @@ def leer_eleccion(datos):
         eleccion["intro"] = None  # las piezas cortas no tienen
     if eleccion["intro"] not in (None, *estilo.intros):
         raise ValueError(f"ese estilo tiene las intros: {', '.join(estilo.intros)}")
+    forma = None if duracion == "corta" else datos.get("forma")
+    if forma is not None and not (type(forma) is int and 1 <= forma <= len(estilo.formas)):
+        raise ValueError(f"no existe la forma {forma}: ese estilo tiene {len(estilo.formas)}")
     semilla = datos.get("semilla")
     if semilla is not None and not (type(semilla) is int and 0 <= semilla <= SEMILLA_MAXIMA):
         raise ValueError(f"la semilla debe ser un número entero de 0 a {SEMILLA_MAXIMA}")
-    return eleccion | {"duracion": duracion, "semilla": semilla}
+    return eleccion | {"duracion": duracion, "semilla": semilla, "forma": forma}
 
 
 @dataclass(frozen=True)
@@ -119,7 +122,10 @@ def crear_pieza(eleccion, cambios=None):
     rng = random.Random(semilla)
     duracion = eleccion["duracion"]
     plan = planificar(rng, estilo, eleccion["modo"], duracion == "cancion",
-                      duracion if type(duracion) is int else None, eleccion["intro"])
+                      duracion if type(duracion) is int else None, eleccion["intro"],
+                      eleccion.get("forma"))
+    # Se apunta la que ha tocado, como la semilla, para poder repetirla.
+    eleccion["forma"] = plan.numero_forma or None
     partitura = componer_pieza(rng, plan, orquesta)
     if not partitura:
         raise ValueError("ninguna voz de ese estilo tiene instrumento")

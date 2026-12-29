@@ -48,9 +48,14 @@ arpegio = [
 ]
 
 [cancion]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
 forma = [
-  "intro", "intro", "A", "B", "A", "solo", "solo", "puente", "puente", "B", "solo", "solo",
-  "A", "A", "final",
+  ["intro", "intro", "A", "B", "A", "solo", "solo", "puente",
+   "puente", "B", "solo", "solo", "A", "A", "final"],
+  ["intro", "intro", "puente", "A", "B", "A", "solo", "puente",
+   "solo", "solo", "B", "A", "A", "final"],
+  ["intro", "intro", "solo", "A", "B", "puente", "A",
+   "solo", "solo", "B", "puente", "B", "A", "final"],
 ]
 subida = 2
 

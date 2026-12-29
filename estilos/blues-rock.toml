@@ -33,7 +33,12 @@ caja = [[0.5, 1.5, 2.5, 3.5]]
 platillo = [[0, 0.5, 0.75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3, 3.5, 3.75]]
 
 [cancion]
-forma = ["intro", "A", "A", "B", "solo", "solo", "A", "final"]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "A", "B", "solo", "solo", "A", "final"],
+  ["intro", "solo", "A", "A", "B", "A", "solo", "A", "final"],
+  ["intro", "A", "B", "A", "solo", "solo", "B", "puente", "A", "final"],
+]
 subida = 0
 
 [instrumentos.organo]

@@ -50,3 +50,11 @@ melodia = "guitarra_surf"
 contraste = "saxofon"
 solo = "guitarra_surf"
 acordes = "guitarra_ritmo"
+
+[cancion]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
+  ["intro", "B", "A", "A", "B", "A", "solo", "A", "final"],
+  ["intro", "A", "A", "B", "solo", "puente", "solo", "B", "A", "final"],
+]

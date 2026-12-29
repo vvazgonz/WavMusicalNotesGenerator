@@ -52,9 +52,14 @@ platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], [0, 1, 2, 3]]
 #   patrones = [[1.5, [3, 0.6], 3.5]]  # pulsos, o [pulso, fuerza]
 #   frecuencia = 200             # Hz; si no se indica, 200
 
-# Forma de la canción (--cancion). Hay intro, A, B, solo, puente y final, de cuatro compases.
+# Formas de la canción (--cancion). Hay intro, A, B, solo, puente y final, de cuatro compases.
 [cancion]
-forma = ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
+  ["intro", "B", "A", "A", "B", "solo", "puente", "A", "B", "A", "final"],
+  ["intro", "A", "B", "A", "B", "A", "solo", "solo", "B", "A", "final"],
+]
 subida = 2  # semitonos que sube en la última A
 
 # Intros: cada canción sortea una. El número es el compás en que entra cada voz; la melodía

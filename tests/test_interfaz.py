@@ -15,9 +15,13 @@ from scipy.io import wavfile
 
 from interfaz.estudio import formatos_disponibles
 from interfaz.servidor import crear_servidor
+from musica.archivos import cargar_estilo
+
+from .referencias import componer
 
 RAIZ = Path(__file__).parent.parent
-CORTA = {"estilo": "cumbia", "modo": None, "intro": None, "duracion": "corta", "semilla": 5}
+CORTA = {"estilo": "cumbia", "modo": None, "intro": None, "duracion": "corta", "semilla": 5,
+         "forma": None}
 
 
 class Interfaz(unittest.TestCase):
@@ -54,8 +58,10 @@ class Interfaz(unittest.TestCase):
             self.assertTrue(estilo["descripcion"], f"{nombre} no empieza con un comentario")
 
     def test_mismo_audio_que_la_linea_de_comandos(self):
-        casos = [(CORTA, []), (CORTA | {"modo": "mayor", "duracion": 40, "intro": "bajo"},
-                               ["--modo", "mayor", "--duracion", "0:40", "--intro", "bajo"])]
+        casos = [(CORTA, []), (CORTA | {"modo": "mayor", "duracion": 40, "intro": "bajo",
+                                        "forma": 3},
+                               ["--modo", "mayor", "--duracion", "0:40", "--intro", "bajo",
+                                "--forma", "3"])]
         for eleccion, opciones in casos:
             with self.subTest(opciones=opciones):
                 estado, pieza = self.pedir("/piezas", eleccion)
@@ -84,7 +90,8 @@ class Interfaz(unittest.TestCase):
         for cambio in ({"estilo": "nada"}, {"estilo": "../pop"}, {"estilo": ["pop"]},
                        {"modo": "dorico"}, {"duracion": 5}, {"duracion": "x"}, {"duracion": True},
                        {"semilla": -1}, {"semilla": "5"}, {"semilla": 2 ** 60},
-                       {"duracion": "cancion", "intro": "nada"}):
+                       {"duracion": "cancion", "intro": "nada"},
+                       {"duracion": "cancion", "forma": 9}, {"duracion": 40, "forma": "1"}):
             with self.subTest(cambio=cambio):
                 estado, datos = self.pedir("/piezas", CORTA | cambio)
                 self.assertEqual(estado, 400)
@@ -100,6 +107,28 @@ class Interfaz(unittest.TestCase):
         _, lista = self.pedir("/favoritas/quitar", {"id": lista[0]["id"]})
         self.assertEqual([(f["nombre"], f["semilla"]) for f in lista], [("La buena", 5)])
         self.assertEqual(json.loads(self.favoritas.read_text(encoding="utf-8")), lista)
+
+    def test_favorita_antigua_conserva_su_forma(self):
+        antigua = {"id": 1, "nombre": "", "tonalidad": "", "fecha": "2026-12-01",
+                   "estilo": "cumbia", "modo": None, "intro": None, "duracion": "cancion",
+                   "semilla": 5}
+        self.favoritas.write_text(json.dumps([antigua, antigua | {"id": 2, "duracion": "corta"}]),
+                                  encoding="utf-8")
+        _, lista = self.pedir("/favoritas")
+        self.assertEqual([f["forma"] for f in lista], [1, None])
+        # A esta semilla le toca otra; la favorita sigue sonando como cuando se guardó.
+        self.assertNotEqual(componer("cumbia", 5, True)[0].numero_forma, 1)
+        _, pieza = self.pedir("/piezas", lista[0])
+        self.assertEqual(pieza["eleccion"]["forma"], 1)
+        self.assertEqual([s["nombre"] for s in pieza["secciones"]],
+                         cargar_estilo("cumbia")[0].formas[0])
+        self.assertEqual(self.pedir("/favoritas", pieza["eleccion"])[1], lista)  # ya estaba
+
+    def test_favorita_nueva_guarda_su_forma(self):
+        cancion = CORTA | {"duracion": "cancion"}
+        self.assertEqual(self.pedir("/favoritas", cancion)[0], 400)  # falta el número
+        _, lista = self.pedir("/favoritas", cancion | {"forma": 2})
+        self.assertEqual(lista[0]["forma"], 2)
 
     def test_favoritas_ilegibles_no_se_pierden(self):
         for contenido in ("[{", "{}", '[{"id": 1}]'):

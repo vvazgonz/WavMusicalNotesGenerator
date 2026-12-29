@@ -24,6 +24,7 @@ class Plan:
     subida: int = 0  # semitonos que sube desde la última A
     dinamica: dict = None  # fuerza de cada sección; sin ella, todas suenan igual
     intro: str = ""  # cuál de las del estilo
+    numero_forma: int = 0  # cuál de las del estilo, desde 1; 0 en una pieza corta
     # Se anota al componer: posición del ritmo principal y del de contraste de cada pieza.
     ritmos: dict = field(default_factory=dict, compare=False)
 
@@ -107,12 +108,16 @@ class Plan:
         inicio = seccion * COMPASES_POR_SECCION
         return self.acordes[inicio:inicio + COMPASES_POR_SECCION]
 
+    def acordes_del_tema(self):
+        """Los de la primera A, aunque la canción empiece por otra sección."""
+        return self.acordes_de(self.forma.index("A"))
+
     def tonalidad(self):
         return f"{NOTAS[self.tonica]} {self.modo}, {self.tempo} ppm"
 
     def __str__(self):
         partes = [f"{self.tonalidad()}, "
-                  f"forma {'-'.join(self.forma)}"]
+                  f"forma {self.numero_forma or ''}".rstrip() + f" {'-'.join(self.forma)}"]
         for letra in [nombre for nombre in ("A", "B", "puente") if nombre in self.forma]:
             acordes = self.acordes_de(self.forma.index(letra))
             partes.append(f"{letra}: " + " ".join(ROMANOS[self.modo][a] for a in acordes))
@@ -143,8 +148,21 @@ def ajustar_forma(forma, tempo, duracion):
     return intro + ajustado + final
 
 
-def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None):
-    """Sortea el plan de una pieza corta o, con la misma semilla, el de su canción."""
+def elegir_forma(estilo, tonica, tempo, numero=None):
+    """El número y las secciones de una forma del estilo: la pedida, o una al azar.
+
+    Su azar no depende de los acordes, para que editarlos no cambie también la forma.
+    """
+    azar = random.Random(repr(("forma", tonica, tempo)))
+    numero = numero or azar.randint(1, len(estilo.formas))
+    return numero, estilo.formas[numero - 1]
+
+
+def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None, forma=None):
+    """Sortea el plan de una pieza corta o, con la misma semilla, el de su canción.
+
+    La forma se pide por su número, desde 1.
+    """
     # El modo se sortea siempre, para que fijarlo no altere el resto del azar.
     sorteado = rng.choice(list(estilo.progresiones))
     modo = modo or sorteado
@@ -156,14 +174,17 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None)
     azar_puente = random.Random(repr((tonica, tempo, progresion_a, progresion_b)))
     progresiones = {"B": progresion_b, "puente": azar_puente.choice(otras or [progresion_b])}
 
-    forma = estilo.forma if cancion else FORMA
-    if duracion:
-        forma = ajustar_forma(estilo.forma, tempo, duracion)
-    acordes = [acorde for nombre in forma for acorde in progresiones.get(nombre, progresion_a)]
-    # Un compás extra de tónica para que la pieza termine resuelta.
-    plan = Plan(tonica, estilo, modo, tempo, acordes + [0], forma)
+    numero, secciones = 0, FORMA
     if cancion or duracion:
-        if "intro" in forma:
+        numero, secciones = elegir_forma(estilo, tonica, tempo, forma)
+    if duracion:
+        secciones = ajustar_forma(secciones, tempo, duracion)
+    acordes = [acorde for nombre in secciones for acorde in progresiones.get(nombre, progresion_a)]
+    # Un compás extra de tónica para que la pieza termine resuelta.
+    plan = Plan(tonica, estilo, modo, tempo, acordes + [0], secciones,
+                numero_forma=numero)
+    if cancion or duracion:
+        if "intro" in secciones:
             azar_intro = random.Random(repr((tempo, tonica, progresion_b, progresion_a)))
             sorteada = azar_intro.choice(list(estilo.intros))
             plan = replace(plan, intro=intro or sorteada)

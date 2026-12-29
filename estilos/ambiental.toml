@@ -27,7 +27,12 @@ frecuencia = 1200
 patrones = [[[2.5, 0.8]], [[1.25, 0.8], [3.5, 0.5]]]
 
 [cancion]
-forma = ["intro", "A", "B", "A", "solo", "puente", "A", "final"]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "B", "A", "solo", "puente", "A", "final"],
+  ["intro", "puente", "A", "A", "B", "solo", "A", "final"],
+  ["intro", "A", "solo", "B", "puente", "A", "A", "final"],
+]
 
 [cancion.intros.cuerdas]
 acordes = 1

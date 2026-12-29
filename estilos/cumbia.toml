@@ -31,3 +31,11 @@ reverberacion = 0.25
 melodia = "acordeon"
 contraste = "marimba"
 acordes = "guitarra"
+
+[cancion]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
+  ["intro", "B", "A", "A", "B", "solo", "B", "A", "final"],
+  ["intro", "A", "B", "A", "solo", "puente", "B", "solo", "A", "A", "final"],
+]

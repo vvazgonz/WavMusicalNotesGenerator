@@ -24,6 +24,13 @@ CASOS = [
     ('[patrones]\nbajo = 3', "'bajo'"),
     ('[patrones]\nbombo = [[8]]', "'bombo'"),
     ('[cancion]\nforma = ["B"]', "'forma'"),
+    ('[cancion]\nforma = []', "'forma'"),
+    ('[cancion]\nforma = "A"', "'forma'"),
+    ('[cancion]\nforma = [["A"], ["B"]]', "'forma 2'"),
+    ('[cancion]\nforma = [["A"], []]', "'forma 2'"),
+    ('[cancion]\nforma = ["A", ["A"]]', "'forma 1'"),
+    ('[cancion]\nforma = [["A"], ["A", "estribillo"]]', "'forma 2'"),
+    ('[cancion]\nforma = [["intro", "A"], ["A"]]', "todas tengan intro, o ninguna"),
     ('[cancion.intros.x]\nbajo = 2', "compás 1"),
     ('[cancion.capas]\nA = ["gaita"]', "gaita|voces"),
     ('[voces]\nmelodia = "nada"', "no existe el instrumento 'nada'"),
@@ -68,7 +75,10 @@ class Errores(unittest.TestCase):
     def test_el_programa_no_muestra_trazas(self):
         self.ruta.write_text('base = "pop"\n[voces]\nmelodia = "nada"\n', encoding="utf-8")
         for opciones in (["--estilo", str(self.ruta)], ["--estilo", "nada"],
-                         ["--salida", "a.txt"], ["--fundido", "2"], ["--intro", "bajo"]):
+                         ["--salida", "a.txt"], ["--fundido", "2"], ["--intro", "bajo"],
+                         ["--forma", "1"], ["--forma", "0", "--cancion"],
+                         ["--forma", "9", "--cancion"], ["--forma", "1", "--album", "2"],
+                         ["--forma", "1", "--modo", "armonicos"]):
             with self.subTest(opciones=opciones):
                 salida = self.ruta.with_name("a.wav")
                 orden = [sys.executable, "main.py", "--salida", str(salida), *opciones]

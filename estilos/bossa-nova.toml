@@ -33,6 +33,12 @@ frecuencia = 900
 patrones = [[0, 0.75, 1.5, 2.5, 3.25, 4.5, 5.25, 6, 6.75, 7.5]]
 
 [cancion]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
+  ["intro", "A", "A", "B", "A", "solo", "B", "A", "final"],
+  ["intro", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
+]
 subida = 0
 
 [cancion.intros.guitarra]

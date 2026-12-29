@@ -65,7 +65,7 @@ class Estilo:
     platillo: list
     arpegio: list  # (pulso, nota del acorde contando desde la más grave)
     caja_debil: float = 0.7  # fuerza de los golpes de caja fuera del pulso
-    forma: list = field(default_factory=lambda: FORMA_CANCION)  # la de una canción
+    formas: list = field(default_factory=lambda: [FORMA_CANCION])  # cada canción sortea una
     subida: int = 0  # semitonos que sube la canción en su última A
     intros: dict = field(default_factory=lambda: INTROS)
     capas: dict = field(default_factory=lambda: CAPAS)

@@ -25,7 +25,7 @@ CARPETA_PROPIOS = CARPETA_ESTILOS / "propios"  # los que guarda la interfaz
 PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
 CANCION = ["forma", "subida", "intros", "capas", "dinamica"]
 AJUSTES = [campo.name for campo in fields(Estilo)
-           if campo.name not in ("progresiones", "percusion", *PATRONES, *CANCION)]
+           if campo.name not in ("progresiones", "percusion", "formas", *PATRONES, *CANCION)]
 TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
           "percusion": None, "cancion": CANCION, "voces": VOCES_ASIGNABLES, "timbres": None,
           "instrumentos": None}
@@ -285,14 +285,24 @@ def leer_intros(intros, voces):
                "una intro en la que alguna voz entre en el compás 1")
 
 
+def leer_formas(forma):
+    """Las formas de la canción, siempre en lista; el estilo puede escribir una sola."""
+    varias = isinstance(forma, list) and any(isinstance(parte, list) for parte in forma)
+    formas = forma if varias else [forma]
+    for numero, secciones in enumerate(formas, 1):
+        exigir(es_lista(secciones, lambda nombre: nombre in SECCIONES) and "A" in secciones
+               and len(secciones) <= 100, f"forma {numero}" if varias else "forma",
+               f"una lista de secciones con al menos una A; hay: {', '.join(SECCIONES)}")
+    exigir(len({"intro" in secciones for secciones in formas}) == 1, "forma",
+           "una lista de formas en la que todas tengan intro, o ninguna")
+    return formas
+
+
 def leer_cancion(datos, percusion):
-    """Comprueba la forma de la canción y completa las capas que no indica."""
+    """Comprueba las formas de la canción y completa las capas que no indica."""
     cancion = dict(datos)
     if "forma" in cancion:
-        forma = cancion["forma"]
-        exigir(es_lista(forma, lambda nombre: nombre in SECCIONES) and "A" in forma
-               and len(forma) <= 100, "forma",
-               f"una lista de secciones con al menos una A; hay: {', '.join(SECCIONES)}")
+        cancion["formas"] = leer_formas(cancion.pop("forma"))
     subida = cancion.get("subida", 0)
     exigir(type(subida) is int and 0 <= subida <= 6, "subida", "un número entero de 0 a 6")
     capas = cancion.get("capas", {})

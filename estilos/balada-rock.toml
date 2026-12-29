@@ -26,7 +26,12 @@ bombo = [[0, 2], [0, 1.5, 2]]
 platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]]
 
 [cancion]
-forma = ["intro", "A", "A", "B", "solo", "solo", "puente", "A", "final"]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
+forma = [
+  ["intro", "A", "A", "B", "solo", "solo", "puente", "A", "final"],
+  ["intro", "A", "B", "A", "B", "solo", "solo", "A", "final"],
+  ["intro", "A", "A", "B", "puente", "B", "solo", "A", "final"],
+]
 
 [cancion.capas]
 puente = ["melodia", "arpegio", "coro"]

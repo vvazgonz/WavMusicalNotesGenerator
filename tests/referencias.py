@@ -26,11 +26,11 @@ SUELO = -80  # dB; por debajo de esto no se compara
 PROCESOS = 4  # cada uno ocupa memoria
 
 
-def componer(nombre, semilla, cancion=False, modo=None, intro=None):
+def componer(nombre, semilla, cancion=False, modo=None, intro=None, forma=None):
     """Plan, partitura y orquesta, sorteados como en main.py."""
     estilo, orquesta = cargar_estilo(nombre)
     rng = random.Random(semilla)
-    plan = planificar(rng, estilo, modo, cancion, None, intro)
+    plan = planificar(rng, estilo, modo, cancion, None, intro, forma)
     return plan, componer_pieza(rng, plan, orquesta), orquesta
 
 
@@ -54,9 +54,11 @@ def huella_de_audio(pista):
 
 
 def notas_de(nombre):
-    return {f"{'canción' if cancion else 'corta'} {semilla}":
-            huella_de_notas(componer(nombre, semilla, cancion)[1])
-            for semilla in SEMILLAS for cancion in (False, True)}
+    """La canción con la forma 1 es la de las favoritas que no apuntaron su forma."""
+    clases = {"corta": (False, None), "canción": (True, None), "canción, forma 1": (True, 1)}
+    return {f"{clase} {semilla}":
+            huella_de_notas(componer(nombre, semilla, cancion, forma=forma)[1])
+            for semilla in SEMILLAS for clase, (cancion, forma) in clases.items()}
 
 
 def audio_de(nombre):

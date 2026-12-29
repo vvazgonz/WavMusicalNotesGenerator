@@ -68,9 +68,13 @@ arpegio = [
 
 # Forma de la canción (--cancion). Hay intro, A, B, solo, puente y final, de cuatro compases.
 [cancion]
+# Cada canción sortea una forma. La primera es la original: no la muevas.
 forma = [
-  "intro", "intro", "A", "A", "B", "A", "puente", "solo", "solo", "solo", "A", "B", "A",
-  "final", "final",
+  ["intro", "intro", "A", "A", "B", "A", "puente", "solo",
+   "solo", "solo", "A", "B", "A", "final", "final"],
+  ["intro", "intro", "B", "A", "A", "solo", "solo",
+   "puente", "solo", "B", "A", "A", "final"],
+  ["intro", "intro", "A", "B", "A", "solo", "solo", "puente", "A", "B", "puente", "A", "final"],
 ]
 
 [cancion.intros.pista]

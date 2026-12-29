@@ -168,7 +168,7 @@ def improvisar(rng, estilo, acordes, previos):
 
 def componer_melodia(rng, plan):
     estilo = plan.estilo
-    motivo = inventar_motivo(rng, estilo, plan.acordes[0])
+    motivo = inventar_motivo(rng, estilo, plan.acordes_del_tema()[0])
     tema = componer_tema(rng, plan, motivo)
     # Lo que la canción añade al tema tiene su propio azar, así la pieza corta es su núcleo.
     azar = random.Random(repr(tema))

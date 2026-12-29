@@ -133,6 +133,8 @@ class Peticion(BaseHTTPRequestHandler):
             eleccion = leer_eleccion(datos)
             if eleccion["semilla"] is None:
                 raise ValueError("falta la semilla")
+            if eleccion["forma"] is None and eleccion["duracion"] != "corta":
+                raise ValueError("falta el número de forma")
             self.responder_json(favoritas.anadir(eleccion, datos.get("tonalidad", "")))
         elif self.path == "/favoritas/nombrar":
             self.responder_json(favoritas.nombrar(datos.get("id"), datos.get("nombre")))
