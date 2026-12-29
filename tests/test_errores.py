@@ -9,6 +9,7 @@ from pathlib import Path
 from musica.archivos import cargar_estilo
 
 RAIZ = Path(__file__).parent.parent
+ARREGLO = '[cancion]\narreglos = ["x"]\n[arreglos.x]\n'
 CONGA = '[percusion.x]\ninstrumento = "conga"\n'
 # Contenido, y algo que debe decir el mensaje.
 CASOS = [
@@ -31,6 +32,17 @@ CASOS = [
     ('[cancion]\nforma = ["A", ["A"]]', "'forma 1'"),
     ('[cancion]\nforma = [["A"], ["A", "estribillo"]]', "'forma 2'"),
     ('[cancion]\nforma = [["intro", "A"], ["A"]]', "todas tengan intro, o ninguna"),
+    ('[cancion]\ntransiciones = 1', "'transiciones'"),
+    ('[cancion]\narreglos = ["x"]', "'arreglos'"),
+    (ARREGLO + 'nada = 1', "no admite: nada"),
+    (ARREGLO + 'voces = {melodia = "nada"}', "no existe el instrumento 'nada'"),
+    (ARREGLO + 'voces = {gaita = "piano"}', "'voces de x'"),
+    (ARREGLO + 'patrones = {caja = [[1]]}', "'caja en arreglo x'"),
+    (ARREGLO + 'patrones = {acordes = [[[0, 1, 0]], [[0, 1]]]}', "'acordes en arreglo x'"),
+    (ARREGLO + 'patrones = 3', "'arreglo x'"),
+    (ARREGLO + 'novedades = ["gaita"]', "'novedades de x'"),
+    (ARREGLO + 'novedades = ["segunda"]', "'segunda de x'"),
+    (ARREGLO + 'novedades = ["octava"]', "guitarra_octava"),
     ('[cancion.intros.x]\nbajo = 2', "compás 1"),
     ('[cancion.capas]\nA = ["gaita"]', "gaita|voces"),
     ('[voces]\nmelodia = "nada"', "no existe el instrumento 'nada'"),

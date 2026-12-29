@@ -56,7 +56,9 @@ def crear_album(args, semilla, estilos, voces):
             print(f"{numero:2}. {minutos}:{segundos:02}  {cancion.nombre_estilo}, "
                   f"semilla {cancion.semilla}: {cancion.plan.tonalidad()}, "
                   f"forma {cancion.plan.numero_forma}, "
-                  f"intro {cancion.plan.intro or 'ninguna'}", flush=True)
+                  f"intro {cancion.plan.intro or 'ninguna'}"
+                  + (f", arreglo {cancion.plan.arreglo.nombre}" if cancion.plan.arreglo else ""),
+                  flush=True)
             muestras += len(audio)
             yield audio
 

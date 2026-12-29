@@ -60,16 +60,35 @@ def partir_patron(patron):
     return compases if compases[1] else compases[:1]
 
 
+def patron_de(plan, patrones, pieza, nombre):
+    """El que toca la pieza en esa clase de sección: el del arreglo o el que eligió la semilla."""
+    contraste = nombre in ("B", "puente")
+    if plan.arreglo and pieza in plan.arreglo.patrones:
+        return plan.arreglo.patrones[pieza][contraste or nombre in plan.arreglo.fuertes]
+    return patrones[plan.ritmos[pieza][contraste]]
+
+
 def patrones_por_compas(rng, plan, patrones, pieza):
     """Un patrón para B y el puente, y otro para el resto, repetidos en cada sección."""
+    # Se sortea aunque el arreglo traiga los suyos, para que no altere el resto del azar.
     elegidos = rng.sample(range(len(patrones)), 2) if len(patrones) > 1 else [0, 0]
-    plan.ritmos[pieza] = elegidos
-    principal, contraste = (patrones[i] for i in elegidos)
+    if not (plan.arreglo and pieza in plan.arreglo.patrones):
+        plan.ritmos[pieza] = elegidos
     repetidos = []
     for nombre in plan.forma:
-        compases = partir_patron(contraste if nombre in ("B", "puente") else principal)
+        compases = partir_patron(patron_de(plan, patrones, pieza, nombre))
         repetidos += [compases[i % len(compases)] for i in range(COMPASES_POR_SECCION)]
     return repetidos
+
+
+def notas_de_golpe(plan, compas, grados, golpe):
+    """Un golpe de los acordes: todas sus notas o, si indica un grado, solo esa."""
+    pulso, duracion, *nota = golpe
+    if nota:
+        raiz = llevar_a_octava(plan, plan.acordes[compas], ACORDE_MAS_GRAVE)
+        grados = [raiz + nota[0]]
+    return [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
+                        plan.frecuencia(grado), 0.9) for grado in grados]
 
 
 def componer_acordes(rng, plan):
@@ -81,10 +100,8 @@ def componer_acordes(rng, plan):
         patron = patrones[compas]
         if 1 <= plan.compas_de_intro(compas) <= tenidos:
             patron = [(0, PULSOS_POR_COMPAS)]
-        for pulso, duracion in patron:
-            for grado in grados:
-                partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
-                                             plan.frecuencia(grado), 0.9))
+        for golpe in patron:
+            partitura += notas_de_golpe(plan, compas, grados, golpe)
     return partitura
 
 

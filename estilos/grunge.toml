@@ -19,6 +19,8 @@ arpegio = [
 bombo = [[0, 1.5, 2.5], [0, 0.75, 2, 2.5]]
 
 [cancion]
+transiciones = false  # de momento, solo los prueba rock
+arreglos = []
 # Cada canción sortea una forma. La primera es la original: no la muevas.
 forma = [
   ["intro", "A", "A", "B", "A", "B", "solo", "puente", "B", "A", "final"],

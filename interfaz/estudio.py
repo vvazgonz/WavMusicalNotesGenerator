@@ -131,6 +131,7 @@ def crear_pieza(eleccion, cambios=None):
         raise ValueError("ninguna voz de ese estilo tiene instrumento")
     pista = a_int16(mezclar_estereo(partitura, orquesta.instrumentos))
     datos = {"eleccion": eleccion, "tonalidad": plan.tonalidad(), "intro": plan.intro,
+             "arreglo": plan.arreglo.nombre if plan.arreglo else "",
              "segundos": len(pista) / SAMPLERATE, "secciones": secciones_de(plan),
              "picos": picos_de(pista), "modificada": bool(cambios), "ritmos": plan.ritmos,
              "modo": plan.modo, "acordes": acordes_de(plan)}

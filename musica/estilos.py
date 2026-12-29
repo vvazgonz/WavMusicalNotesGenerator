@@ -47,6 +47,19 @@ class Percusion:
 
 
 @dataclass(frozen=True)
+class Arreglo:
+    """Una manera de tocar las canciones del estilo; lo que no indica queda como en él."""
+    nombre: str
+    voces: dict  # voz -> instrumentos
+    patrones: dict  # pieza -> el de las A y el de la B y el puente
+    fuertes: list  # secciones que usan voces_fuertes y el patrón de la B
+    voces_fuertes: dict
+    callan: list  # voces que no suenan en la primera A
+    novedades: list  # entre las que se sortea lo que añade la última A
+    segunda: dict  # patrón e instrumentos de la segunda guitarra
+
+
+@dataclass(frozen=True)
 class Estilo:
     """Vocabulario del que sortea cada pieza. Los tiempos van en pulsos."""
     progresiones: dict  # modo -> progresiones; un grado de la escala por compás (0 es la tónica)
@@ -67,6 +80,8 @@ class Estilo:
     caja_debil: float = 0.7  # fuerza de los golpes de caja fuera del pulso
     formas: list = field(default_factory=lambda: [FORMA_CANCION])  # cada canción sortea una
     subida: int = 0  # semitonos que sube la canción en su última A
+    transiciones: bool = False  # si prepara los cambios de sección de una canción
+    arreglos: list = field(default_factory=list)  # cada canción sortea uno, si los hay
     intros: dict = field(default_factory=lambda: INTROS)
     capas: dict = field(default_factory=lambda: CAPAS)
     dinamica: dict = field(default_factory=lambda: DINAMICA)

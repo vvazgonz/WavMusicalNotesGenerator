@@ -9,6 +9,9 @@ from .acompanamiento import (
     componer_percusion, componer_remates,
 )
 from .melodia import componer_melodia, componer_respuesta
+from .arreglos import hacer_crecer, separar_fuertes, vestir
+from .partitura import asignar_instrumento, humanizar
+from .transiciones import enlazar_secciones
 
 # El orden importa: cambiarlo altera la pieza que da cada semilla.
 VOCES = {
@@ -75,30 +78,6 @@ def repartir_melodia(partitura, plan, orquesta):
     return sorted(repartida + mudas, key=lambda evento: evento.inicio)
 
 
-def asignar_instrumento(partitura, nombre, orquesta):
-    """Da la voz a un instrumento, bajándola entera de octava si queda muy aguda."""
-    instrumento = orquesta.instrumentos[nombre]
-    octavas = 0
-    mas_aguda = max((evento.frecuencia for evento in partitura), default=0)
-    while mas_aguda / 2 ** octavas > instrumento.nota_mas_aguda:
-        octavas += 1
-    return [replace(evento, instrumento=nombre, frecuencia=evento.frecuencia / 2 ** octavas)
-            for evento in partitura]
-
-
-def humanizar(rng, partitura, instrumentos):
-    """Desvía un poco el momento y la fuerza de cada nota, como haría un intérprete."""
-    humanizada = []
-    for evento in partitura:
-        # También se sortea para lo que no suena, así quitarlo no altera al resto.
-        instrumento = instrumentos.get(evento.instrumento)
-        soltura = instrumento.soltura if instrumento else 0
-        desfase = max(-2 * soltura, min(2 * soltura, rng.gauss(0, soltura)))
-        humanizada.append(replace(evento, inicio=max(0, evento.inicio + desfase),
-                                  intensidad=evento.intensidad * rng.uniform(0.88, 1)))
-    return humanizada
-
-
 def doblar(voz, partitura, plan, orquesta):
     """Lo que tocan los demás instrumentos de una voz: las mismas notas, cada uno a su manera."""
     if voz == "melodia":
@@ -106,7 +85,7 @@ def doblar(voz, partitura, plan, orquesta):
     elif voz == "bateria":
         partes = {pieza: [e for e in partitura if e.voz == pieza] for pieza in BATERIA}
     else:
-        partes = {voz: partitura}
+        partes = separar_fuertes(voz, partitura, plan)
     dobles = []
     for nombre_voz, parte in partes.items():
         for nombre in orquesta.voces.get(nombre_voz, ())[1:]:
@@ -147,6 +126,7 @@ def tocar_respuesta(melodia, plan, orquesta):
 
 
 def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES_PEDIBLES)):
+    orquesta = vestir(orquesta, plan)
     # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
     partes = {voz: componer(rng, plan) for voz, componer in VOCES.items()}
     respuesta = tocar_respuesta(partes["melodia"], plan, orquesta)
@@ -160,10 +140,17 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES_PEDIBLES)):
                          for golpe in partes["bateria"]]
     for voz in ("acordes", "bajo", "coro", "arpegio"):
         if voz in orquesta.voces:
-            partes[voz] = asignar_instrumento(partes[voz], orquesta.voces[voz][0], orquesta)
+            partes[voz] = sorted(
+                (e for nombre, parte in separar_fuertes(voz, partes[voz], plan).items()
+                 for e in asignar_instrumento(parte, orquesta.voces[nombre][0], orquesta)),
+                key=lambda evento: evento.inicio)
     partes["melodia"] = repartir_melodia(partes["melodia"], plan, orquesta)
     partes = {voz: humanizar(rng, parte, orquesta.instrumentos) for voz, parte in partes.items()}
+    completas = {voz: partes[voz] + dobles[voz] for voz in VOCES} | {"respuesta": respuesta}
+    if plan.arreglo:
+        completas = hacer_crecer(plan, orquesta, completas)
+    if plan.numero_forma and plan.estilo.transiciones:
+        completas = enlazar_secciones(plan, orquesta, completas)
     # Las voces sin instrumento se quedan en silencio.
-    pedidas = [evento for voz in VOCES if voz in voces for evento in partes[voz] + dobles[voz]
-               if evento.instrumento]
-    return pedidas + (respuesta if "respuesta" in voces else [])
+    return [evento for voz in VOCES_PEDIBLES if voz in voces for evento in completas[voz]
+            if evento.instrumento]

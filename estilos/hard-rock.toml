@@ -41,3 +41,7 @@ reverberacion = 0.4
 
 [voces]
 contraste = ["voz", "guitarra_solista"]
+
+[cancion]
+transiciones = false  # de momento, solo los prueba rock
+arreglos = []

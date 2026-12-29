@@ -161,13 +161,14 @@ function leerTintas() {
 }
 
 function mostrarPieza() {
-  const { eleccion, tonalidad, intro, segundos, secciones, modificada } = pieza;
+  const { eleccion, tonalidad, intro, arreglo, segundos, secciones, modificada } = pieza;
   $("vacia").hidden = true;
   $("reproductor").hidden = false;
   $("sonar-editor").hidden = false;
   $("nombre").textContent = `${eleccion.estilo}, semilla ${eleccion.semilla}`;
   $("detalles").textContent = [modificada && "con cambios sin guardar", tonalidad,
-    eleccion.forma && `forma ${eleccion.forma}`, intro && `intro ${intro}`].filter(Boolean).join(", ");
+    eleccion.forma && `forma ${eleccion.forma}`, intro && `intro ${intro}`,
+    arreglo && `arreglo ${arreglo}`].filter(Boolean).join(", ");
   $("onda").setAttribute("aria-valuemax", Math.round(segundos));
   $("secciones").replaceChildren(...secciones.map(({ nombre, inicio, fin }) => {
     const rotulo = elemento("span", { textContent: nombre });

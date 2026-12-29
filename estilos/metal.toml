@@ -57,6 +57,8 @@ contraste = "voz"
 coro = "coro"
 
 [cancion]
+transiciones = false  # de momento, solo los prueba rock
+arreglos = []
 # Cada canción sortea una forma. La primera es la original: no la muevas.
 forma = [
   ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],

@@ -29,6 +29,8 @@ bombo = [[0, 2, 2.5], [0, 1.5, 2.5], [0, 0.5, 2, 2.5]]
 caja = [[1, 3]]
 
 [cancion]
+transiciones = true  # redobles, silencios y notas de paso en los cambios de sección
+arreglos = ["clasico", "himno", "tenso", "abierto"]  # cada canción sortea uno
 # Cada canción sortea una forma. La primera es la original: no la muevas.
 forma = [
   ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
@@ -115,6 +117,112 @@ decaimiento = 0.18
 
 [instrumentos.platillo]
 volumen = 0.35
+
+[instrumentos.guitarra_melodia]  # lleva el tema sin taparlo todo, como la solista en los solos
+base = "guitarra_solista"
+volumen = 0.09
+
+[instrumentos.guitarra_octava]
+base = "guitarra_solista"
+paneo = -0.2
+volumen = 0.09
+
+[instrumentos.guitarra_muteada_izquierda]  # la mano apoyada en las cuerdas, junto al puente
+base = "guitarra_izquierda"
+decaimiento = 0.13
+sostenido = 0
+relajacion = 0.03
+
+[instrumentos.guitarra_muteada_derecha]
+base = "guitarra_derecha"
+decaimiento = 0.13
+sostenido = 0
+relajacion = 0.03
+
+[instrumentos.guitarra_limpia]
+onda = "cuerda_mastil"
+ataque = 0.003
+decaimiento = 0.1
+sostenido = 0.9
+relajacion = 0.5
+paneo = -0.35
+reverberacion = 0.3
+catedral = 0.12
+soltura = 0.006
+volumen = 0.3
+
+[instrumentos.platillo_abierto]
+base = "platillo"
+decaimiento = 0.3
+volumen = 0.25
+
+# Arreglos: otra manera de tocar la misma canción. Lo que no indican queda como en el estilo, y
+# lo que un estilo derivado defina en [voces] o [patrones] manda sobre ellos. Los patrones van de
+# dos en dos, el de las A y el de la B; en los acordes, un tercer número toca solo ese grado.
+[arreglos.clasico]
+novedades = ["octava", "coro", "segunda"]
+
+[arreglos.clasico.segunda]
+instrumentos = "guitarra_limpia"
+patron = [
+  [0, 1, 1], [0.5, 1, 5], [1, 1, 8], [1.5, 1, 10], [2, 1, 12], [2.5, 1, 10], [3, 1, 8],
+  [3.5, 0.5, 5],
+]
+
+[arreglos.himno]
+voces = { contraste = ["voz", "guitarra_solista"] }
+novedades = ["octava", "coro"]
+
+[arreglos.himno.patrones]
+acordes = [[[0, 4]], [[0, 2], [2, 2]]]
+bajo = [[[0, 2, 1], [2, 1.5, 1], [3.5, 0.5, 5]], [[0, 1, 1], [1, 1, 1], [2, 1, 1], [3, 1, 5]]]
+bombo = [[0, 0.5, 3.5], [0, 1.5, 3.5]]  # a medio tiempo: la caja cae una vez por compás
+caja = [[2], [2]]
+platillo = [[0, 1, 2, 3], [0, 1, 2, 3]]
+
+[arreglos.tenso]
+fuertes = ["B", "solo"]  # aquí se abren las guitarras
+voces_fuertes = { acordes = ["guitarra_izquierda", "guitarra_derecha"] }
+novedades = ["octava", "coro"]
+
+[arreglos.tenso.voces]
+melodia = "guitarra_melodia"
+contraste = "voz"
+acordes = ["guitarra_muteada_izquierda", "guitarra_muteada_derecha"]
+
+[arreglos.tenso.patrones]
+acordes = [
+  [[0, 0.45], [0.5, 0.45], [1, 0.45], [1.5, 0.45], [2, 0.45], [2.5, 0.45], [3, 0.45], [3.5, 0.45]],
+  [[0, 1.4], [1.5, 1.4], [3, 0.9]],
+]
+bajo = [
+  [[0, 0.5, 1], [0.5, 0.5, 1], [1, 0.5, 1], [1.5, 0.5, 1], [2, 0.5, 1], [2.5, 0.5, 1],
+   [3, 0.5, 1], [3.5, 0.5, 1]],
+  [[0, 1.5, 1], [1.5, 1.5, 1], [3, 0.5, 5], [3.5, 0.5, "aproximacion"]],
+]
+bombo = [[0, 1, 2, 3], [0, 1.5, 2.5]]
+platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], [0, 1, 2, 3]]
+
+[arreglos.abierto]
+voces = { acordes = "guitarra_limpia", platillo = "platillo_abierto" }
+fuertes = ["B", "solo"]
+voces_fuertes = { acordes = ["guitarra_izquierda", "guitarra_derecha"] }
+callan = ["caja"]  # en la primera A
+novedades = ["segunda"]
+segunda = { instrumentos = ["guitarra_izquierda", "guitarra_derecha"], patron = [[0, 2], [2, 2]] }
+
+[arreglos.abierto.patrones]
+acordes = [
+  [[0, 1.5, 1], [0.5, 1.5, 5], [1, 1.5, 8], [1.5, 1.5, 10], [2, 1.5, 12], [2.5, 1.5, 10],
+   [3, 1, 8], [3.5, 0.5, 5]],
+  [[0, 0.9], [1, 0.45], [1.5, 0.45], [2.5, 0.45], [3, 0.9]],
+]
+bajo = [
+  [[0, 1.5, 1], [1.5, 0.5, 1], [2, 2, 5]],
+  [[0, 1, 1], [1, 0.5, 1], [1.5, 1, 1], [2.5, 0.5, 5], [3, 1, 8]],
+]
+bombo = [[0, 2.5], [0, 1.5, 2.5]]
+platillo = [[0, 1, 2, 3], [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]]
 
 [voces]
 melodia = "voz"

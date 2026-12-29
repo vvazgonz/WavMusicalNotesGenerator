@@ -6,10 +6,11 @@ from dataclasses import fields
 from pathlib import Path
 
 from .acompanamiento import BATERIA
+from .arreglos import NOVEDADES
 from .comprobar import es_lista, es_numero, exigir
 from .estilos import (
-    APROXIMACION, CAPAS, COMPASES_POR_SECCION, DINAMICA, ESCALAS, Estilo, PULSOS_POR_COMPAS,
-    Percusion, SECCIONES,
+    APROXIMACION, Arreglo, CAPAS, COMPASES_POR_SECCION, DINAMICA, ESCALAS, Estilo,
+    PULSOS_POR_COMPAS, Percusion, SECCIONES,
 )
 from .ondas import ONDAS
 from .orquesta import Orquesta, leer_instrumento
@@ -23,12 +24,12 @@ CARPETA_ESTILOS = CARPETA / "estilos"
 CARPETA_PROPIOS = CARPETA_ESTILOS / "propios"  # los que guarda la interfaz
 
 PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
-CANCION = ["forma", "subida", "intros", "capas", "dinamica"]
+CANCION = ["forma", "subida", "transiciones", "arreglos", "intros", "capas", "dinamica"]
 AJUSTES = [campo.name for campo in fields(Estilo)
            if campo.name not in ("progresiones", "percusion", "formas", *PATRONES, *CANCION)]
 TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
-          "percusion": None, "cancion": CANCION, "voces": VOCES_ASIGNABLES, "timbres": None,
-          "instrumentos": None}
+          "percusion": None, "cancion": CANCION, "arreglos": None,
+          "voces": VOCES_ASIGNABLES, "timbres": None, "instrumentos": None}
 NUMERALES = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
 
 
@@ -158,12 +159,25 @@ def completar(propios, carpeta, cadena=()):
             propios["cancion"][tabla] = datos["cancion"].get(tabla, {}) | propia
     for tabla in ("musica", "progresiones", "patrones", "cancion", "voces"):
         datos[tabla] = datos[tabla] | propios.get(tabla, {})
+    # Lo que el estilo define por su cuenta manda sobre los arreglos que hereda.
+    datos["arreglos"] = quitar_de_arreglos(
+        datos["arreglos"], propios.get("voces", {}), propios.get("patrones", {})
+    ) | propios.get("arreglos", {})
     datos["percusion"] = heredar("percusion", datos["percusion"], propios.get("percusion", {}))
     timbres = situar_timbres(propios.get("timbres", {}), carpeta)
     datos["timbres"] = heredar_timbres(datos["timbres"], timbres)
     datos["instrumentos"] = heredar("instrumentos", datos["instrumentos"],
                                     propios.get("instrumentos", {}))
     return datos
+
+
+def quitar_de_arreglos(arreglos, voces, patrones):
+    """Los arreglos sin esas voces ni esos patrones."""
+    fuera = {"voces": voces, "voces_fuertes": voces, "patrones": patrones}
+    return {nombre: arreglo | {
+        tabla: {clave: valor for clave, valor in arreglo[tabla].items() if clave not in sobran}
+        for tabla, sobran in fuera.items() if isinstance(arreglo.get(tabla), dict)}
+        if isinstance(arreglo, dict) else arreglo for nombre, arreglo in arreglos.items()}
 
 
 # --- Comprobación ----------------------------------------------------------
@@ -305,6 +319,7 @@ def leer_cancion(datos, percusion):
         cancion["formas"] = leer_formas(cancion.pop("forma"))
     subida = cancion.get("subida", 0)
     exigir(type(subida) is int and 0 <= subida <= 6, "subida", "un número entero de 0 a 6")
+    exigir(type(cancion.get("transiciones", False)) is bool, "transiciones", "true o false")
     capas = cancion.get("capas", {})
     exigir(isinstance(capas, dict), "capas", "una tabla: [cancion.capas]")
     voces = [*VOCES_PEDIBLES, *BATERIA, "remate", *percusion]
@@ -321,6 +336,73 @@ def leer_cancion(datos, percusion):
         exigir(nombre in DINAMICA, nombre, f"una sección o el clímax: {', '.join(DINAMICA)}")
         exigir(es_numero(fuerza, 0.05, 1), nombre, "una fuerza de 0.05 a 1")
     return cancion | {"capas": CAPAS | capas, "dinamica": DINAMICA | dinamica}
+
+
+def leer_patrones_de_arreglo(datos, donde):
+    """Cada pieza lleva dos: el de las A y el de la B. Los acordes pueden dar notas sueltas."""
+    exigir(isinstance(datos, dict), donde, "una tabla de patrones")
+    comprobadores = {
+        "acordes": lambda g: (isinstance(g, list) and len(g) in (2, 3) and es_pulso(g[0])
+                              and es_duracion(g[1]) and (len(g) == 2 or es_grado(g[2]))),
+        "bajo": lambda g: (isinstance(g, list) and len(g) == 3 and es_pulso(g[0])
+                           and es_duracion(g[1]) and (g[2] == APROXIMACION or es_grado(g[2])))}
+    patrones = {}
+    for pieza, pareja in datos.items():
+        exigir(pieza in PATRONES and pieza != "arpegio", f"{pieza} en {donde}",
+               "una pieza: acordes, bajo, bombo, caja o platillo")
+        exigir(es_lista(pareja, lambda patron: es_lista(
+                   patron, comprobadores.get(pieza, es_pulso), 0)) and len(pareja) == 2,
+               f"{pieza} en {donde}", "una lista con dos patrones, el de las A y el de la B")
+        patrones[pieza] = [[contar_desde_cero(golpe) for golpe in patron] for patron in pareja]
+    return patrones
+
+
+def contar_desde_cero(golpe):
+    if isinstance(golpe, list) and len(golpe) == 3 and golpe[2] != APROXIMACION:
+        return [*golpe[:2], golpe[2] - 1]
+    return golpe
+
+
+def leer_arreglo(nombre, datos, instrumentos):
+    campos = ["voces", "patrones", "fuertes", "voces_fuertes", "callan", "novedades", "segunda"]
+    exigir(isinstance(datos, dict), nombre, f"una tabla: [arreglos.{nombre}]")
+    if sobran := [campo for campo in datos if campo not in campos]:
+        raise ValueError(f"[arreglos.{nombre}] no admite: {', '.join(sobran)}; "
+                         f"hay: {', '.join(campos)}")
+    voces, voces_fuertes = (datos.get(campo, {}) for campo in ("voces", "voces_fuertes"))
+    for campo, tabla in (("voces", voces), ("voces_fuertes", voces_fuertes)):
+        permitidas = VOCES_ASIGNABLES if campo == "voces" else ["acordes", "bajo"]
+        exigir(isinstance(tabla, dict) and all(voz in permitidas for voz in tabla),
+               f"{campo} de {nombre}", f"una tabla con voces: {', '.join(permitidas)}")
+    listas = {"fuertes": SECCIONES, "callan": VOCES_ASIGNABLES, "novedades": list(NOVEDADES)}
+    for campo, validos in listas.items():
+        exigir(es_lista(datos.get(campo, []), lambda valor: valor in validos, 0),
+               f"{campo} de {nombre}", f"una lista; hay: {', '.join(validos)}")
+    if "octava" in datos.get("novedades", []):
+        exigir("guitarra_octava" in instrumentos, f"novedades de {nombre}",
+               "una lista sin 'octava', porque falta el instrumento guitarra_octava")
+    segunda = datos.get("segunda", {})
+    if segunda or "segunda" in datos.get("novedades", []):
+        exigir(isinstance(segunda, dict) and set(segunda) == {"instrumentos", "patron"},
+               f"segunda de {nombre}", "una tabla con 'instrumentos' y 'patron'")
+        # El patrón se comprueba como los de los acordes, que van de dos en dos.
+        patron = leer_patrones_de_arreglo({"acordes": [segunda["patron"]] * 2},
+                                          f"segunda de {nombre}")["acordes"][0]
+        segunda = {"patron": patron, "instrumentos": leer_voces(
+            {"segunda": segunda["instrumentos"]}, instrumentos).get("segunda", [])}
+    return Arreglo(nombre, leer_voces(voces, instrumentos),
+                   leer_patrones_de_arreglo(datos.get("patrones", {}), f"arreglo {nombre}"),
+                   datos.get("fuertes", []), leer_voces(voces_fuertes, instrumentos),
+                   datos.get("callan", []), datos.get("novedades", []), segunda)
+
+
+def leer_arreglos(datos):
+    """Los que indica [cancion], de los que define [arreglos]."""
+    elegidos = datos["cancion"].get("arreglos", [])
+    exigir(es_lista(elegidos, lambda nombre: nombre in list(datos["arreglos"]), 0), "arreglos",
+           f"una lista de [arreglos]; hay: {', '.join(datos['arreglos']) or 'ninguno'}")
+    return [leer_arreglo(nombre, datos["arreglos"][nombre], datos["instrumentos"])
+            for nombre in elegidos]
 
 
 def leer_musica(datos):
@@ -355,7 +437,7 @@ def leer_musica(datos):
         percusion=percusion,
         progresiones=leer_progresiones(datos["progresiones"]),
         **leer_patrones(datos["patrones"], len(musica["voces_acorde"])),
-        **leer_cancion(datos["cancion"], percusion),
+        **leer_cancion(datos["cancion"], percusion) | {"arreglos": leer_arreglos(datos)},
         **musica | {clave: [grado - 1 for grado in musica[clave]]
                     for clave in ("tonos", "voces_acorde")},
     )
@@ -405,4 +487,7 @@ def cargar_estilo(estilo, solista=None, coro=None):
 
 
 def montar_estilo(datos, solista=None, coro=None):
+    if solista:
+        datos = datos | {"arreglos": quitar_de_arreglos(
+            datos["arreglos"], ["melodia", "contraste", "solo"], [])}
     return leer_musica(datos), leer_orquesta(datos, solista, coro)

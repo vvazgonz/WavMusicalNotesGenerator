@@ -4,7 +4,7 @@ import random
 from dataclasses import dataclass, field, replace
 
 from .estilos import (
-    COMPASES_POR_SECCION, ESCALAS, Estilo, FORMA, PULSOS_POR_COMPAS, ROMANOS,
+    Arreglo, COMPASES_POR_SECCION, ESCALAS, Estilo, FORMA, PULSOS_POR_COMPAS, ROMANOS,
 )
 from .partitura import Evento
 
@@ -25,6 +25,7 @@ class Plan:
     dinamica: dict = None  # fuerza de cada sección; sin ella, todas suenan igual
     intro: str = ""  # cuál de las del estilo
     numero_forma: int = 0  # cuál de las del estilo, desde 1; 0 en una pieza corta
+    arreglo: Arreglo = None  # el de una canción, si su estilo los tiene
     # Se anota al componer: posición del ritmo principal y del de contraste de cada pieza.
     ritmos: dict = field(default_factory=dict, compare=False)
 
@@ -68,16 +69,18 @@ class Plan:
     def ultima_a(self):
         return max(i for i, nombre in enumerate(self.forma) if nombre == "A")
 
+    def fuerza_de(self, seccion):
+        """La que tiene la sección, sin contar cómo crece o baja dentro de ella."""
+        if seccion == self.ultima_a():
+            return self.dinamica["climax"]
+        return self.dinamica[self.nombre_seccion(seccion) or self.forma[-1]]
+
     def fuerza(self, evento):
         """Fuerza de la sección. La intro crece entera, y el puente en su último compás."""
         if not self.dinamica:
             return 1
 
-        def de(seccion):
-            if seccion == self.ultima_a():
-                return self.dinamica["climax"]
-            return self.dinamica[self.nombre_seccion(seccion) or self.forma[-1]]
-
+        de = self.fuerza_de
         seccion = self.seccion_de(evento)
         compas = evento.inicio * self.tempo / 60 / PULSOS_POR_COMPAS
         if self.nombre_seccion(seccion) == "intro":
@@ -123,6 +126,8 @@ class Plan:
             partes.append(f"{letra}: " + " ".join(ROMANOS[self.modo][a] for a in acordes))
         if self.intro:
             partes.append(f"intro: {self.intro}")
+        if self.arreglo:
+            partes.append(f"arreglo: {self.arreglo.nombre}")
         if self.subida:
             partes.append(f"sube {self.subida} semitonos en la última A")
         return " | ".join(partes)
@@ -188,5 +193,8 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None,
             azar_intro = random.Random(repr((tempo, tonica, progresion_b, progresion_a)))
             sorteada = azar_intro.choice(list(estilo.intros))
             plan = replace(plan, intro=intro or sorteada)
+        if estilo.arreglos:
+            azar_arreglo = random.Random(repr(("arreglo", tonica, tempo)))
+            plan = replace(plan, arreglo=azar_arreglo.choice(estilo.arreglos))
         return replace(plan, subida=estilo.subida, dinamica=estilo.dinamica)
     return plan
