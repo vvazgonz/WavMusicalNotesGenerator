@@ -1,9 +1,11 @@
 import argparse
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
 from scipy.io.wavfile import write
+from scipy.signal import butter, sosfilt
 
 SAMPLERATE = 44100
 
@@ -36,13 +38,73 @@ class ADSR:
         return self.nivel(np.minimum(t, duracion)) * caida
 
 
+# --- Instrumentos ----------------------------------------------------------
+# Cada forma de onda recibe la frecuencia y los instantes de muestreo.
+
 def onda_senoidal(frecuencia, t):
     return np.sin(2 * np.pi * frecuencia * t)
 
 
-# Cada instrumento es una forma de onda y su envolvente.
+def onda_aditiva(frecuencia, t):
+    pesos = [1, 0.5, 0.25, 0.12]
+    onda = sum(p * onda_senoidal(n * frecuencia, t) for n, p in enumerate(pesos, 1))
+    return onda / sum(pesos)
+
+
+def ruido(cantidad):
+    # Semilla fija: el mismo golpe suena siempre igual y la pieza es reproducible.
+    return np.random.default_rng(0).uniform(-1, 1, cantidad)
+
+
+def cuerda_pulsada(frecuencia, t):
+    """Karplus-Strong: un ciclo de ruido que se repite y se suaviza en cada vuelta."""
+    samplerate = 1 / (t[1] - t[0])
+    periodo = round(samplerate / frecuencia - 0.5)  # el promedio retrasa media muestra
+    ciclo = ruido(periodo)
+    ciclo = np.mean([np.roll(ciclo, i) for i in range(12)], axis=0)  # ataque menos áspero
+    ciclo -= ciclo.mean()
+    ciclo /= np.abs(ciclo).max()
+
+    ciclos = [ciclo]
+    borde = 0.0  # última muestra de dos ciclos atrás
+    for _ in range(len(t) // periodo):
+        previo = ciclos[-1]
+        ciclos.append(0.995 * 0.5 * (previo + np.concatenate(([borde], previo[:-1]))))
+        borde = previo[-1]
+    return np.concatenate(ciclos)[:len(t)]
+
+
+def golpe_bombo(frecuencia, t):
+    """Tono que cae rápidamente hasta la frecuencia dada."""
+    barrido, caida = 120, 0.03  # Hz extra al inicio y segundos que tarda en caer
+    vueltas = frecuencia * t + barrido * caida * (1 - np.exp(-t / caida))
+    return np.sin(2 * np.pi * vueltas)
+
+
+def golpe_caja(frecuencia, t):
+    return 0.6 * ruido(len(t)) + 0.4 * onda_senoidal(frecuencia, t) * np.exp(-t / 0.05)
+
+
+def golpe_platillo(frecuencia, t):
+    """Ruido por encima de la frecuencia dada."""
+    samplerate = 1 / (t[1] - t[0])
+    return sosfilt(butter(4, frecuencia, "highpass", fs=samplerate, output="sos"), ruido(len(t)))
+
+
+@dataclass(frozen=True)
+class Instrumento:
+    onda: Callable
+    adsr: ADSR
+    volumen: float
+
+
 INSTRUMENTOS = {
-    "senoidal": (onda_senoidal, ADSR(0.01, 0.08, 0.6, 0.12)),
+    "senoidal": Instrumento(onda_senoidal, ADSR(0.01, 0.08, 0.6, 0.12), 0.6),
+    "teclado": Instrumento(onda_aditiva, ADSR(0.03, 0.3, 0.6, 0.25), 0.3),
+    "bajo": Instrumento(cuerda_pulsada, ADSR(0.003, 0.1, 0.9, 0.08), 0.8),
+    "bombo": Instrumento(golpe_bombo, ADSR(0.002, 0.22, 0, 0.02), 0.9),
+    "caja": Instrumento(golpe_caja, ADSR(0.001, 0.15, 0, 0.02), 0.5),
+    "platillo": Instrumento(golpe_platillo, ADSR(0.001, 0.05, 0, 0.02), 0.2),
 }
 
 
@@ -73,6 +135,25 @@ CELULAS = [[1, 1], [0.5, 0.5, 1], [1, 0.5, 0.5], [1.5, 0.5], [0.5, 0.5, 0.5, 0.5
 PESOS_CELULAS = [4, 3, 3, 2, 2, 1]
 PROB_SILENCIO = 0.12
 
+# Acompañamiento: cada pieza elige un patrón por voz y lo repite en cada compás.
+PATRONES_ACORDES = [  # (pulso, duración)
+    [(0, 4)],
+    [(0, 2), (2, 2)],
+    [(0, 1.5), (1.5, 2.5)],
+    [(1, 1), (3, 1)],
+]
+PATRONES_BAJO = [  # (pulso, duración, grados sobre la fundamental: 4 es la quinta)
+    [(0, 2, 0), (2, 2, 4)],
+    [(0, 1.5, 0), (1.5, 0.5, 0), (2, 1, 4), (3, 1, 0)],
+    [(0, 1, 0), (1, 1, 0), (2, 1, 4), (3, 1, 7)],
+]
+PATRONES_BOMBO = [[0, 2], [0, 2, 2.5], [0, 1.5, 2]]
+PASOS_PLATILLO = [0.5, 1]
+# Hz de cada golpe: tono final del bombo, cuerpo de la caja, corte del platillo.
+BATERIA = {"bombo": 50, "caja": 180, "platillo": 7000}
+ACORDE_MAS_GRAVE = 130  # Hz; la nota inferior queda en la octava que empieza aquí
+BAJO_MAS_GRAVE = 55
+
 GRADOS_MELODIA = range(-2, 10)  # desde algo por debajo de la tónica hasta la décima
 PESOS_INTERVALO = [1, 6, 3, 1.5, 1]  # según los grados de distancia: 0, 1, 2, 3, 4
 SALTO_GRANDE = 3
@@ -90,6 +171,11 @@ class Plan:
         octava, posicion = divmod(grado, 7)
         semitonos = self.tonica + 12 * octava + ESCALAS[self.modo][posicion]
         return DO_CENTRAL * 2 ** (semitonos / 12)
+
+    def evento(self, pulso, duracion, frecuencia, intensidad, instrumento):
+        """Crea un evento a partir de tiempos en pulsos."""
+        segundos = 60 / self.tempo
+        return Evento(pulso * segundos, duracion * segundos, frecuencia, intensidad, instrumento)
 
     def __str__(self):
         acordes = " ".join(ROMANOS[self.modo][a] for a in self.acordes)
@@ -123,13 +209,12 @@ def elegir_grado(rng, candidatos, anterior, salto):
 
 
 def componer_melodia(rng, plan):
-    segundos = 60 / plan.tempo
     partitura = []
 
     def tocar(pulso, duracion, grado, intensidad):
         # Se suelta un poco antes para separar las notas.
-        partitura.append(Evento(pulso * segundos, 0.9 * duracion * segundos,
-                                plan.frecuencia(grado), intensidad))
+        partitura.append(plan.evento(pulso, 0.9 * duracion, plan.frecuencia(grado),
+                                     intensidad, "senoidal"))
 
     anterior, salto = rng.choice([0, 2, 4]), 0
     for compas, acorde in enumerate(plan.acordes[:-1]):
@@ -149,6 +234,96 @@ def componer_melodia(rng, plan):
     final = min((0, 7), key=lambda g: abs(g - anterior))
     tocar((len(plan.acordes) - 1) * PULSOS_POR_COMPAS, PULSOS_POR_COMPAS, final, 1.0)
     return partitura
+
+
+def llevar_a_octava(plan, grado, minimo):
+    """Lleva el grado a la octava que empieza en la frecuencia mínima."""
+    while plan.frecuencia(grado) >= 2 * minimo:
+        grado -= 7
+    while plan.frecuencia(grado) < minimo:
+        grado += 7
+    return grado
+
+
+def enlazar_acordes(plan):
+    """Elige para cada acorde la inversión que menos mueve las voces."""
+    enlazados = []
+    for acorde in plan.acordes:
+        inversiones = []
+        for intervalos in ([0, 2, 4], [2, 4, 7], [4, 7, 9]):
+            grave = llevar_a_octava(plan, acorde + intervalos[0], ACORDE_MAS_GRAVE)
+            inversiones.append([grave + i - intervalos[0] for i in intervalos])
+        if enlazados:
+            previo = enlazados[-1]
+            elegida = min(inversiones, key=lambda v: sum(abs(a - b) for a, b in zip(v, previo)))
+        else:
+            elegida = inversiones[0]
+        enlazados.append(elegida)
+    return enlazados
+
+
+def componer_acordes(rng, plan):
+    patron = rng.choice(PATRONES_ACORDES)
+    partitura = []
+    for compas, grados in enumerate(enlazar_acordes(plan)):
+        es_final = compas == len(plan.acordes) - 1
+        for pulso, duracion in [(0, PULSOS_POR_COMPAS)] if es_final else patron:
+            for grado in grados:
+                partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
+                                             plan.frecuencia(grado), 0.9, "teclado"))
+    return partitura
+
+
+def componer_bajo(rng, plan):
+    patron = rng.choice(PATRONES_BAJO)
+    partitura = []
+    for compas, acorde in enumerate(plan.acordes):
+        es_final = compas == len(plan.acordes) - 1
+        fundamental = llevar_a_octava(plan, acorde, BAJO_MAS_GRAVE)
+        for pulso, duracion, intervalo in [(0, PULSOS_POR_COMPAS, 0)] if es_final else patron:
+            partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
+                                         plan.frecuencia(fundamental + intervalo),
+                                         0.85 if pulso else 1.0, "bajo"))
+    return partitura
+
+
+def componer_bateria(rng, plan):
+    bombo = rng.choice(PATRONES_BOMBO)
+    paso = rng.choice(PASOS_PLATILLO)
+    platillo = [i * paso for i in range(round(PULSOS_POR_COMPAS / paso))]
+    partitura = []
+
+    def golpear(pieza, pulso, intensidad):
+        partitura.append(plan.evento(pulso, 0.5, BATERIA[pieza], intensidad, pieza))
+
+    compases = len(plan.acordes) - 1
+    for compas in range(compases):
+        inicio = compas * PULSOS_POR_COMPAS
+        # Un redoble en el último pulso anuncia el final.
+        redoble = [3.25, 3.5, 3.75] if compas == compases - 1 else []
+        for pulso in bombo:
+            golpear("bombo", inicio + pulso, 0.8 if pulso % 1 else 1.0)
+        for pulso in [1, 3] + redoble:
+            golpear("caja", inicio + pulso, 0.7 if pulso % 1 else 1.0)
+        for pulso in platillo:
+            golpear("platillo", inicio + pulso, 0.6 if pulso % 1 else 1.0)
+    golpear("bombo", compases * PULSOS_POR_COMPAS, 1.0)
+    return partitura
+
+
+# La melodía va primero para que cada semilla conserve la suya al añadir voces.
+VOCES = {
+    "melodia": componer_melodia,
+    "acordes": componer_acordes,
+    "bajo": componer_bajo,
+    "bateria": componer_bateria,
+}
+
+
+def componer_pieza(rng, plan, voces=tuple(VOCES)):
+    # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
+    partes = {nombre: componer(rng, plan) for nombre, componer in VOCES.items()}
+    return [evento for nombre in VOCES if nombre in voces for evento in partes[nombre]]
 
 
 def componer_armonicos(rng, cantidad=50, duracion=0.35):
@@ -174,11 +349,12 @@ def componer_armonicos(rng, cantidad=50, duracion=0.35):
 # --- Sonido ----------------------------------------------------------------
 
 def sintetizar(evento, samplerate=SAMPLERATE):
-    forma_de_onda, adsr = INSTRUMENTOS[evento.instrumento]
+    instrumento = INSTRUMENTOS[evento.instrumento]
+    adsr = instrumento.adsr
     total = evento.duracion + adsr.relajacion
     t = np.arange(int(np.ceil(total * samplerate)) + 1) / samplerate
-    onda = forma_de_onda(evento.frecuencia, t)
-    return evento.intensidad * onda * adsr.envolvente(t, evento.duracion)
+    onda = instrumento.onda(evento.frecuencia, t)
+    return evento.intensidad * instrumento.volumen * onda * adsr.envolvente(t, evento.duracion)
 
 
 def mezclar(partitura, samplerate=SAMPLERATE):
@@ -199,13 +375,17 @@ def a_int16(pista, pico=0.8):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Genera una melodía al azar en WAV.")
-    parser.add_argument("--semilla", type=int, help="repite una melodía anterior")
+    parser = argparse.ArgumentParser(description="Genera música al azar en WAV.")
+    parser.add_argument("--semilla", type=int, help="repite una pieza anterior")
     parser.add_argument("--modo", choices=[*ESCALAS, "armonicos"],
                         help="escala de la melodía, o la serie armónica del programa original; "
                              "por defecto, mayor o menor al azar")
+    parser.add_argument("--voces", nargs="+", choices=VOCES,
+                        help="voces que suenan; por defecto, todas")
     parser.add_argument("--salida", default="melodia_generada.wav", help="archivo WAV de salida")
     args = parser.parse_args()
+    if args.modo == "armonicos" and args.voces:
+        parser.error("--voces no se puede usar con --modo armonicos, que solo tiene melodía")
 
     semilla = args.semilla if args.semilla is not None else random.randrange(2**32)
     rng = random.Random(semilla)
@@ -214,7 +394,7 @@ def main():
     else:
         plan = planificar(rng, args.modo)
         print(plan)
-        partitura = componer_melodia(rng, plan)
+        partitura = componer_pieza(rng, plan, args.voces or VOCES)
     write(args.salida, SAMPLERATE, a_int16(mezclar(partitura)))
     print(f"Archivo guardado como {args.salida} (semilla: {semilla})")
 
