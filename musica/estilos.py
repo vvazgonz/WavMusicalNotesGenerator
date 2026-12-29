@@ -1,6 +1,6 @@
 """Escalas, forma y vocabulario musical de cada estilo."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 # Semitonos de cada grado respecto a la tónica.
 ESCALAS = {
@@ -140,3 +140,29 @@ ESTILOS = {
         swing=0.54,
     ),
 }
+
+
+def unir(unos, otros):
+    """Junta dos listas de patrones sin repetir los que comparten."""
+    return unos + [patron for patron in otros if patron not in unos]
+
+
+def mezclar_estilos(funk, electro):
+    """El fraseo y la caja del funk con los sintetizadores y el bombo de la electrónica."""
+    return replace(
+        funk,
+        instrumentos="electro_funk.toml",
+        progresiones={modo: unir(funk.progresiones[modo], electro.progresiones[modo])
+                      for modo in funk.progresiones},
+        tempo=(100, 114),
+        acordes=unir(funk.acordes, electro.acordes),
+        bajo=unir(funk.bajo, electro.bajo),
+        bombo=unir(funk.bombo, electro.bombo),
+        platillo=unir(funk.platillo, electro.platillo),
+        arpegio=electro.arpegio,
+    )
+
+
+ESTILOS["electro-funk"] = mezclar_estilos(ESTILOS["jazz-funk"], ESTILOS["electro-jazz"])
+# La misma música con la primera versión de los instrumentos, con saxofón.
+ESTILOS["mezcla1"] = replace(ESTILOS["electro-funk"], instrumentos="mezcla1.toml")

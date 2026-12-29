@@ -15,6 +15,8 @@ python main.py --solista piano              # melodía con otro instrumento de l
 python main.py --instrumentos mio.toml      # usa tu propia lista de instrumentos
 python main.py --estilo jazz-funk           # voz, saxofón, Rhodes, bajo eléctrico, batería sincopada y coro
 python main.py --estilo electro-jazz        # saxofón y Rhodes sobre sintetizadores y bombo a negras
+python main.py --estilo electro-funk        # mezcla de los dos anteriores
+python main.py --estilo mezcla1             # como electro-funk, con la voz delante y saxofón
 python main.py --coro                       # coro celestial en cualquier estilo (--no-coro lo quita)
 python main.py --modo armonicos             # idea original: armónicos de una fundamental
 ```
@@ -25,7 +27,7 @@ Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y 
 
 ## Instrumentos
 
-Cada estilo tiene su lista en la carpeta `instrumentos/` (`pop.toml`, `jazz_funk.toml` y `electro_jazz.toml`): qué instrumento toca cada voz y cómo suena cada uno. Puedes editarla, añadir instrumentos o quitarlos; una voz sin instrumento se queda en silencio. Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo.
+Cada estilo tiene su lista en la carpeta `instrumentos/` (`pop.toml`, `jazz_funk.toml`, `electro_jazz.toml`, `electro_funk.toml` y `mezcla1.toml`): qué instrumento toca cada voz y cómo suena cada uno. Puedes editarla, añadir instrumentos o quitarlos; una voz sin instrumento se queda en silencio. Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo.
 
 ## Código
 
