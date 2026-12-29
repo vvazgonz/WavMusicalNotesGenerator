@@ -67,6 +67,9 @@ paneo = 0.3
 [instrumentos.bajo_electrico]
 volumen = 0.65
 
+[instrumentos.voz]
+volumen = 0.25
+
 [voces]
 melodia = "melodica"
 contraste = "voz"
