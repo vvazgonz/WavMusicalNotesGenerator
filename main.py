@@ -1,7 +1,7 @@
 import argparse
 import random
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.io.wavfile import write
@@ -130,12 +130,14 @@ ROMANOS = {
 }
 
 PULSOS_POR_COMPAS = 4
+COMPASES_POR_SECCION = 4
+FORMA = "AABA"
 # Cada célula dura dos pulsos: empieza en tiempo fuerte y dos llenan un compás.
 CELULAS = [[1, 1], [0.5, 0.5, 1], [1, 0.5, 0.5], [1.5, 0.5], [0.5, 0.5, 0.5, 0.5], [2]]
 PESOS_CELULAS = [4, 3, 3, 2, 2, 1]
 PROB_SILENCIO = 0.12
 
-# Acompañamiento: cada pieza elige un patrón por voz y lo repite en cada compás.
+# Acompañamiento: cada voz elige un patrón para las secciones A y otro para la B.
 PATRONES_ACORDES = [  # (pulso, duración)
     [(0, 4)],
     [(0, 2), (2, 2)],
@@ -165,7 +167,7 @@ class Plan:
     tonica: int  # semitonos sobre Do
     modo: str
     tempo: int  # pulsos por minuto
-    acordes: list  # grado del acorde de cada compás
+    acordes: list  # grado del acorde de cada compás; el último es el cierre
 
     def frecuencia(self, grado):
         octava, posicion = divmod(grado, 7)
@@ -177,19 +179,29 @@ class Plan:
         segundos = 60 / self.tempo
         return Evento(pulso * segundos, duracion * segundos, frecuencia, intensidad, instrumento)
 
+    def acordes_de(self, seccion):
+        inicio = seccion * COMPASES_POR_SECCION
+        return self.acordes[inicio:inicio + COMPASES_POR_SECCION]
+
     def __str__(self):
-        acordes = " ".join(ROMANOS[self.modo][a] for a in self.acordes)
-        return f"{NOTAS[self.tonica]} {self.modo}, {self.tempo} ppm, acordes: {acordes}"
+        partes = [f"{NOTAS[self.tonica]} {self.modo}, {self.tempo} ppm, forma {'-'.join(FORMA)}"]
+        for letra in sorted(set(FORMA)):
+            acordes = self.acordes_de(FORMA.index(letra))
+            partes.append(f"{letra}: " + " ".join(ROMANOS[self.modo][a] for a in acordes))
+        return " | ".join(partes)
 
 
-def planificar(rng, modo=None, compases=8):
+def planificar(rng, modo=None):
     # El modo se sortea siempre, para que fijarlo no altere el resto del azar.
     sorteado = rng.choice(list(ESCALAS))
     modo = modo or sorteado
-    progresion = rng.choice(PROGRESIONES[modo])
-    acordes = [progresion[i % len(progresion)] for i in range(compases)]
+    progresion_a = rng.choice(PROGRESIONES[modo])
+    tonica, tempo = rng.randrange(12), rng.randint(84, 126)
+    progresion_b = rng.choice([p for p in PROGRESIONES[modo] if p != progresion_a])
+    progresiones = {"A": progresion_a, "B": progresion_b}
+    acordes = [acorde for letra in FORMA for acorde in progresiones[letra]]
     # Un compás extra de tónica para que la pieza termine resuelta.
-    return Plan(rng.randrange(12), modo, rng.randint(84, 126), acordes + [0])
+    return Plan(tonica, modo, tempo, acordes + [0])
 
 
 def es_del_acorde(grado, acorde):
@@ -208,32 +220,138 @@ def elegir_grado(rng, candidatos, anterior, salto):
     return rng.choices(candidatos, pesos)[0]
 
 
+@dataclass(frozen=True)
+class Nota:
+    """Nota de la melodía, con el pulso contado desde el inicio de su compás."""
+    pulso: float
+    duracion: float
+    grado: int
+    intensidad: float
+
+    @property
+    def fuerte(self):
+        return self.pulso % 2 == 0
+
+
+def grados_de(compases):
+    return [nota.grado for compas in compases for nota in compas]
+
+
+def inventar_compas(rng, acorde, previos):
+    """Compás nuevo que continúa los grados previos de la melodía."""
+    del_acorde = [g for g in GRADOS_MELODIA if es_del_acorde(g, acorde)]
+    anterior = previos[-1]
+    salto = anterior - previos[-2] if len(previos) > 1 else 0
+    compas = []
+    for mitad in range(2):
+        pulso = 2 * mitad
+        for i, duracion in enumerate(rng.choices(CELULAS, PESOS_CELULAS)[0]):
+            fuerte = i == 0
+            if fuerte or rng.random() >= PROB_SILENCIO:
+                candidatos = del_acorde if fuerte else GRADOS_MELODIA
+                grado = elegir_grado(rng, candidatos, anterior, salto)
+                intensidad = 0.7 if not fuerte else 0.85 if mitad else 1.0
+                compas.append(Nota(pulso, duracion, grado, intensidad))
+                anterior, salto = grado, grado - anterior
+            pulso += duracion
+    return compas
+
+
+def inventar_motivo(rng, acorde):
+    """Un compás con suficiente contorno para reconocerlo cuando vuelva."""
+    while True:
+        motivo = inventar_compas(rng, acorde, [rng.choice([0, 2, 4])])
+        if len(motivo) >= 3 and len({nota.grado for nota in motivo}) >= 3:
+            return motivo
+
+
+def invertir(motivo):
+    """Refleja el contorno: lo que subía baja, y al revés."""
+    eje = motivo[0].grado
+    return [replace(nota, grado=2 * eje - nota.grado) for nota in motivo]
+
+
+def adaptar(motivo, acorde, anterior):
+    """Transpone el motivo al acorde y ajusta sus tiempos fuertes a notas de este."""
+    del_acorde = [g for g in GRADOS_MELODIA if es_del_acorde(g, acorde)]
+
+    def ajustar(nota, desplazamiento):
+        grado = nota.grado + desplazamiento
+        if nota.fuerte:
+            grado = min(del_acorde, key=lambda g: abs(g - grado))
+        return replace(nota, grado=grado)
+
+    opciones = []
+    for desplazamiento in range(-14, 15):
+        if all(nota.grado + desplazamiento in GRADOS_MELODIA for nota in motivo):
+            compas = [ajustar(nota, desplazamiento) for nota in motivo]
+            deformacion = sum(abs(n.grado - m.grado - desplazamiento)
+                              for n, m in zip(compas, motivo))
+            costo = 3 * deformacion + abs(compas[0].grado - anterior)
+            opciones.append((costo, desplazamiento, compas))
+    return min(opciones, key=lambda opcion: opcion[:2])[2]
+
+
+def componer_frase(rng, motivo, acordes, previos):
+    """Motivo, respuesta, motivo transpuesto y final."""
+    frase = [adaptar(motivo, acordes[0], previos[-1])]
+    frase.append(inventar_compas(rng, acordes[1], grados_de(frase)))
+    frase.append(adaptar(motivo, acordes[2], frase[-1][-1].grado))
+    frase.append(inventar_compas(rng, acordes[3], grados_de(frase)))
+    return frase
+
+
+def cambiar_final(rng, frase, acorde):
+    while True:
+        final = inventar_compas(rng, acorde, grados_de(frase[:-1]))
+        if final != frase[-1]:
+            return frase[:-1] + [final]
+
+
+def adornar(rng, frase):
+    """Añade notas breves tras algunas notas largas; el primer compás queda intacto."""
+    notas = [(i, nota) for i, compas in enumerate(frase) for nota in compas]
+    largas = [k for k, (i, nota) in enumerate(notas) if i > 0 and nota.duracion >= 1]
+    elegidas = rng.sample(largas, (len(largas) + 2) // 3)  # un tercio, hacia arriba
+    adornada = [[] for _ in frase]
+    for k, (i, nota) in enumerate(notas):
+        if k not in elegidas:
+            adornada[i].append(nota)
+            continue
+        distancia = notas[k + 1][1].grado - nota.grado if k + 1 < len(notas) else 0
+        # Nota de paso si hay hueco hasta la siguiente; si no, bordadura opuesta.
+        paso = 1 if distancia >= 2 or distancia in (-1, 0) else -1
+        if nota.grado + paso not in GRADOS_MELODIA:
+            paso = -paso
+        larga = replace(nota, duracion=nota.duracion - 0.5)
+        breve = Nota(nota.pulso + larga.duracion, 0.5, nota.grado + paso, 0.6)
+        adornada[i] += [larga, breve]
+    return adornada
+
+
 def componer_melodia(rng, plan):
-    partitura = []
+    motivo = inventar_motivo(rng, plan.acordes[0])
+    motivos = {"A": motivo, "B": invertir(motivo)}
+    frases = {}
+    compases = []
+    for seccion, letra in enumerate(FORMA):
+        acordes = plan.acordes_de(seccion)
+        if letra not in frases:
+            previos = grados_de(compases) or [motivo[0].grado]
+            frase = frases[letra] = componer_frase(rng, motivos[letra], acordes, previos)
+        elif seccion == len(FORMA) - 1:
+            frase = adornar(rng, frases[letra])
+        else:
+            frase = cambiar_final(rng, frases[letra], acordes[-1])
+        compases += frase
 
-    def tocar(pulso, duracion, grado, intensidad):
-        # Se suelta un poco antes para separar las notas.
-        partitura.append(plan.evento(pulso, 0.9 * duracion, plan.frecuencia(grado),
-                                     intensidad, "senoidal"))
-
-    anterior, salto = rng.choice([0, 2, 4]), 0
-    for compas, acorde in enumerate(plan.acordes[:-1]):
-        del_acorde = [g for g in GRADOS_MELODIA if es_del_acorde(g, acorde)]
-        for mitad in range(2):
-            pulso = compas * PULSOS_POR_COMPAS + 2 * mitad
-            for i, duracion in enumerate(rng.choices(CELULAS, PESOS_CELULAS)[0]):
-                fuerte = i == 0
-                if fuerte or rng.random() >= PROB_SILENCIO:
-                    candidatos = del_acorde if fuerte else GRADOS_MELODIA
-                    grado = elegir_grado(rng, candidatos, anterior, salto)
-                    intensidad = 0.7 if not fuerte else 0.85 if mitad else 1.0
-                    tocar(pulso, duracion, grado, intensidad)
-                    anterior, salto = grado, grado - anterior
-                pulso += duracion
-
-    final = min((0, 7), key=lambda g: abs(g - anterior))
-    tocar((len(plan.acordes) - 1) * PULSOS_POR_COMPAS, PULSOS_POR_COMPAS, final, 1.0)
-    return partitura
+    ultimo = compases[-1][-1].grado
+    tonica = min((0, 7), key=lambda g: abs(g - ultimo))
+    compases.append([Nota(0, PULSOS_POR_COMPAS, tonica, 1.0)])
+    # Cada nota se suelta un poco antes para separarla de la siguiente.
+    return [plan.evento(i * PULSOS_POR_COMPAS + nota.pulso, 0.9 * nota.duracion,
+                        plan.frecuencia(nota.grado), nota.intensidad, "senoidal")
+            for i, compas in enumerate(compases) for nota in compas]
 
 
 def llevar_a_octava(plan, grado, minimo):
@@ -262,12 +380,18 @@ def enlazar_acordes(plan):
     return enlazados
 
 
+def patrones_por_compas(rng, patrones):
+    """Un patrón distinto para cada letra de la forma, repetido compás a compás."""
+    letras = sorted(set(FORMA))
+    elegidos = dict(zip(letras, rng.sample(patrones, len(letras))))
+    return [elegidos[letra] for letra in FORMA for _ in range(COMPASES_POR_SECCION)]
+
+
 def componer_acordes(rng, plan):
-    patron = rng.choice(PATRONES_ACORDES)
+    patrones = patrones_por_compas(rng, PATRONES_ACORDES) + [[(0, PULSOS_POR_COMPAS)]]
     partitura = []
     for compas, grados in enumerate(enlazar_acordes(plan)):
-        es_final = compas == len(plan.acordes) - 1
-        for pulso, duracion in [(0, PULSOS_POR_COMPAS)] if es_final else patron:
+        for pulso, duracion in patrones[compas]:
             for grado in grados:
                 partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
                                              plan.frecuencia(grado), 0.9, "teclado"))
@@ -275,12 +399,11 @@ def componer_acordes(rng, plan):
 
 
 def componer_bajo(rng, plan):
-    patron = rng.choice(PATRONES_BAJO)
+    patrones = patrones_por_compas(rng, PATRONES_BAJO) + [[(0, PULSOS_POR_COMPAS, 0)]]
     partitura = []
     for compas, acorde in enumerate(plan.acordes):
-        es_final = compas == len(plan.acordes) - 1
         fundamental = llevar_a_octava(plan, acorde, BAJO_MAS_GRAVE)
-        for pulso, duracion, intervalo in [(0, PULSOS_POR_COMPAS, 0)] if es_final else patron:
+        for pulso, duracion, intervalo in patrones[compas]:
             partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
                                          plan.frecuencia(fundamental + intervalo),
                                          0.85 if pulso else 1.0, "bajo"))
@@ -288,9 +411,8 @@ def componer_bajo(rng, plan):
 
 
 def componer_bateria(rng, plan):
-    bombo = rng.choice(PATRONES_BOMBO)
-    paso = rng.choice(PASOS_PLATILLO)
-    platillo = [i * paso for i in range(round(PULSOS_POR_COMPAS / paso))]
+    bombos = patrones_por_compas(rng, PATRONES_BOMBO)
+    pasos = patrones_por_compas(rng, PASOS_PLATILLO)
     partitura = []
 
     def golpear(pieza, pulso, intensidad):
@@ -299,19 +421,21 @@ def componer_bateria(rng, plan):
     compases = len(plan.acordes) - 1
     for compas in range(compases):
         inicio = compas * PULSOS_POR_COMPAS
-        # Un redoble en el último pulso anuncia el final.
-        redoble = [3.25, 3.5, 3.75] if compas == compases - 1 else []
-        for pulso in bombo:
+        # Un redoble anuncia cada cambio de sección y el final.
+        seccion, resto = divmod(compas + 1, COMPASES_POR_SECCION)
+        hay_cambio = resto == 0 and FORMA[seccion:seccion + 1] != FORMA[seccion - 1]
+        redoble = [3.25, 3.5, 3.75] if hay_cambio else []
+        for pulso in bombos[compas]:
             golpear("bombo", inicio + pulso, 0.8 if pulso % 1 else 1.0)
         for pulso in [1, 3] + redoble:
             golpear("caja", inicio + pulso, 0.7 if pulso % 1 else 1.0)
-        for pulso in platillo:
+        for pulso in np.arange(0, PULSOS_POR_COMPAS, pasos[compas]).tolist():
             golpear("platillo", inicio + pulso, 0.6 if pulso % 1 else 1.0)
     golpear("bombo", compases * PULSOS_POR_COMPAS, 1.0)
     return partitura
 
 
-# La melodía va primero para que cada semilla conserve la suya al añadir voces.
+# El orden importa: cambiarlo altera la pieza que da cada semilla.
 VOCES = {
     "melodia": componer_melodia,
     "acordes": componer_acordes,

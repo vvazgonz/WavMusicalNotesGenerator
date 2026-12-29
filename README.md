@@ -14,4 +14,4 @@ python main.py --voces bajo bateria         # solo algunas voces: melodia, acord
 python main.py --modo armonicos             # idea original: armónicos de una fundamental
 ```
 
-Cada pieza sortea tonalidad, tempo y progresión de acordes. La melodía usa notas del acorde en los tiempos fuertes, prefiere los pasos cortos y termina en la tónica. La acompañan acordes, bajo y batería, que siguen la misma progresión y el mismo tempo.
+Cada pieza sortea tonalidad, tempo y progresiones de acordes, y sigue la forma A-A-B-A: un motivo de un compás se presenta, se repite con otro final, contrasta en B con su contorno invertido y regresa adornado. La melodía usa notas del acorde en los tiempos fuertes, prefiere los pasos cortos y termina en la tónica. La acompañan acordes, bajo y batería, que siguen las mismas progresiones y el mismo tempo.
