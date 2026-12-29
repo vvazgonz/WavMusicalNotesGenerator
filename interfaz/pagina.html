@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de música</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/pagina.css">
+<script src="/pagina.js" defer></script>
+</head>
+<body>
+<header><h1>Generador de música</h1></header>
+<main>
+  <form id="formulario">
+    <fieldset class="estilos">
+      <legend>Estilo</legend>
+      <div id="estilos" class="opciones"></div>
+      <p id="descripcion" class="nota"></p>
+    </fieldset>
+    <fieldset>
+      <legend>Duración</legend>
+      <div class="opciones">
+        <label><input type="radio" name="duracion" value="corta" checked><span>Corta</span></label>
+        <label><input type="radio" name="duracion" value="cancion"><span>Canción</span></label>
+        <label><input type="radio" name="duracion" value="tiempo"><span>A medida</span></label>
+      </div>
+      <div id="a-medida" class="medida" hidden>
+        <input id="segundos" type="range" min="30" max="600" step="15" value="180"
+               aria-label="Duración aproximada">
+        <output id="tiempo-elegido" for="segundos">3:00</output>
+      </div>
+    </fieldset>
+    <div class="pareja">
+      <label class="campo">Modo<select id="modo"></select></label>
+      <label class="campo">Intro<select id="intro"></select></label>
+    </div>
+    <label class="campo">Semilla
+      <input id="semilla" type="text" inputmode="numeric" autocomplete="off"
+             placeholder="Vacía, se elige al azar">
+    </label>
+    <div class="acciones">
+      <button type="button" id="azar" class="principal">Otra al azar</button>
+      <button type="submit" id="crear">Crear con esta semilla</button>
+    </div>
+  </form>
+
+  <div class="columna">
+    <section id="pieza" aria-label="Pieza">
+      <p id="estado" role="status"></p>
+      <p id="error" role="alert" hidden></p>
+      <div id="vacia" class="vacia">
+        <p>Elige un estilo y pulsa «Otra al azar».</p>
+      </div>
+      <div id="reproductor" hidden>
+        <div class="titulo">
+          <h2 id="nombre"></h2>
+          <button type="button" id="favorita" aria-pressed="false"></button>
+        </div>
+        <p id="detalles" class="nota"></p>
+        <div id="onda" role="slider" tabindex="0" aria-label="Posición" aria-valuemin="0">
+          <canvas></canvas>
+          <div id="secciones" aria-hidden="true"></div>
+        </div>
+        <div class="controles">
+          <button type="button" id="sonar" class="principal">Escuchar</button>
+          <span id="reloj"></span>
+          <label class="volumen">Volumen
+            <input id="volumen" type="range" min="0" max="1" step="0.05" value="0.9">
+          </label>
+        </div>
+        <div class="guardar">
+          <span>Guardar en</span>
+          <div id="formatos" class="opciones"></div>
+        </div>
+        <audio id="audio"></audio>
+      </div>
+    </section>
+
+    <section aria-labelledby="titulo-favoritas">
+      <h2 id="titulo-favoritas">Favoritas</h2>
+      <p id="sin-favoritas" class="nota">Aún no hay ninguna. Cuando una pieza te guste, pulsa
+        «Añadir a favoritas» y aquí quedarán su estilo y su semilla.</p>
+      <ul id="favoritas"></ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

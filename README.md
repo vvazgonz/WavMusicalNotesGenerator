@@ -14,6 +14,18 @@ pip install -r requirements.txt
 
 `soundfile` solo hace falta para guardar en FLAC, OGG o MP3.
 
+### Interfaz
+
+```sh
+python -m interfaz
+```
+
+Se abre en el navegador y permite elegir estilo, modo, intro, duración y semilla, escuchar la pieza, guardarla en WAV, MP3, OGG o FLAC y apuntar las favoritas. Solo funciona en tu ordenador, mientras el programa siga abierto en la terminal; se cierra con Ctrl+C.
+
+Las favoritas se guardan en `favoritas.json`, que no se sube a git. Haz una copia si no quieres perderlas.
+
+### Línea de comandos
+
 ```sh
 python main.py --listar                     # estilos, voces, intros e instrumentos
 python main.py                              # pieza nueva; muestra su semilla
@@ -193,6 +205,7 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 - `musica/album.py`: elección y enlace de las canciones de un álbum.
 - `musica/salida.py`: guardado en cada formato.
 - `musica/listado.py`: resumen que muestra `--listar`.
+- `interfaz/`: servidor local, creación de piezas, favoritas y la página.
 
 ## Tests
 

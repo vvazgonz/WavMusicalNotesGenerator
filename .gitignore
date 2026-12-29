@@ -7,3 +7,7 @@ __pycache__/
 # Las muestras de los estilos sí se guardan
 !estilos/**/*.wav
 !instrumentos/**/*.wav
+
+# Las favoritas de la interfaz son de cada uno
+/favoritas.json
+/favoritas.tmp
