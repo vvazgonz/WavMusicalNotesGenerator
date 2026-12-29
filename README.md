@@ -12,7 +12,7 @@ python main.py --semilla 42 --salida a.wav  # repite siempre la misma pieza
 python main.py --modo menor                 # fija la escala: mayor o menor
 python main.py --voces bajo bateria         # solo algunas voces: melodia, acordes, bajo, bateria, coro, arpegio
 python main.py --solista piano              # melodía con otro instrumento de la lista
-python main.py --instrumentos mio.toml      # usa tu propia lista de instrumentos
+python main.py --estilo mio.toml            # usa tu propio estilo
 python main.py --estilo jazz-funk           # voz, saxofón, Rhodes, bajo eléctrico, batería sincopada y coro
 python main.py --estilo electro-jazz        # saxofón y Rhodes sobre sintetizadores y bombo a negras
 python main.py --estilo electro-funk        # mezcla de los dos anteriores
@@ -25,18 +25,55 @@ Cada pieza sortea tonalidad, tempo y progresiones de acordes, y sigue la forma A
 
 Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y soplo para el saxofón de la melodía (o FM para el piano eléctrico), suma de armónicos para los acordes, Karplus-Strong para el bajo y ruido y barridos para la batería. La mezcla es estéreo, con reverberación y pequeñas imprecisiones que imitan a un intérprete.
 
-## Instrumentos
+## Crear un estilo
 
-Cada estilo tiene su lista en la carpeta `instrumentos/` (`pop.toml`, `jazz_funk.toml`, `electro_jazz.toml`, `electro_funk.toml` y `mezcla1.toml`): qué instrumento toca cada voz y cómo suena cada uno. Puedes editarla, añadir instrumentos o quitarlos; una voz sin instrumento se queda en silencio. Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo.
+Cada estilo es un archivo de `estilos/`: música e instrumentos juntos, y se comparte pasando ese único archivo. No hace falta programar ni escribirlo entero, porque hereda de otro todo lo que no cambia:
+
+```toml
+# noche.toml
+base = "jazz-funk"
+
+[musica]
+tempo = [70, 80]
+
+[progresiones]
+dorico = ["i7 IV7 i7 IV7", "i7 v7 IV7 i7"]
+
+[voces]
+melodia = "piano"
+contraste = ""            # calla: el piano sigue en la sección B
+acordes = "rhodes_suave"
+
+[instrumentos.piano]
+volumen = 0.4             # solo lo que cambia
+
+[instrumentos.rhodes_suave]
+base = "rhodes"           # uno nuevo a partir de otro
+catedral = 0.5
+```
+
+```sh
+python main.py --estilo noche.toml     # desde cualquier carpeta
+python main.py --estilo noche          # si lo guardas en estilos/
+```
+
+- `estilos/pop.toml` es un estilo completo, con cada campo explicado.
+- `instrumentos/biblioteca.toml` reúne los instrumentos disponibles en todos los estilos. También funcionan con `--solista`.
+- Una lista que escribas sustituye a la heredada. Para sumar los patrones de otro estilo, usa `[mezcla]`, como en `estilos/electro-funk.toml`.
+- Los acordes van en números romanos. La calidad (`7`, `maj7`, mayúsculas) es solo orientativa: la decide el modo.
+- Si algo está mal escrito, el programa dice qué y no genera nada.
+
+Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo. Cambiar progresiones o patrones, sí.
 
 ## Código
 
 - `main.py`: opciones de la línea de comandos.
-- `musica/estilos.py`: escalas, progresiones y patrones de cada estilo.
+- `musica/archivos.py`: lectura, herencia y comprobación de los estilos.
+- `musica/estilos.py`: escalas, forma y lo que define la música de un estilo.
 - `musica/plan.py`: tonalidad, tempo y acordes de la pieza.
 - `musica/melodia.py` y `musica/acompanamiento.py`: composición de cada voz.
 - `musica/pieza.py`: reparto entre instrumentos y humanización.
 - `musica/partitura.py`: el evento, la nota que comparten composición y sonido.
 - `musica/ondas.py`: síntesis de cada timbre.
-- `musica/orquesta.py`: lectura de los archivos de instrumentos.
+- `musica/orquesta.py`: instrumentos y comprobación de sus datos.
 - `musica/mezcla.py`: efectos, estéreo y salida.

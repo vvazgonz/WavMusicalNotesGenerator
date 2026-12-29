@@ -1,0 +1,9 @@
+# Como electro-funk, pero con la voz delante y saxofón en la sección B.
+
+base = "electro-funk"
+
+[voces]
+contraste = "saxofon"
+
+[instrumentos.voz]
+volumen = 0.47

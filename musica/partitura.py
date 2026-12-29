@@ -11,3 +11,4 @@ class Evento:
     frecuencia: float
     intensidad: float = 1.0  # de 0 a 1
     instrumento: str = ""  # se asigna al repartir las voces
+    voz: str = ""

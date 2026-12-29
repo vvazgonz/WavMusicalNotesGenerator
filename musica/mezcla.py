@@ -68,7 +68,7 @@ def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
     directo = np.zeros((largo, 2))
     envio = np.zeros((largo, 2))
     envio_catedral = np.zeros((largo, 2))
-    golpes = [evento.inicio for evento in partitura if evento.instrumento == "bombo"]
+    golpes = [evento.inicio for evento in partitura if evento.voz == "bombo"]
     for nombre, pista in pistas.items():
         instrumento = instrumentos[nombre]
         angulo = (instrumento.paneo + 1) * np.pi / 4  # conserva la potencia al panear

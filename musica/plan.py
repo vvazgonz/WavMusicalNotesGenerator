@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from .estilos import (
-    COMPASES_POR_SECCION, ESCALAS, ESTILOS, Estilo, FORMA, PULSOS_POR_COMPAS, ROMANOS,
+    COMPASES_POR_SECCION, ESCALAS, Estilo, FORMA, PULSOS_POR_COMPAS, ROMANOS,
 )
 from .partitura import Evento
 
@@ -33,13 +33,13 @@ class Plan:
             return (corchea + 2 * resto * swing) / 2
         return (corchea + swing + (2 * resto - 1) * (1 - swing)) / 2
 
-    def evento(self, pulso, duracion, frecuencia, intensidad, instrumento=""):
+    def evento(self, pulso, duracion, frecuencia, intensidad, voz=""):
         """Crea un evento a partir de tiempos en pulsos."""
         segundos = 60 / self.tempo
         if self.estilo.swing != 0.5:
             inicio = self.con_swing(pulso)
             pulso, duracion = inicio, self.con_swing(pulso + duracion) - inicio
-        return Evento(pulso * segundos, duracion * segundos, frecuencia, intensidad, instrumento)
+        return Evento(pulso * segundos, duracion * segundos, frecuencia, intensidad, voz=voz)
 
     def seccion_de(self, evento):
         """Letra de la sección en que empieza el evento; vacía en el compás de cierre."""
@@ -58,7 +58,7 @@ class Plan:
         return " | ".join(partes)
 
 
-def planificar(rng, modo=None, estilo=ESTILOS["pop"]):
+def planificar(rng, estilo, modo=None):
     # El modo se sortea siempre, para que fijarlo no altere el resto del azar.
     sorteado = rng.choice(list(estilo.progresiones))
     modo = modo or sorteado

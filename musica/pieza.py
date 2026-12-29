@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from .acompanamiento import (
-    componer_acordes, componer_arpegio, componer_bajo, componer_bateria, componer_coro,
+    BATERIA, componer_acordes, componer_arpegio, componer_bajo, componer_bateria, componer_coro,
 )
 from .melodia import componer_melodia
 
@@ -17,9 +17,9 @@ VOCES = {
     "arpegio": componer_arpegio,
 }
 
-# La batería no se asigna: usa los instrumentos bombo, caja y platillo.
-# "contraste" es opcional: otro instrumento para la melodía de las secciones B.
-VOCES_AFINADAS = [voz for voz in VOCES if voz != "bateria"] + ["contraste"]
+# Las voces a las que un estilo da instrumento: la batería se reparte por piezas, y "contraste"
+# es la melodía de las secciones B cuando la toca otro instrumento.
+VOCES_ASIGNABLES = ["melodia", "contraste", "acordes", "bajo", "arpegio", "coro", *BATERIA]
 
 
 def asignar_instrumento(partitura, nombre, instrumento):
@@ -52,12 +52,16 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
         en_b = [plan.seccion_de(evento) == "B" for evento in partes["melodia"]]
         partes["contraste"] = [e for e, es_b in zip(partes["melodia"], en_b) if es_b]
         partes["melodia"] = [e for e, es_b in zip(partes["melodia"], en_b) if not es_b]
+    partes["bateria"] = [replace(golpe, instrumento=orquesta.voces.get(golpe.voz, ""))
+                         for golpe in partes["bateria"]]
     for voz, nombre in orquesta.voces.items():
+        if voz in BATERIA:
+            continue
         partes[voz] = asignar_instrumento(partes[voz], nombre, orquesta.instrumentos[nombre])
     if "contraste" in partes:
         partes["melodia"] = sorted(partes["melodia"] + partes.pop("contraste"),
                                    key=lambda evento: evento.inicio)
     partes = {voz: humanizar(rng, parte, orquesta.instrumentos) for voz, parte in partes.items()}
-    # Lo que no tiene instrumento en el archivo se queda en silencio.
+    # Las voces sin instrumento se quedan en silencio.
     return [evento for voz in VOCES if voz in voces for evento in partes[voz]
-            if evento.instrumento in orquesta.instrumentos]
+            if evento.instrumento]

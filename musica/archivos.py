@@ -1,0 +1,259 @@
+"""Lectura de los estilos: archivos TOML que heredan unos de otros."""
+
+import re
+import tomllib
+from dataclasses import fields
+from pathlib import Path
+
+from .estilos import APROXIMACION, COMPASES_POR_SECCION, ESCALAS, Estilo, PULSOS_POR_COMPAS
+from .orquesta import Orquesta, leer_instrumento
+from .pieza import VOCES_ASIGNABLES
+
+CARPETA = Path(__file__).parent.parent
+BIBLIOTECA = CARPETA / "instrumentos" / "biblioteca.toml"
+CARPETA_ESTILOS = CARPETA / "estilos"
+
+PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
+AJUSTES = [campo.name for campo in fields(Estilo) if campo.name not in ("progresiones", *PATRONES)]
+TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
+          "voces": VOCES_ASIGNABLES, "instrumentos": None}
+NUMERALES = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
+
+
+# --- Herencia --------------------------------------------------------------
+
+def estilos_disponibles():
+    return sorted(ruta.stem for ruta in CARPETA_ESTILOS.glob("*.toml"))
+
+
+def ruta_de(estilo):
+    """Acepta el nombre de un estilo incluido o la ruta de un archivo .toml."""
+    if estilo.endswith(".toml"):
+        return Path(estilo)
+    if estilo not in estilos_disponibles():
+        raise ValueError(f"no existe el estilo '{estilo}'; hay: {', '.join(estilos_disponibles())}")
+    return CARPETA_ESTILOS / f"{estilo}.toml"
+
+
+def leer_toml(ruta, sueltas=()):
+    with open(ruta, "rb") as archivo:
+        datos = tomllib.load(archivo)
+    for nombre, valor in datos.items():
+        if nombre not in (*TABLAS, *sueltas):
+            raise ValueError(f"no se reconoce '{nombre}'; hay: {', '.join((*sueltas, *TABLAS))}")
+        if nombre != "base" and not isinstance(valor, dict):
+            raise ValueError(f"'{nombre}' debe ser una tabla: [{nombre}]")
+        permitidos = TABLAS.get(nombre)
+        if permitidos and (sobran := [campo for campo in valor if campo not in permitidos]):
+            raise ValueError(f"[{nombre}] no admite: {', '.join(sobran)}; "
+                             f"hay: {', '.join(permitidos)}")
+    return datos
+
+
+def heredar_instrumentos(heredados, propios):
+    """Completa cada instrumento con su base o, si no la indica, con el heredado de igual nombre."""
+    instrumentos = dict(heredados)
+    for nombre, datos in propios.items():
+        if not isinstance(datos, dict):
+            raise ValueError(f"'{nombre}' debe ser una tabla: [instrumentos.{nombre}]")
+        base = datos.get("base", nombre)
+        if "base" in datos and base not in list(instrumentos):
+            raise ValueError(f"'{nombre}' se basa en {base!r}, que no existe; "
+                             f"hay: {', '.join(instrumentos)}")
+        cambios = {campo: valor for campo, valor in datos.items() if campo != "base"}
+        instrumentos[nombre] = instrumentos.get(base, {}) | cambios
+    return instrumentos
+
+
+def unir(unos, otros):
+    """Junta dos tablas de listas sin repetir los elementos que comparten."""
+    unidas = dict(unos)
+    for clave, lista in otros.items():
+        propia = unos.get(clave, [])
+        unidas[clave] = propia + [elemento for elemento in lista if elemento not in propia]
+    return unidas
+
+
+def sumar_patrones(datos, mezcla, cadena):
+    """Añade a las listas elegidas los elementos del otro estilo que aún no tienen."""
+    if set(mezcla) != {"con", "sumar"} or not isinstance(mezcla["sumar"], list):
+        raise ValueError("[mezcla] necesita 'con', un estilo, y 'sumar', una lista")
+    sumables = ["progresiones", *PATRONES]
+    for clave in mezcla["sumar"]:
+        if clave not in sumables:
+            raise ValueError(f"no se puede sumar {clave!r}; hay: {', '.join(sumables)}")
+    otro = resolver(mezcla["con"], cadena)
+    if "progresiones" in mezcla["sumar"]:
+        datos["progresiones"] = unir(datos["progresiones"], otro["progresiones"])
+    elegidos = {clave: lista for clave, lista in otro["patrones"].items()
+                if clave in mezcla["sumar"]}
+    datos["patrones"] = unir(datos["patrones"], elegidos)
+
+
+def resolver(estilo, cadena=()):
+    """Datos completos de un estilo, con todo lo que hereda."""
+    if not isinstance(estilo, str):
+        raise ValueError(f"{estilo!r} no es el nombre de un estilo")
+    ruta = ruta_de(estilo)
+    if ruta.resolve() in cadena:
+        raise ValueError(f"'{estilo}' se hereda a sí mismo")
+    cadena = (*cadena, ruta.resolve())
+    propios = leer_toml(ruta, sueltas=("base", "mezcla"))
+
+    if "base" in propios:
+        datos = resolver(propios["base"], cadena)
+    else:
+        datos = {tabla: {} for tabla in TABLAS} | leer_toml(BIBLIOTECA)
+    if "mezcla" in propios:
+        sumar_patrones(datos, propios["mezcla"], cadena)
+    for tabla in ("musica", "progresiones", "patrones", "voces"):
+        datos[tabla] = datos[tabla] | propios.get(tabla, {})
+    datos["instrumentos"] = heredar_instrumentos(datos["instrumentos"],
+                                                 propios.get("instrumentos", {}))
+    return datos
+
+
+# --- Comprobación ----------------------------------------------------------
+
+def exigir(condicion, donde, que):
+    if not condicion:
+        raise ValueError(f"'{donde}' debe ser {que}")
+
+
+def es_numero(valor, minimo, maximo):
+    return type(valor) in (int, float) and minimo <= valor <= maximo
+
+
+def es_lista(valor, comprobar, minimo=1):
+    return isinstance(valor, list) and len(valor) >= minimo and all(map(comprobar, valor))
+
+
+def es_grado(valor, maximo=14):
+    return type(valor) is int and 1 <= valor <= maximo
+
+
+def es_pulso(valor):
+    return es_numero(valor, 0, PULSOS_POR_COMPAS) and valor < PULSOS_POR_COMPAS
+
+
+def es_duracion(valor):
+    return es_numero(valor, 0.05, PULSOS_POR_COMPAS)
+
+
+def leer_progresion(modo, texto):
+    """Convierte "i7 IV7" en grados; mayúsculas y añadidos son solo para quien lee."""
+    grados = []
+    for acorde in texto.split() if isinstance(texto, str) else []:
+        numeral = re.match("[ivIV]*", acorde).group().lower()
+        exigir(numeral in NUMERALES, f"{acorde} en {modo}",
+               "un acorde en números romanos, como IV7")
+        grados.append(NUMERALES.index(numeral))
+    exigir(len(grados) == COMPASES_POR_SECCION, modo,
+           f"una lista de textos con {COMPASES_POR_SECCION} acordes, como \"i7 IV7 i7 IV7\"")
+    return grados
+
+
+def leer_progresiones(datos):
+    exigir(datos, "progresiones", "una tabla con al menos un modo")
+    progresiones = {}
+    for modo, textos in datos.items():
+        exigir(isinstance(textos, list), modo, "una lista de progresiones")
+        progresiones[modo] = [leer_progresion(modo, texto) for texto in textos]
+        # La sección B necesita una progresión distinta de la A.
+        exigir(any(p != progresiones[modo][0] for p in progresiones[modo]), modo,
+               "una lista con al menos dos progresiones distintas")
+    return progresiones
+
+
+def leer_patrones(datos, notas_acorde):
+    """Comprueba los patrones y pasa los grados, que se escriben desde 1, a contar desde 0."""
+    def es_golpe_acorde(golpe):
+        return (isinstance(golpe, list) and len(golpe) == 2
+                and es_pulso(golpe[0]) and es_duracion(golpe[1]))
+
+    def es_nota_bajo(nota):
+        return (isinstance(nota, list) and len(nota) == 3 and es_golpe_acorde(nota[:2])
+                and (nota[2] == APROXIMACION or es_grado(nota[2])))
+
+    def es_nota_arpegio(nota):
+        return (isinstance(nota, list) and len(nota) == 2
+                and es_pulso(nota[0]) and es_grado(nota[1], notas_acorde))
+
+    formas = {
+        "acordes": (es_golpe_acorde, "[pulso, duración]"),
+        "bajo": (es_nota_bajo, f"[pulso, duración, grado o \"{APROXIMACION}\"]"),
+        "arpegio": (es_nota_arpegio, f"[pulso, nota de 1 a {notas_acorde}]"),
+    }
+    patrones = {"arpegio": []} | datos
+    for clave in PATRONES:
+        comprobar, forma = formas.get(clave, (es_pulso, "pulsos"))
+        exigir(es_lista(patrones.get(clave), lambda patron: es_lista(patron, comprobar, 0),
+                        minimo=0 if clave == "arpegio" else 1),
+               clave, f"una lista de patrones, y cada patrón una lista de {forma}, "
+                      f"con pulsos de 0 a menos de {PULSOS_POR_COMPAS}")
+    patrones["bajo"] = [[(p, d, g if g == APROXIMACION else g - 1) for p, d, g in patron]
+                        for patron in patrones["bajo"]]
+    patrones["arpegio"] = [[(p, nota - 1) for p, nota in patron] for patron in patrones["arpegio"]]
+    return patrones
+
+
+def leer_musica(datos):
+    musica = datos["musica"]
+    obligatorios = [campo for campo in AJUSTES if campo not in ("swing", "caja_debil")]
+    if faltan := [campo for campo in obligatorios if campo not in musica]:
+        raise ValueError(f"a [musica] le falta: {', '.join(faltan)}. "
+                         "Puedes heredarlo con base = \"pop\"")
+    tempo = musica["tempo"]
+    exigir(es_lista(tempo, lambda t: type(t) is int and 30 <= t <= 300) and len(tempo) == 2
+           and tempo[0] <= tempo[1], "tempo", "[mínimo, máximo], enteros de 30 a 300")
+    exigir(es_numero(musica.get("swing", 0.5), 0.5, 0.75), "swing", "un número de 0.5 a 0.75")
+    exigir(es_numero(musica.get("caja_debil", 0), 0, 1), "caja_debil", "un número de 0 a 1")
+    exigir(es_numero(musica["prob_silencio"], 0, 0.8), "prob_silencio", "un número de 0 a 0.8")
+    for clave in ("tonos", "voces_acorde"):
+        exigir(es_lista(musica[clave], es_grado) and sorted(set(musica[clave])) == musica[clave],
+               clave, "una lista creciente de grados, como [1, 3, 5]")
+    exigir(max(musica["tonos"]) <= 7, "tonos", "una lista de grados de 1 a 7")
+
+    celulas = musica["celulas"]
+    exigir(es_lista(celulas, lambda c: es_lista(c, es_duracion) and abs(sum(c) - 2) < 1e-6),
+           "celulas", "una lista de ritmos que sumen 2 pulsos cada uno")
+    # El motivo necesita tres notas en un compás, es decir, en dos células.
+    exigir(any(len(celula) > 1 for celula in celulas), "celulas",
+           "una lista con algún ritmo de varias notas")
+    pesos = musica["pesos_celulas"]
+    exigir(es_lista(pesos, lambda p: es_numero(p, 0.01, 1000)) and len(pesos) == len(celulas),
+           "pesos_celulas", "una lista de números mayores que 0, uno por cada ritmo de 'celulas'")
+
+    return Estilo(
+        progresiones=leer_progresiones(datos["progresiones"]),
+        **leer_patrones(datos["patrones"], len(musica["voces_acorde"])),
+        **musica | {clave: [grado - 1 for grado in musica[clave]]
+                    for clave in ("tonos", "voces_acorde")},
+    )
+
+
+def leer_orquesta(datos, solista, coro):
+    instrumentos = {nombre: leer_instrumento(nombre, valores)
+                    for nombre, valores in datos["instrumentos"].items()}
+    voces = dict(datos["voces"])
+    if solista:
+        voces |= {"melodia": solista, "contraste": ""}
+    if coro:
+        voces["coro"] = voces.get("coro") or "coro"
+    elif coro is False:
+        voces["coro"] = ""
+    voces = {voz: nombre for voz, nombre in voces.items() if nombre != ""}
+    for voz, nombre in voces.items():
+        if nombre not in list(instrumentos):
+            raise ValueError(f"no existe el instrumento {nombre!r} para la voz '{voz}'; "
+                             f"hay: {', '.join(instrumentos)}")
+    return Orquesta(instrumentos, voces)
+
+
+def cargar_estilo(estilo, solista=None, coro=None):
+    """Devuelve la música y la orquesta de un estilo.
+
+    El solista sustituye al de la melodía; coro lo activa o lo quita, o None deja lo del estilo.
+    """
+    datos = resolver(estilo)
+    return leer_musica(datos), leer_orquesta(datos, solista, coro)

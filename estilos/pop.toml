@@ -1,0 +1,56 @@
+# Estilo pop: el más sencillo, y el que se usa por defecto.
+
+[musica]
+tempo = [84, 126]  # pulsos por minuto, mínimo y máximo
+swing = 0.5  # 0.5 es recto; más alto retrasa la segunda semicorchea
+tonos = [1, 3, 5]  # notas del acorde para la melodía: 1 fundamental, 3 tercera, 5 quinta...
+voces_acorde = [1, 3, 5]  # las que toca el acompañamiento
+prob_silencio = 0.12  # silencios en la melodía, de 0 a 0.8
+caja_debil = 0.7  # fuerza de los golpes de caja fuera del pulso
+
+# Ritmos de la melodía: cada uno suma dos pulsos. Los pesos dicen cuál sale más.
+celulas = [[1, 1], [0.5, 0.5, 1], [1, 0.5, 0.5], [1.5, 0.5], [0.5, 0.5, 0.5, 0.5], [2]]
+pesos_celulas = [4, 3, 3, 2, 2, 1]
+
+# Un acorde por compás, cuatro por progresión. Al menos dos progresiones por modo.
+[progresiones]
+mayor = [
+  "I V vi IV",
+  "I vi IV V",
+  "I IV ii V",
+  "vi IV I V",
+]
+menor = [
+  "i VI III VII",
+  "i iv VI v",
+  "i VII VI v",
+  "i VI iv v",
+]
+
+# Patrones de un compás de cuatro pulsos (del 0 al 3.99). Cada pieza sortea uno para las
+# secciones A y otro para la B.
+[patrones]
+# [pulso, duración]
+acordes = [[[0, 4]], [[0, 2], [2, 2]], [[0, 1.5], [1.5, 2.5]], [[1, 1], [3, 1]]]
+# [pulso, duración, grado]: 1 fundamental, 5 quinta, 8 octava; "aproximacion" lleva al
+# acorde siguiente
+bajo = [
+  [[0, 2, 1], [2, 2, 5]],
+  [[0, 1.5, 1], [1.5, 0.5, 1], [2, 1, 5], [3, 1, 1]],
+  [[0, 1, 1], [1, 1, 1], [2, 1, 5], [3, 1, 8]],
+]
+# Pulsos en que suena cada pieza de la batería
+bombo = [[0, 2], [0, 2, 2.5], [0, 1.5, 2]]
+caja = [[1, 3]]
+platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], [0, 1, 2, 3]]
+
+# Qué instrumento toca cada voz; una voz ausente, o con "", calla.
+# Existen melodia, contraste (la melodía en la sección B), acordes, bajo, arpegio, coro,
+# bombo, caja y platillo.
+[voces]
+melodia = "saxofon"
+acordes = "teclado"
+bajo = "bajo"
+bombo = "bombo"
+caja = "caja"
+platillo = "platillo"

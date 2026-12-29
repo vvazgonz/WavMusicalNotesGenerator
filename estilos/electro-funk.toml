@@ -1,0 +1,41 @@
+# El fraseo y la caja de jazz-funk con los sintetizadores y el bombo de electro-jazz.
+
+base = "jazz-funk"
+
+# Añade a cada lista los patrones del otro estilo que aún no están.
+[mezcla]
+con = "electro-jazz"
+sumar = ["progresiones", "acordes", "bajo", "bombo", "platillo", "arpegio"]
+
+[musica]
+tempo = [100, 114]
+
+[voces]
+contraste = ""  # sin saxofón: la voz sigue en la sección B
+bombo = "bombo_electronico"
+arpegio = "secuencia"
+
+[instrumentos.voz]
+volumen = 0.1
+
+[instrumentos.rhodes]
+bombeo = 0.35
+
+[instrumentos.bajo_electrico]
+bombeo = 0.25
+
+[instrumentos.secuencia]
+volumen = 0.6
+bombeo = 0.4
+
+[instrumentos.coro]
+bombeo = 0.4
+
+[instrumentos.bombo_electronico]
+decaimiento = 0.22
+
+[instrumentos.platillo]
+decaimiento = 0.05
+volumen = 0.6
+paneo = 0.2
+soltura = 0.001

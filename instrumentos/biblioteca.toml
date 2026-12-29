@@ -1,6 +1,17 @@
-# Instrumentos del generador. Edita este archivo, o copia el tuyo y úsalo con --instrumentos.
+# Biblioteca de instrumentos: disponibles en todos los estilos.
 #
-# Cada instrumento lleva:
+# Un estilo puede retocarlos escribiendo solo lo que cambia:
+#
+#   [instrumentos.voz]
+#   volumen = 0.1
+#
+# o crear otro a partir de uno que ya existe:
+#
+#   [instrumentos.voz_lejana]
+#   base = "voz"
+#   catedral = 0.8
+#
+# Campos obligatorios si no hay base:
 #   onda            senoidal, aditiva, fm, saxofon, cuerda, rhodes, bajo_electrico, voz,
 #                   coro, sintetizador, bombo, caja, caja_seca, palmada o platillo
 #   ataque, decaimiento, relajacion   segundos
@@ -15,13 +26,16 @@
 #   catedral        de 0 a 1: reverberación larga, de unos 4 segundos
 #   bombeo          de 0 a 1: cuánto se aparta con cada golpe de bombo
 
-# Qué instrumento toca cada voz. Si quitas una línea, esa voz calla. Con una línea
-# contraste = "...", otro instrumento toca la melodía en la sección B.
-# También existen las voces coro (se activa con --coro) y arpegio (solo en electro-jazz).
-[voces]
-melodia = "saxofon"
-acordes = "teclado"
-bajo = "bajo"
+[instrumentos.voz]
+onda = "voz"
+ataque = 0.035
+decaimiento = 0.15
+sostenido = 0.85
+relajacion = 0.12
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050  # Do 6
 
 [instrumentos.saxofon]
 onda = "saxofon"
@@ -35,17 +49,6 @@ reverberacion = 0.3
 soltura = 0.007
 nota_mas_aguda = 831  # La bemol 5, la del saxofón alto
 
-[instrumentos.piano]
-onda = "fm"
-ataque = 0.008
-decaimiento = 0.25
-sostenido = 0.6
-relajacion = 0.15
-volumen = 0.55
-paneo = 0.1
-reverberacion = 0.3
-soltura = 0.007
-
 [instrumentos.flauta]
 onda = "senoidal"
 ataque = 0.06
@@ -57,16 +60,28 @@ paneo = 0.1
 reverberacion = 0.4
 soltura = 0.007
 
-[instrumentos.guitarra]
-onda = "cuerda"
-ataque = 0.002
-decaimiento = 0.1
-sostenido = 0.9
-relajacion = 0.2
-volumen = 0.6
-paneo = -0.2
-reverberacion = 0.25
+[instrumentos.piano]
+onda = "fm"
+ataque = 0.008
+decaimiento = 0.25
+sostenido = 0.6
+relajacion = 0.15
+volumen = 0.55
+paneo = 0.1
+reverberacion = 0.3
 soltura = 0.007
+
+[instrumentos.rhodes]
+onda = "rhodes"
+ataque = 0.002
+decaimiento = 0.01
+sostenido = 1
+relajacion = 0.14
+volumen = 0.36
+paneo = -0.15
+reverberacion = 0.18
+soltura = 0.005
+tremolo = 0.3
 
 [instrumentos.teclado]
 onda = "aditiva"
@@ -90,6 +105,39 @@ paneo = -0.35
 reverberacion = 0.45
 soltura = 0.004
 
+[instrumentos.guitarra]
+onda = "cuerda"
+ataque = 0.002
+decaimiento = 0.1
+sostenido = 0.9
+relajacion = 0.2
+volumen = 0.6
+paneo = -0.2
+reverberacion = 0.25
+soltura = 0.007
+
+[instrumentos.coro]
+onda = "coro"
+ataque = 0.7
+decaimiento = 0.2
+sostenido = 0.95
+relajacion = 1.1
+volumen = 0.12
+catedral = 0.9
+soltura = 0.02
+
+[instrumentos.secuencia]
+onda = "sintetizador"
+ataque = 0.002
+decaimiento = 0.12
+sostenido = 0.2
+relajacion = 0.12
+volumen = 0.55
+paneo = 0.3
+reverberacion = 0.4
+tremolo = 0.5
+bombeo = 0.5
+
 [instrumentos.bajo]
 onda = "cuerda"
 ataque = 0.003
@@ -100,7 +148,25 @@ volumen = 0.8
 reverberacion = 0.04
 soltura = 0.004
 
-# La batería usa siempre estos tres nombres; si quitas uno, esa pieza calla.
+[instrumentos.bajo_electrico]
+onda = "bajo_electrico"
+ataque = 0.003
+decaimiento = 0.01
+sostenido = 1
+relajacion = 0.05
+volumen = 0.55
+reverberacion = 0.02
+soltura = 0.004
+
+[instrumentos.bajo_sintetico]
+onda = "sintetizador"
+ataque = 0.003
+decaimiento = 0.15
+sostenido = 0.75
+relajacion = 0.04
+volumen = 0.65
+bombeo = 0.5
+
 [instrumentos.bombo]
 onda = "bombo"
 ataque = 0.002
@@ -110,6 +176,15 @@ relajacion = 0.02
 volumen = 0.9
 reverberacion = 0.04
 soltura = 0.002
+
+[instrumentos.bombo_electronico]
+onda = "bombo"
+ataque = 0.001
+decaimiento = 0.28
+sostenido = 0
+relajacion = 0.02
+volumen = 0.95
+reverberacion = 0.02
 
 [instrumentos.caja]
 onda = "caja"
@@ -122,6 +197,26 @@ paneo = -0.1
 reverberacion = 0.25
 soltura = 0.003
 
+[instrumentos.caja_seca]
+onda = "caja_seca"
+ataque = 0.001
+decaimiento = 0.13
+sostenido = 0
+relajacion = 0.02
+volumen = 1.1
+paneo = -0.05
+reverberacion = 0.12
+soltura = 0.003
+
+[instrumentos.palmada]
+onda = "palmada"
+ataque = 0.001
+decaimiento = 0.2
+sostenido = 0
+relajacion = 0.03
+volumen = 0.8
+reverberacion = 0.2
+
 [instrumentos.platillo]
 onda = "platillo"
 ataque = 0.001
@@ -132,13 +227,3 @@ volumen = 0.2
 paneo = 0.4
 reverberacion = 0.1
 soltura = 0.003
-
-[instrumentos.coro]
-onda = "coro"
-ataque = 0.7
-decaimiento = 0.2
-sostenido = 0.95
-relajacion = 1.1
-volumen = 0.12
-catedral = 0.9
-soltura = 0.02

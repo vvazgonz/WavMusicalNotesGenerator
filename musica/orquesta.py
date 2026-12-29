@@ -1,14 +1,12 @@
-"""Instrumentos y su lectura desde los archivos TOML."""
+"""Instrumentos y la comprobación de sus datos."""
 
 import math
-import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, fields
 
 import numpy as np
 
 from .ondas import ONDAS, onda_senoidal
-from .pieza import VOCES_AFINADAS
 
 
 @dataclass(frozen=True)
@@ -63,8 +61,6 @@ LIMITES = {"sostenido": (0, 1), "paneo": (-1, 1), "nota_mas_aguda": (20, math.in
 
 
 def leer_instrumento(nombre, datos):
-    if not isinstance(datos, dict):
-        raise ValueError(f"'{nombre}' debe ser una tabla [instrumentos.{nombre}]")
     obligatorios = ["onda", *CAMPOS_ADSR, "volumen"]
     if faltan := [campo for campo in obligatorios if campo not in datos]:
         raise ValueError(f"a '{nombre}' le falta: {', '.join(faltan)}")
@@ -81,34 +77,3 @@ def leer_instrumento(nombre, datos):
             raise ValueError(f"'{campo}' de '{nombre}' debe ser un número {rango}")
     adsr = ADSR(**{campo: numeros.pop(campo) for campo in CAMPOS_ADSR})
     return Instrumento(ONDAS[datos["onda"]], adsr, **numeros)
-
-
-def cargar_orquesta(ruta, solista=None, coro=None):
-    """Lee los instrumentos y qué voz toca cada uno.
-
-    El solista sustituye al de la melodía; coro lo activa o lo quita, o None deja lo del archivo.
-    """
-    with open(ruta, "rb") as archivo:
-        datos = tomllib.load(archivo)
-    if sobran := [tabla for tabla in datos if tabla not in ("voces", "instrumentos")]:
-        raise ValueError(f"secciones desconocidas: {', '.join(sobran)}")
-    for tabla in ("voces", "instrumentos"):
-        if not isinstance(datos.get(tabla, {}), dict):
-            raise ValueError(f"'{tabla}' debe ser una tabla")
-    instrumentos = {nombre: leer_instrumento(nombre, valores)
-                    for nombre, valores in datos.get("instrumentos", {}).items()}
-    voces = dict(datos.get("voces", {}))
-    if solista:
-        voces["melodia"] = solista
-        voces.pop("contraste", None)
-    if coro:
-        voces.setdefault("coro", "coro")
-    elif coro is False:
-        voces.pop("coro", None)
-    for voz, nombre in voces.items():
-        if voz not in VOCES_AFINADAS:
-            raise ValueError(f"voz desconocida '{voz}'; se asignan: {', '.join(VOCES_AFINADAS)}")
-        if nombre not in list(instrumentos):
-            raise ValueError(f"no existe el instrumento {nombre!r} para la voz '{voz}'; "
-                             f"hay: {', '.join(instrumentos)}")
-    return Orquesta(instrumentos, voces)
