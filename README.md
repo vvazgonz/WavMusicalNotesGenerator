@@ -25,4 +25,16 @@ Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y 
 
 ## Instrumentos
 
-La lista está en `instrumentos.toml` (o en `jazz_funk.toml` y `electro_jazz.toml` para esos estilos): qué instrumento toca cada voz y cómo suena cada uno. Puedes editarla, añadir instrumentos o quitarlos; una voz sin instrumento se queda en silencio. Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo.
+Cada estilo tiene su lista en la carpeta `instrumentos/` (`pop.toml`, `jazz_funk.toml` y `electro_jazz.toml`): qué instrumento toca cada voz y cómo suena cada uno. Puedes editarla, añadir instrumentos o quitarlos; una voz sin instrumento se queda en silencio. Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo.
+
+## Código
+
+- `main.py`: opciones de la línea de comandos.
+- `musica/estilos.py`: escalas, progresiones y patrones de cada estilo.
+- `musica/plan.py`: tonalidad, tempo y acordes de la pieza.
+- `musica/melodia.py` y `musica/acompanamiento.py`: composición de cada voz.
+- `musica/pieza.py`: reparto entre instrumentos y humanización.
+- `musica/partitura.py`: el evento, la nota que comparten composición y sonido.
+- `musica/ondas.py`: síntesis de cada timbre.
+- `musica/orquesta.py`: lectura de los archivos de instrumentos.
+- `musica/mezcla.py`: efectos, estéreo y salida.
