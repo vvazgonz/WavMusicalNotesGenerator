@@ -1,5 +1,6 @@
 """El editor de la interfaz prueba y guarda variaciones sin tocar los estilos incluidos."""
 
+import random
 import tempfile
 import tomllib
 import unittest
@@ -9,6 +10,8 @@ from unittest.mock import patch
 from interfaz import editor
 from interfaz.estudio import crear_pieza, listar_estilos
 from musica import archivos
+from musica.pieza import componer_pieza
+from musica.plan import planificar
 
 CAMBIOS = {
     "musica": {"tempo": [90, 95], "subida": 1},
@@ -56,6 +59,50 @@ class Editor(unittest.TestCase):
         guardada = crear_pieza(ELECCION | {"estilo": "pop-mod"})
         self.assertTrue((prueba.pista == guardada.pista).all())
 
+    def test_ritmos(self):
+        clave = [[[0, 1], [0.75, 0.5]], []]
+        cambios = {"ritmos": {"bombo": [[0, 1, 4.25]], "clave": clave},
+                   "percusion": {"clave": ["clave"]}, "frecuencias": {"clave": 2400}}
+        editor.guardar_estilo("rock", cambios, "rock-mod")
+        self.assertEqual(self.leer("rock-mod"), {
+            "base": "rock", "patrones": {"bombo": [[0, 1, 4.25]]},
+            "percusion": {"clave": {"instrumento": "clave", "patrones": clave,
+                                    "frecuencia": 2400}},
+            # El rock no tiene claves: su instrumento y su timbre se traen de la salsa.
+            "instrumentos": {"clave": archivos.resolver("salsa")["instrumentos"]["clave"]},
+            "timbres": {"clave": archivos.resolver("salsa")["timbres"]["clave"]}})
+        self.assertEqual(editor.describir_estilo("rock-mod")["ritmos"]["clave"], clave)
+        # Los ritmos de una pieza ya guardada se cambian sin repetir lo demás.
+        editor.guardar_estilo("rock-mod", {"ritmos": {"clave": [[1]]}}, "otro")
+        self.assertEqual(self.leer("otro")["percusion"]["clave"],
+                         {"instrumento": "clave", "patrones": [[1]], "frecuencia": 2400})
+
+    def test_cambiar_ritmos_no_cambia_las_notas(self):
+        def componer(cambios):
+            estilo, orquesta = editor.cargar_modificado("rock", cambios)
+            rng = random.Random(42)
+            plan = planificar(rng, estilo)
+            partitura = componer_pieza(rng, plan, orquesta, ("melodia", "acordes", "bajo"))
+            return plan.ritmos, partitura, [(e.instrumento, e.frecuencia) for e in partitura]
+
+        ritmos, partitura, notas = componer({})
+        iguales, misma, _ = componer({"ritmos": {"bombo": [[0], [1], [2]], "caja": [[]]}})
+        self.assertEqual((ritmos, partitura), (iguales, misma))
+        # Si cambia cuántos ritmos hay, solo varían los milisegundos de soltura.
+        nuevos, _, parecidas = componer({"ritmos": {"bombo": [[0]], "caja": [[1], [3], [2]]}})
+        self.assertEqual(notas, parecidas)
+        self.assertEqual(set(ritmos), {"bombo", "caja", "platillo"})
+        self.assertEqual(nuevos["bombo"], [0, 0])
+        self.assertEqual(len(set(nuevos["caja"])), 2)
+
+    def test_toda_percusion_conocida_se_puede_anadir(self):
+        for pieza, valores in editor.percusiones_conocidas()["percusion"].items():
+            cambios = {"ritmos": {pieza: [[0]]}, "percusion": {pieza: [valores["instrumento"]]},
+                       "frecuencias": {pieza: valores["frecuencia"]}}
+            with self.subTest(pieza=pieza):
+                _, orquesta = editor.cargar_modificado("pop", cambios)
+                self.assertEqual(orquesta.voces[pieza], [valores["instrumento"]])
+
     def test_modificar_uno_propio(self):
         editor.guardar_estilo("rock", {"instrumentos": {"voz": {"volumen": 0.1}}}, "rock-mod")
         nuevo = {"instrumentos": {"voz": {"paneo": 0.5}}}
@@ -89,7 +136,12 @@ class Editor(unittest.TestCase):
                         {"instrumentos": {"voz": {"muestra": "x.wav"}}},
                         {"instrumentos": {"voz": {"onda": "nada"}}},
                         {"instrumentos": {"a]\nb": {}}},
-                        {"percusion": {"nueva": ["conga"]}}):
+                        {"percusion": {"nueva": ["conga"]}}, {"ritmos": []},
+                        {"ritmos": {"bombo": []}}, {"ritmos": {"bombo": [[8]]}},
+                        {"ritmos": {"bombo": 3}}, {"ritmos": {"nueva": [[0]]}},
+                        {"ritmos": {"bajo": [[0]]}}, {"ritmos": {"caja": [["1"]]}},
+                        {"ritmos": {"a.b": [[0]]}}, {"frecuencias": {"nueva": 200}},
+                        {"percusion": {"nueva": ["conga"]}, "ritmos": {"nueva": [[[0, 2]]]}}):
             with self.subTest(cambios=cambios), self.assertRaises(ValueError):
                 editor.guardar_estilo("rock", cambios, "mal")
         self.assertFalse(list(self.carpeta.iterdir()))

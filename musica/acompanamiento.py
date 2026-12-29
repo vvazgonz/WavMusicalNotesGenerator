@@ -60,9 +60,12 @@ def partir_patron(patron):
     return compases if compases[1] else compases[:1]
 
 
-def patrones_por_compas(rng, plan, patrones):
+def patrones_por_compas(rng, plan, patrones, pieza=None):
     """Un patrón para B y el puente, y otro para el resto, repetidos en cada sección."""
-    principal, contraste = rng.sample(patrones, 2) if len(patrones) > 1 else patrones * 2
+    elegidos = rng.sample(range(len(patrones)), 2) if len(patrones) > 1 else [0, 0]
+    if pieza:
+        plan.ritmos[pieza] = elegidos
+    principal, contraste = (patrones[i] for i in elegidos)
     repetidos = []
     for nombre in plan.forma:
         compases = partir_patron(contraste if nombre in ("B", "puente") else principal)
@@ -105,9 +108,9 @@ def componer_bajo(rng, plan):
 
 
 def componer_bateria(rng, plan):
-    bombos = patrones_por_compas(rng, plan, plan.estilo.bombo)
-    platillos = patrones_por_compas(rng, plan, plan.estilo.platillo)
-    cajas = patrones_por_compas(rng, plan, plan.estilo.caja)
+    bombos = patrones_por_compas(rng, plan, plan.estilo.bombo, "bombo")
+    platillos = patrones_por_compas(rng, plan, plan.estilo.platillo, "platillo")
+    cajas = patrones_por_compas(rng, plan, plan.estilo.caja, "caja")
     partitura = []
 
     def golpear(pieza, pulso, intensidad):
@@ -139,7 +142,7 @@ def componer_percusion(plan):
     partes = {}
     for nombre, pieza in plan.estilo.percusion.items():
         azar = random.Random(repr((plan.tonica, plan.tempo, "percusion", nombre)))
-        patrones = patrones_por_compas(azar, plan, pieza.patrones)
+        patrones = patrones_por_compas(azar, plan, pieza.patrones, nombre)
         partes[nombre] = [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.5, pieza.frecuencia,
                                       fuerza, nombre)
                           for compas, patron in enumerate(patrones) for pulso, fuerza in patron]

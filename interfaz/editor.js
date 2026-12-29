@@ -42,7 +42,7 @@ function distintos(antes, ahora) {
 
 function calcularCambios() {
   const cambios = {};
-  for (const tabla of ["musica", "voces", "percusion"]) {
+  for (const tabla of ["musica", "voces", "percusion", "ritmos", "frecuencias"]) {
     const nuevos = distintos(original[tabla], actual[tabla]);
     if (Object.keys(nuevos).length) cambios[tabla] = nuevos;
   }
@@ -114,6 +114,7 @@ function dibujarVoz(tabla, voz) {
   const cambiar = (nuevos) => {
     actual[tabla][voz] = nuevos;
     dibujarVoces();
+    dibujarRitmos();
     dibujarInstrumentos();
     avisarCambios();
     // Al redibujar se pierde el foco: se devuelve a la misma voz.
@@ -184,13 +185,15 @@ function duplicar(nombre) {
 
 function dibujarInstrumento(nombre, usos) {
   const ahora = actual.instrumentos[nombre];
-  const antes = original.instrumentos[nombre] || original.instrumentos[ahora.base];
+  const antes = original.instrumentos[nombre] || original.instrumentos[ahora.base]
+    || original.prestados[nombre] || { ...ahora };
   const control = (ajuste) => deslizador(
     ajuste, ahora[ajuste[0]] ?? 0, antes[ajuste[0]] ?? 0, (campo, valor) => {
       if (valor === 0 && antes[campo] === undefined && !ahora.base) delete ahora[campo];
       else ahora[campo] = valor;
     });
-  const sonido = elemento("select", {}, ...original.ondas.map((o) => new Option(o, o)));
+  const sonido = elemento("select", {}, ...[...new Set([...original.ondas, ahora.onda])]
+    .map((o) => new Option(o, o)));
   sonido.value = ahora.onda;
   sonido.addEventListener("change", () => { ahora.onda = sonido.value; avisarCambios(); });
   const copiar = elemento("button", {
@@ -240,6 +243,7 @@ function avisarCambios() {
 function dibujarEditor() {
   dibujarMusica();
   dibujarVoces();
+  dibujarRitmos();
   dibujarInstrumentos();
   avisarCambios();
 }
@@ -264,6 +268,8 @@ async function abrirEditor(nombre) {
   original = await (await pedir(`/estilos/${encodeURIComponent(nombre)}`)).json();
   actual = structuredClone(original);
   desplegados.clear();
+  olvidarRitmos();
+  marcarRitmos();
   $("titulo-editor").textContent = `Modificar ${nombre}`;
   $("nombre-estilo").value = proponerNombre(original);
   dibujarEditor();
@@ -303,6 +309,8 @@ $("cerrar-editor").addEventListener("click", () => {
 });
 $("deshacer").addEventListener("click", () => {
   actual = structuredClone(original);
+  olvidarRitmos();
+  marcarRitmos();
   dibujarEditor();
 });
 $("probar").addEventListener("click", () => intentar(async () => {

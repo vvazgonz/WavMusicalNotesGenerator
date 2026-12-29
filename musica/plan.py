@@ -1,7 +1,7 @@
 """Plan de la pieza: tonalidad, tempo y acordes que comparten todas las voces."""
 
 import random
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from .estilos import (
     COMPASES_POR_SECCION, ESCALAS, Estilo, FORMA, PULSOS_POR_COMPAS, ROMANOS,
@@ -24,6 +24,8 @@ class Plan:
     subida: int = 0  # semitonos que sube desde la última A
     dinamica: dict = None  # fuerza de cada sección; sin ella, todas suenan igual
     intro: str = ""  # cuál de las del estilo
+    # Se anota al componer: posición del ritmo principal y del de contraste de cada pieza.
+    ritmos: dict = field(default_factory=dict, compare=False)
 
     def frecuencia(self, grado):
         octava, posicion = divmod(grado, 7)

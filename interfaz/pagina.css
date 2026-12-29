@@ -139,6 +139,20 @@ h3 { font-size: 1rem; margin: 24px 0 8px; }
 .instrumento .nota { margin: 0; }
 .instrumento summary { cursor: pointer; font-size: .9rem; padding: 6px 0; color: var(--accion); }
 .instrumento details .ajustes { padding: 8px 0; }
+.ritmo { padding: 12px 0; border-top: 1px solid var(--borde); }
+.ritmo .cabeza { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.ritmo .cabeza b { min-width: 110px; }
+.ritmo button:not(.golpe) { min-height: 32px; padding: 3px 10px; font-size: .9rem; }
+.ritmo .cual { display: flex; flex-wrap: wrap; gap: 6px; }
+.ritmo .cual [aria-pressed="true"] { background: var(--marcado); border-color: var(--accion); font-weight: 600; }
+.ritmo .botones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ritmo .botones label { display: flex; gap: 6px; align-items: center; font-size: .9rem; margin-right: 6px; }
+.compas { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; margin: 8px 0; }
+.golpe { position: relative; min-height: 34px; padding: 0; border-radius: 5px; font-size: .8rem; color: var(--suave); }
+.golpe.a-tiempo { border-left-width: 3px; }
+.golpe.suave { background: linear-gradient(to top, var(--accion) 45%, transparent 45%); }
+.golpe.fuerte { background: var(--accion); color: var(--sobre-accion); }
+.nueva-percusion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: .92rem; }
 .pie {
   position: sticky; bottom: 0; margin: 20px -20px -20px; padding: 14px 20px;
   background: var(--panel); border-top: 1px solid var(--borde); border-radius: 0 0 10px 10px;
@@ -163,5 +177,7 @@ h3 { font-size: 1rem; margin: 24px 0 8px; }
   .volumen { margin-left: 0; }
   .voz, .instrumento .cabeza { grid-template-columns: minmax(0, 1fr); }
   .pie { position: static; }
+  .compas { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .golpe { min-height: 38px; }
   #guardar-estilo { flex-wrap: wrap; }
 }

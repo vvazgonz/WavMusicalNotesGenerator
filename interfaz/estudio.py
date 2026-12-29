@@ -120,7 +120,7 @@ def crear_pieza(eleccion, cambios=None):
     pista = a_int16(mezclar_estereo(partitura, orquesta.instrumentos))
     datos = {"eleccion": eleccion, "tonalidad": plan.tonalidad(), "intro": plan.intro,
              "segundos": len(pista) / SAMPLERATE, "secciones": secciones_de(plan),
-             "picos": picos_de(pista), "modificada": bool(cambios)}
+             "picos": picos_de(pista), "modificada": bool(cambios), "ritmos": plan.ritmos}
     return Pieza(eleccion, pista, datos)
 
 

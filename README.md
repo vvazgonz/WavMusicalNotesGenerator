@@ -22,7 +22,7 @@ python -m interfaz
 
 Se abre en el navegador y permite elegir estilo, modo, intro, duración y semilla, escuchar la pieza, guardarla en WAV, MP3, OGG o FLAC y apuntar las favoritas. Solo funciona en tu ordenador, mientras el programa siga abierto en la terminal; se cierra con Ctrl+C.
 
-Con «Modificar este estilo» se cambian los instrumentos de cada voz, sus volúmenes y efectos, el tempo y otros ajustes. «Probar» los aplica sin guardar nada, y con la misma semilla se oye solo la diferencia. Al guardar se crea un estilo nuevo en `estilos/propios/`, por ejemplo `rock-mod.toml`, que también funciona en la línea de comandos: `--estilo rock-mod`. Los estilos del programa no se modifican. Para borrar uno tuyo, borra su archivo.
+Con «Modificar este estilo» se cambian los instrumentos de cada voz, sus volúmenes y efectos, el tempo y otros ajustes. «Probar» los aplica sin guardar nada, y con la misma semilla se oye solo la diferencia. Los ritmos de batería y percusión se editan en una rejilla de semicorcheas, de uno o dos compases, y se pueden añadir piezas como congas o clave; la melodía, los acordes y el bajo de la semilla no cambian. Al guardar se crea un estilo nuevo en `estilos/propios/`, por ejemplo `rock-mod.toml`, que también funciona en la línea de comandos: `--estilo rock-mod`. Los estilos del programa no se modifican. Para borrar uno tuyo, borra su archivo.
 
 Las favoritas se guardan en `favoritas.json`, que no se sube a git. Haz una copia si no quieres perderlas.
 

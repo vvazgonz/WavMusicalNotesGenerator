@@ -5,9 +5,11 @@ import json
 import math
 import os
 import re
+from functools import cache
 from threading import Lock
 
 from musica import archivos
+from musica.acompanamiento import BATERIA
 from musica.comprobar import es_lista, es_numero, exigir
 from musica.ondas import ONDAS
 from musica.pieza import VOCES_ASIGNABLES
@@ -30,6 +32,46 @@ def en_lista(valor):
     return valor if isinstance(valor, list) else [valor] if valor else []
 
 
+@cache
+def percusiones_conocidas():
+    """Las piezas de los estilos incluidos, con su instrumento y su timbre."""
+    conocidas = {"percusion": {}, "instrumentos": {}, "timbres": {}}
+    for nombre in archivos.estilos_incluidos():
+        datos = archivos.resolver(nombre)
+        for pieza, valores in datos["percusion"].items():
+            instrumento = next(iter(en_lista(valores["instrumento"])), None)
+            onda = datos["instrumentos"].get(instrumento, {}).get("onda")
+            timbre = datos["timbres"].get(onda, {})
+            if instrumento is None or "muestra" in timbre:  # la muestra no está en esta carpeta
+                continue
+            conocidas["percusion"].setdefault(pieza, {
+                "instrumento": instrumento, "frecuencia": valores.get("frecuencia", 200)})
+            conocidas["instrumentos"].setdefault(instrumento, datos["instrumentos"][instrumento])
+            if timbre:
+                conocidas["timbres"].setdefault(onda, timbre)
+    return conocidas
+
+
+def traer_percusion(datos, nombre):
+    """Añade los instrumentos y timbres de otros estilos que usen las piezas nuevas."""
+    estilo, conocidas = archivos.resolver(nombre), percusiones_conocidas()
+
+    def traer(tabla, nombres):
+        faltan = {n: conocidas[tabla][n] for n in nombres
+                  if n in conocidas[tabla] and n not in estilo[tabla]}
+        if faltan:
+            datos[tabla] = juntar(faltan, datos.get(tabla, {}))
+
+    traer("instrumentos", [instrumento for pieza in datos.get("percusion", {}).values()
+                           for instrumento in en_lista(pieza.get("instrumento"))])
+    traer("timbres", [ajustes.get("onda") for ajustes in datos.get("instrumentos", {}).values()])
+    return datos
+
+
+def visibles(instrumento):
+    return {campo: instrumento[campo] for campo in ("onda", *LIMITES) if campo in instrumento}
+
+
 def describir_estilo(nombre):
     """Lo que se puede cambiar de un estilo, con todo lo que hereda."""
     datos = archivos.resolver(nombre)
@@ -41,8 +83,13 @@ def describir_estilo(nombre):
         "voces": voces,
         "percusion": {pieza: en_lista(valores["instrumento"])
                       for pieza, valores in datos["percusion"].items()},
-        "instrumentos": {instrumento: {campo: valores[campo] for campo in ("onda", *LIMITES)
-                                       if campo in valores}
+        "ritmos": {pieza: datos["patrones"][pieza] for pieza in BATERIA}
+                  | {pieza: valores["patrones"] for pieza, valores in datos["percusion"].items()},
+        "frecuencias": {},  # solo de las piezas que se añadan
+        "percusiones": percusiones_conocidas()["percusion"],
+        "prestados": {instrumento: visibles(valores) for instrumento, valores
+                      in percusiones_conocidas()["instrumentos"].items()},
+        "instrumentos": {instrumento: visibles(valores)
                          for instrumento, valores in datos["instrumentos"].items()},
         "musica": {"tempo": list(estilo.tempo), "swing": estilo.swing,
                    "prob_silencio": estilo.prob_silencio, "subida": estilo.subida},
@@ -65,8 +112,12 @@ def leer_instrumentos(voz, nombres):
     return nombres[0] if len(nombres) == 1 else nombres or ""
 
 
-def leer_ajustes(nombre, ajustes):
+def exigir_nombre(nombre):
     exigir(re.fullmatch(r"\w{1,40}", nombre, re.ASCII), nombre, "un nombre de letras y números")
+
+
+def leer_ajustes(nombre, ajustes):
+    exigir_nombre(nombre)
     exigir(isinstance(ajustes, dict), nombre, "una tabla de ajustes")
     for campo, valor in ajustes.items():
         if campo in ("onda", "base"):
@@ -79,6 +130,20 @@ def leer_ajustes(nombre, ajustes):
     return ajustes
 
 
+def leer_percusion(cambios):
+    """Junta los instrumentos, ritmos y frecuencias, que la página envía por separado."""
+    percusion = {}
+    for clave, campo in (("percusion", "instrumento"), ("ritmos", "patrones"),
+                         ("frecuencias", "frecuencia")):
+        for pieza, valor in tabla(cambios, clave).items():
+            if clave == "ritmos" and pieza in BATERIA:
+                continue
+            exigir_nombre(pieza)
+            valor = leer_instrumentos(pieza, valor) if clave == "percusion" else valor
+            percusion.setdefault(pieza, {})[campo] = valor
+    return percusion
+
+
 def leer_cambios(cambios):
     """Pasa lo que envía la página a la forma de un estilo TOML; el resto lo valida archivos."""
     exigir(isinstance(cambios, dict), "cambios", "una tabla")
@@ -89,8 +154,9 @@ def leer_cambios(cambios):
     propios = {
         "musica": musica,
         "cancion": {} if subida is None else {"subida": subida},
-        "percusion": {pieza: {"instrumento": leer_instrumentos(pieza, nombres)}
-                      for pieza, nombres in tabla(cambios, "percusion").items()},
+        "patrones": {pieza: patrones for pieza, patrones in tabla(cambios, "ritmos").items()
+                     if pieza in BATERIA},
+        "percusion": leer_percusion(cambios),
         "instrumentos": {nombre: leer_ajustes(nombre, ajustes)
                          for nombre, ajustes in tabla(cambios, "instrumentos").items()},
         "voces": {voz: leer_instrumentos(voz, nombres)
@@ -117,10 +183,7 @@ def modificar(nombre, cambios):
     partida = {"base": nombre}
     if nombre in archivos.estilos_propios():
         partida = archivos.leer_toml(archivos.ruta_de(nombre), sueltas=("base", "mezcla"))
-    datos = juntar(partida, leer_cambios(cambios))
-    for pieza in datos.get("percusion", {}):
-        exigir(pieza in archivos.resolver(nombre)["percusion"], pieza, "una percusión del estilo")
-    return datos
+    return traer_percusion(juntar(partida, leer_cambios(cambios)), nombre)
 
 
 def montar(datos):
