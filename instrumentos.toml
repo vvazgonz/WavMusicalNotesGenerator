@@ -1,7 +1,8 @@
 # Instrumentos del generador. Edita este archivo, o copia el tuyo y úsalo con --instrumentos.
 #
 # Cada instrumento lleva:
-#   onda            senoidal, aditiva, fm, saxofon, cuerda, bombo, caja o platillo
+#   onda            senoidal, aditiva, fm, saxofon, cuerda, rhodes, bajo_electrico, voz,
+#                   coro, sintetizador, bombo, caja, caja_seca, palmada o platillo
 #   ataque, decaimiento, relajacion   segundos
 #   sostenido       nivel de 0 a 1 mientras dura la nota
 #   volumen         1 es el máximo habitual
@@ -10,8 +11,13 @@
 #   reverberacion   de 0 (seco) a 1
 #   soltura         segundos de imprecisión al tocar
 #   nota_mas_aguda  Hz; si la voz la supera, baja entera de octava
+#   tremolo         de 0 a 1: vaivén entre los dos canales
+#   catedral        de 0 a 1: reverberación larga, de unos 4 segundos
+#   bombeo          de 0 a 1: cuánto se aparta con cada golpe de bombo
 
-# Qué instrumento toca cada voz. Si quitas una línea, esa voz calla.
+# Qué instrumento toca cada voz. Si quitas una línea, esa voz calla. Con una línea
+# contraste = "...", otro instrumento toca la melodía en la sección B.
+# También existen las voces coro (se activa con --coro) y arpegio (solo en electro-jazz).
 [voces]
 melodia = "saxofon"
 acordes = "teclado"
@@ -126,3 +132,13 @@ volumen = 0.2
 paneo = 0.4
 reverberacion = 0.1
 soltura = 0.003
+
+[instrumentos.coro]
+onda = "coro"
+ataque = 0.7
+decaimiento = 0.2
+sostenido = 0.95
+relajacion = 1.1
+volumen = 0.12
+catedral = 0.9
+soltura = 0.02

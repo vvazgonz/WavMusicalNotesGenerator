@@ -10,9 +10,12 @@ Requiere Python 3.11 o posterior con `numpy` y `scipy`.
 python main.py                              # pieza nueva; muestra su semilla
 python main.py --semilla 42 --salida a.wav  # repite siempre la misma pieza
 python main.py --modo menor                 # fija la escala: mayor o menor
-python main.py --voces bajo bateria         # solo algunas voces: melodia, acordes, bajo, bateria
+python main.py --voces bajo bateria         # solo algunas voces: melodia, acordes, bajo, bateria, coro, arpegio
 python main.py --solista piano              # melodía con otro instrumento de la lista
 python main.py --instrumentos mio.toml      # usa tu propia lista de instrumentos
+python main.py --estilo jazz-funk           # voz, saxofón, Rhodes, bajo eléctrico, batería sincopada y coro
+python main.py --estilo electro-jazz        # saxofón y Rhodes sobre sintetizadores y bombo a negras
+python main.py --coro                       # coro celestial en cualquier estilo (--no-coro lo quita)
 python main.py --modo armonicos             # idea original: armónicos de una fundamental
 ```
 
@@ -22,4 +25,4 @@ Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y 
 
 ## Instrumentos
 
-La lista está en `instrumentos.toml`: qué instrumento toca cada voz y cómo suena cada uno. Puedes editarla, añadir instrumentos o quitarlos; una voz sin instrumento se queda en silencio. Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo.
+La lista está en `instrumentos.toml` (o en `jazz_funk.toml` y `electro_jazz.toml` para esos estilos): qué instrumento toca cada voz y cómo suena cada uno. Puedes editarla, añadir instrumentos o quitarlos; una voz sin instrumento se queda en silencio. Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo.
