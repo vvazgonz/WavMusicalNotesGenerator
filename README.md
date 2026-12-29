@@ -182,6 +182,22 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 - `musica/salida.py`: guardado en cada formato.
 - `musica/listado.py`: resumen que muestra `--listar`.
 
+## Tests
+
+```sh
+python -m unittest                     # todos, en menos de un minuto
+python -m unittest tests.test_errores  # solo una parte
+```
+
+Comprueban que cada semilla sigue dando la misma pieza, que los estilos componen en todos sus modos e intros, que un TOML mal escrito da un mensaje claro y que todos los formatos se guardan bien.
+
+Las semillas se comparan con `tests/referencias.json`. Si añades un estilo, o cambias uno a propósito, actualízalo:
+
+```sh
+python -m tests.referencias            # añade los estilos nuevos
+python -m tests.referencias rock       # rehace los que indiques
+```
+
 ## Licencia
 
 El código y los estilos se publican con la [licencia MIT](LICENSE): puedes usarlos, modificarlos y compartirlos conservando el aviso. La licencia no pone condiciones a la música que generes con el programa.
