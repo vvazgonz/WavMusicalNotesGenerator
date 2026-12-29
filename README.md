@@ -2,6 +2,8 @@
 
 Generador de música en Python: compone, sintetiza y mezcla canciones completas en tu ordenador, sin IA ni grabaciones de otros.
 
+![La interfaz: a la izquierda se eligen estilo, duración y semilla; a la derecha, la onda de una canción de rock coloreada por partes, los formatos para guardarla y las favoritas.](docs/interfaz.png)
+
 Me desperté un día con ganas de crear un generador de notas musicales, ya que quería explorar la aleatoriedad de sucesos, las señales características de cada nota musical, y toda la teoría matemática detrás de los sonidos.
 
 - **Cada semilla es una canción:** el mismo número, con las mismas opciones, da siempre la misma pieza.
