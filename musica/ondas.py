@@ -110,6 +110,30 @@ def bajo_electrico(frecuencia, t):
     return np.tanh(1.6 * onda)
 
 
+def cuerda_electrica(frecuencia, t, pua, pastilla, vibrato, brillo, apagado):
+    """Modos de una cuerda rígida de guitarra: los agudos se apagan antes que los graves.
+
+    El punto donde se pulsa y el de la pastilla, en fracciones de la cuerda, dan el timbre.
+    """
+    rigidez = 1.2e-4  # separa los modos altos de los armónicos exactos
+    desvio = np.interp(t, [0.22, 0.55], [0, 1]) * vibrato * onda_senoidal(5.2, t)
+    fase = 2 * np.pi * frecuencia * (t + np.cumsum(desvio) * (t[1] - t[0]))
+    onda = np.zeros(len(t))
+    for k in range(1, max(1, min(45, int(7000 / frecuencia))) + 1):
+        peso = np.sin(np.pi * k * pua) * np.sin(np.pi * k * pastilla) / k ** (1 / brillo)
+        caida = apagado * (0.6 + 0.28 * k + 0.004 * k * k) * (frecuencia / 200) ** 0.4
+        onda += peso * np.exp(-caida * t) * np.sin(k * np.sqrt(1 + rigidez * k * k) * fase)
+    return onda
+
+
+def roce_de_pua(azar, samplerate):
+    """El chasquido de la púa al soltar la cuerda, de pocos milisegundos."""
+    largo = int(0.012 * samplerate)
+    filtro = butter(1, [900, 3800], "bandpass", fs=samplerate, output="sos")
+    return (0.35 * sosfilt(filtro, azar.uniform(-1, 1, largo))
+            * np.exp(-np.arange(largo) / samplerate / 0.003))
+
+
 FORMANTES = {  # Hz, ancho y peso de cada resonancia de la boca
     "u": [(370, 110, 1), (900, 140, 0.35), (2700, 250, 0.05)],
     "a": [(800, 160, 1), (1250, 200, 0.7), (2900, 300, 0.25)],

@@ -55,7 +55,60 @@ bombo = 2
 platillo = 2
 acordes = 3
 
-# Las cuerdas suenan limpias: la distorsión la pone el amplificador de cada instrumento.
+# Las cuerdas suenan limpias: la distorsión la pone el amplificador de cada instrumento, y "altavoz"
+# es donde corta los agudos. Una cuerda trae su ataque y su caída; de la envolvente solo usa la
+# relajación.
+[timbres.electrica_solista]
+cuerda = { pastilla = 0.17, vibrato = 0.006, brillo = 1.05 }
+
+[timbres.electrica_izquierda]
+cuerda = { pastilla = 0.15 }
+
+[timbres.electrica_derecha]
+cuerda = { pastilla = 0.24 }
+
+[timbres.muteada_izquierda]  # la mano apoyada junto al puente apaga la cuerda enseguida
+cuerda = { pastilla = 0.15, apagado = 9 }
+
+[timbres.muteada_derecha]
+cuerda = { pastilla = 0.24, apagado = 9 }
+
+[instrumentos.guitarra_izquierda]
+onda = "electrica_izquierda"
+distorsion = 0.376
+altavoz = 4000
+ataque = 0.002  # la cuerda ya trae los suyos
+decaimiento = 0
+sostenido = 1
+relajacion = 0.05
+paneo = -0.75
+reverberacion = 0.1
+soltura = 0.007
+nota_mas_aguda = 260  # la baja a la octava de una guitarra rítmica
+volumen = 0.165
+
+[instrumentos.guitarra_derecha]
+base = "guitarra_izquierda"
+onda = "electrica_derecha"
+paneo = 0.75
+volumen = 0.16
+
+[instrumentos.guitarra_solista]
+onda = "electrica_solista"
+distorsion = 0.408
+altavoz = 3800
+ligada = true
+octavas = -1  # suena una octava por debajo de lo escrito
+ataque = 0.002
+decaimiento = 0
+sostenido = 1
+relajacion = 0.05
+paneo = 0.12
+reverberacion = 0.22
+soltura = 0.008
+volumen = 0.29
+
+# Las guitarras anteriores, que siguen usando los estilos que heredan de este.
 [timbres.cuerda_puente]
 armonicos = [0.8, 1, 0.9, 0.8, 0.7, 0.55, 0.45, 0.35, 0.3, 0.25, 0.2, 0.16, 0.13, 0.1, 0.08, 0.06]
 apagado = 6
@@ -73,7 +126,7 @@ apagado = 8
 apagado_agudos = 0.1
 vibrato = 0.007
 
-[instrumentos.guitarra_izquierda]
+[instrumentos.guitarra_antigua_izquierda]
 onda = "cuerda_puente"
 distorsion = 0.6
 ataque = 0.002
@@ -86,13 +139,13 @@ soltura = 0.007
 nota_mas_aguda = 260  # la baja a la octava de una guitarra rítmica
 volumen = 0.186
 
-[instrumentos.guitarra_derecha]
-base = "guitarra_izquierda"
+[instrumentos.guitarra_antigua_derecha]
+base = "guitarra_antigua_izquierda"
 onda = "cuerda_mastil"
 paneo = 0.75
 volumen = 0.124
 
-[instrumentos.guitarra_solista]
+[instrumentos.guitarra_antigua_solista]
 onda = "solista"
 distorsion = 0.6
 ataque = 0.004
@@ -120,36 +173,36 @@ volumen = 0.35
 
 [instrumentos.guitarra_melodia]  # lleva el tema sin taparlo todo, como la solista en los solos
 base = "guitarra_solista"
-volumen = 0.09
+volumen = 0.156
 
 [instrumentos.guitarra_octava]
 base = "guitarra_solista"
-paneo = -0.2
-volumen = 0.09
+octavas = 0  # la partitura ya la baja
+paneo = -0.4
+volumen = 0.113
 
 [instrumentos.guitarra_muteada_izquierda]  # la mano apoyada en las cuerdas, junto al puente
 base = "guitarra_izquierda"
-decaimiento = 0.13
-sostenido = 0
-relajacion = 0.03
+onda = "muteada_izquierda"
+volumen = 0.169
 
 [instrumentos.guitarra_muteada_derecha]
 base = "guitarra_derecha"
-decaimiento = 0.13
-sostenido = 0
-relajacion = 0.03
+onda = "muteada_derecha"
+volumen = 0.166
 
 [instrumentos.guitarra_limpia]
-onda = "cuerda_mastil"
-ataque = 0.003
-decaimiento = 0.1
-sostenido = 0.9
+onda = "electrica_derecha"
+altavoz = 4000  # sin distorsión, un amplificador limpio
+ataque = 0.002
+decaimiento = 0
+sostenido = 1
 relajacion = 0.5
 paneo = -0.35
 reverberacion = 0.3
 catedral = 0.12
 soltura = 0.006
-volumen = 0.3
+volumen = 0.332
 
 [instrumentos.platillo_abierto]
 base = "platillo"

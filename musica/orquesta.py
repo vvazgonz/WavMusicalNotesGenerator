@@ -6,6 +6,7 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 
+from .comprobar import exigir
 from .ondas import onda_senoidal
 
 
@@ -40,6 +41,9 @@ class Instrumento:
     catedral: float = 0  # proporción que se envía a una sala mucho mayor
     bombeo: float = 0  # cuánto se aparta con cada golpe de bombo
     distorsion: float = 0  # la de un amplificador de guitarra por el que pasa todo lo que toca
+    altavoz: float = 0  # Hz a los que corta los agudos; cambia el amplificador por uno más oscuro
+    ligada: bool = False  # si une las notas sueltas casi seguidas
+    octavas: int = 0  # las que se muda al tocar, sin cambiar la partitura
 
 
 # El del programa original, que no depende del archivo.
@@ -55,10 +59,11 @@ class Orquesta:
 CAMPOS_ADSR = [campo.name for campo in fields(ADSR)]
 
 CAMPOS_OPCIONALES = ["paneo", "reverberacion", "soltura", "nota_mas_aguda", "tremolo",
-                      "catedral", "bombeo", "distorsion"]
+                      "catedral", "bombeo", "distorsion", "altavoz", "ligada", "octavas"]
 
 LIMITES = {"sostenido": (0, 1), "paneo": (-1, 1), "nota_mas_aguda": (20, math.inf),
-           "tremolo": (0, 1), "bombeo": (0, 1), "distorsion": (0, 1)}
+           "tremolo": (0, 1), "bombeo": (0, 1), "distorsion": (0, 1),
+           "altavoz": (500, 15000), "octavas": (-3, 3)}
 
 
 def leer_instrumento(nombre, datos, ondas):
@@ -70,11 +75,14 @@ def leer_instrumento(nombre, datos, ondas):
     if datos["onda"] not in list(ondas):
         raise ValueError(f"'{nombre}' usa la onda desconocida {datos['onda']!r}; "
                          f"hay: {', '.join(ondas)}")
-    numeros = {campo: valor for campo, valor in datos.items() if campo != "onda"}
+    ligada = datos.get("ligada", False)
+    exigir(type(ligada) is bool, f"ligada de {nombre}", "true o false")
+    exigir(type(datos.get("octavas", 0)) is int, f"octavas de {nombre}", "un número entero")
+    numeros = {campo: valor for campo, valor in datos.items() if campo not in ("onda", "ligada")}
     for campo, valor in numeros.items():
         minimo, maximo = LIMITES.get(campo, (0, math.inf))
         if type(valor) not in (int, float) or not minimo <= valor <= maximo:
             rango = f"entre {minimo} y {maximo}" if maximo < math.inf else f"desde {minimo}"
             raise ValueError(f"'{campo}' de '{nombre}' debe ser un número {rango}")
     adsr = ADSR(**{campo: numeros.pop(campo) for campo in CAMPOS_ADSR})
-    return Instrumento(ondas[datos["onda"]], adsr, **numeros)
+    return Instrumento(ondas[datos["onda"]], adsr, ligada=ligada, **numeros)

@@ -28,6 +28,15 @@ resonancias = [[1100, 700, 1], [3200, 900, 0.8]]
 apagado = 1.8
 apagado_agudos = 0.35
 
+[instrumentos.guitarra_izquierda]
+base = "guitarra_antigua_izquierda"
+
+[instrumentos.guitarra_derecha]
+base = "guitarra_antigua_derecha"
+
+[instrumentos.guitarra_solista]
+base = "guitarra_antigua_solista"
+
 [instrumentos.guitarra_surf]
 distorsion = 0.08
 base = "guitarra_solista"

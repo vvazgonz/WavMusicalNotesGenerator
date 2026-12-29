@@ -4,6 +4,8 @@ import numpy as np
 from scipy.signal import butter, oaconvolve, resample_poly, sosfilt
 
 from .ondas import onda_senoidal, ruido
+from .partitura import interpretar
+from .timbres import Cuerda
 
 SAMPLERATE = 44100
 
@@ -11,6 +13,9 @@ SAMPLERATE = 44100
 def sintetizar(evento, instrumento, ondas, samplerate=SAMPLERATE):
     """Audio de un evento; ondas guarda las ya calculadas, porque muchas notas se repiten."""
     adsr = instrumento.adsr
+    if isinstance(instrumento.onda, Cuerda):  # ya trae su ataque, su caída y su final
+        return evento.intensidad * instrumento.volumen * instrumento.onda.pulsar(
+            evento.frecuencia, evento.duracion, adsr.relajacion, evento.inicio, ondas, samplerate)
     total = evento.duracion + adsr.relajacion
     t = np.arange(int(np.ceil(total * samplerate)) + 1) / samplerate
     clave = (evento.frecuencia, len(t))
@@ -24,6 +29,7 @@ def mezclar(partitura, instrumentos, samplerate=SAMPLERATE):
     """Suma todos los eventos en una pista float; pueden solaparse."""
     if not partitura:
         return np.zeros(0)
+    partitura = interpretar(partitura, instrumentos)
     fin = max(e.inicio + e.duracion + instrumentos[e.instrumento].adsr.relajacion
               for e in partitura)
     pista = np.zeros(int(fin * samplerate) + 4)
@@ -75,20 +81,39 @@ def amplificar(pista, distorsion, samplerate):
     ganancia = 40 ** distorsion
     # Sin tanto grave antes de saturar, los acordes no se emborronan.
     entrada = sosfilt(butter(1, 180, "highpass", fs=samplerate, output="sos"), pista)
-    # Con cuatro veces más muestras, los armónicos nuevos no rebotan como notas falsas. Por
-    # bloques, con un margen que después se descarta, para no ocupar tanta memoria.
-    saturada, bloque, margen = np.zeros(len(pista)), 2 ** 19, 256
-    for inicio in range(0, len(pista), bloque):
-        desde = max(0, inicio - margen)
-        tramo = resample_poly(entrada[desde:inicio + bloque + margen], 4, 1)
-        # El desplazamiento da una asimetría como la de una válvula.
-        tramo = resample_poly(np.tanh(ganancia * tramo + 0.25) - np.tanh(0.25), 1, 4)
-        parte = tramo[inicio - desde:inicio - desde + bloque]
-        saturada[inicio:inicio + bloque] = parte[:len(pista) - inicio]
+    # El desplazamiento da una asimetría como la de una válvula.
+    saturada = saturar(entrada, ganancia, 0.25)
     caja = butter(2, [110, 5000], "bandpass", fs=samplerate, output="sos")
     presencia = butter(1, [1500, 3500], "bandpass", fs=samplerate, output="sos")
     saturada = sosfilt(caja, saturada)
     return saturada + 1.8 * sosfilt(presencia, saturada)
+
+
+def saturar(entrada, ganancia, desplazamiento):
+    # Con cuatro veces más muestras, los armónicos nuevos no rebotan como notas falsas. Por
+    # bloques, con un margen que después se descarta, para no ocupar tanta memoria.
+    saturada, bloque, margen = np.zeros(len(entrada)), 2 ** 19, 256
+    for inicio in range(0, len(entrada), bloque):
+        desde = max(0, inicio - margen)
+        tramo = resample_poly(entrada[desde:inicio + bloque + margen], 4, 1)
+        tramo = resample_poly(
+            np.tanh(ganancia * tramo + desplazamiento) - np.tanh(desplazamiento), 1, 4)
+        parte = tramo[inicio - desde:inicio - desde + bloque]
+        saturada[inicio:inicio + bloque] = parte[:len(entrada) - inicio]
+    return saturada
+
+
+def amplificar_con_altavoz(pista, distorsion, corte, samplerate):
+    """Otro amplificador, más oscuro: realza los medios y el altavoz corta los agudos."""
+    def filtrar(x, tipo, hz, orden=1):
+        return sosfilt(butter(orden, hz, tipo, fs=samplerate, output="sos"), x)
+
+    entrada = filtrar(pista, "highpass", 120)
+    entrada = entrada + 0.5 * filtrar(entrada, "bandpass", [500, 1100])
+    caja = filtrar(saturar(entrada, 40 ** distorsion, 0.35), "highpass", 85, 2)
+    caja = (caja + 0.6 * filtrar(caja, "bandpass", [90, 180])
+            + 0.5 * filtrar(caja, "bandpass", [1300, 2300]))
+    return filtrar(caja, "lowpass", corte, 5)
 
 
 def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
@@ -110,8 +135,11 @@ def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
     for nombre in [nombre for nombre in instrumentos if nombre in por_instrumento]:
         instrumento = instrumentos[nombre]
         pista = mezclar(por_instrumento[nombre], {nombre: instrumento}, samplerate)
-        if instrumento.distorsion:
-            volumen = instrumento.volumen or 1  # el volumen regula la salida, no la saturación
+        volumen = instrumento.volumen or 1  # el volumen regula la salida, no la saturación
+        if instrumento.altavoz:
+            pista = volumen * amplificar_con_altavoz(
+                pista / volumen, instrumento.distorsion, instrumento.altavoz, samplerate)
+        elif instrumento.distorsion:
             pista = volumen * amplificar(pista / volumen, instrumento.distorsion, samplerate)
         angulo = (instrumento.paneo + 1) * np.pi / 4  # conserva la potencia al panear
         estereo = np.outer(pista, [np.cos(angulo), np.sin(angulo)])

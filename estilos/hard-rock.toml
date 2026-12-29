@@ -24,14 +24,17 @@ bombo = [[0, 0.75, 2, 2.75], [0, 1.25, 2.5]]
 platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], [0, 1, 2, 3]]
 
 [instrumentos.guitarra_izquierda]
+base = "guitarra_antigua_izquierda"
 distorsion = 0.65
 volumen = 0.177
 
 [instrumentos.guitarra_derecha]
+base = "guitarra_antigua_derecha"
 distorsion = 0.65
 volumen = 0.118
 
 [instrumentos.guitarra_solista]
+base = "guitarra_antigua_solista"
 volumen = 0.19
 
 [instrumentos.caja]

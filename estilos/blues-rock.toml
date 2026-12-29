@@ -43,15 +43,20 @@ forma = [
 ]
 subida = 0
 
+[instrumentos.guitarra_derecha]
+base = "guitarra_antigua_derecha"
+
 [instrumentos.organo]
 volumen = 0.16
 tremolo = 0.4
 
 [instrumentos.guitarra_izquierda]
+base = "guitarra_antigua_izquierda"
 distorsion = 0.35
 volumen = 0.235
 
 [instrumentos.guitarra_solista]
+base = "guitarra_antigua_solista"
 distorsion = 0.45
 volumen = 0.205
 

@@ -2,6 +2,7 @@
 
 import re
 import warnings
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -9,9 +10,18 @@ from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
 
 from .comprobar import es_lista, es_numero, exigir
-from .ondas import onda_senoidal, ruido
+from .ondas import cuerda_electrica, onda_senoidal, roce_de_pua, ruido
 
-FUENTES = ["armonicos", "parciales", "muestra"]
+FUENTES = ["armonicos", "parciales", "muestra", "cuerda"]
+# Ajustes de una cuerda de guitarra eléctrica -> mínimo, máximo y valor por defecto.
+AJUSTES_CUERDA = {
+    "pua": (0.05, 0.5, 0.13),  # dónde se pulsa, en fracciones de la cuerda desde el puente
+    "pastilla": (0.05, 0.5, 0.17),  # dónde se recoge el sonido
+    "vibrato": (0, 0.05, 0),
+    "brillo": (0.3, 3, 1),
+    "apagado": (0.1, 30, 1),  # cuánto más deprisa se apaga; con la mano apoyada, cerca de 9
+}
+PUAS = [-0.02, -0.01, 0, 0.01, 0.02]  # la púa no cae siempre en el mismo sitio
 # Ajuste -> mínimo, máximo y valor por defecto.
 AJUSTES = {
     "apagado": (0, 60, 0),  # segundos en que se extingue el sonido; 0 es que no se apaga
@@ -31,6 +41,8 @@ def leer_timbre(nombre, datos):
     fuentes = [fuente for fuente in FUENTES if fuente in datos]
     exigir(len(fuentes) == 1, nombre, f"un timbre con uno de estos campos: {', '.join(FUENTES)}")
     fuente = fuentes[0]
+    if fuente == "cuerda":
+        return leer_cuerda(nombre, datos)
     permitidos = (["nota", "bucle", "carpeta"] if fuente == "muestra"
                   else [*AJUSTES, "resonancias", "fm"])
     if sobran := [campo for campo in datos if campo not in (fuente, *permitidos)]:
@@ -108,6 +120,56 @@ def sintetizar_timbre(frecuencia, t, parciales, resonancias, fm, apagado, apagad
         filtro = butter(2, [1000, 6000], "bandpass", fs=samplerate, output="sos")
         onda += soplo * extincion(t, apagado) * sosfilt(filtro, ruido(len(t)))
     return onda
+
+
+# --- Cuerda de guitarra eléctrica ------------------------------------------
+
+def leer_cuerda(nombre, datos):
+    if sobran := [campo for campo in datos if campo != "cuerda"]:
+        raise ValueError(f"'{nombre}' no admite: {', '.join(sobran)}; "
+                         "los ajustes de la cuerda van dentro de 'cuerda'")
+    ajustes, campos = datos["cuerda"], ", ".join(AJUSTES_CUERDA)
+    exigir(isinstance(ajustes, dict) and set(ajustes) <= set(AJUSTES_CUERDA),
+           f"cuerda de {nombre}", f"una tabla como {{ pastilla = 0.17 }}; hay: {campos}")
+    for campo, valor in ajustes.items():
+        minimo, maximo, _ = AJUSTES_CUERDA[campo]
+        exigir(es_numero(valor, minimo, maximo), f"{campo} de {nombre}",
+               f"un número de {minimo} a {maximo}")
+    defecto = {campo: valor for campo, (_, _, valor) in AJUSTES_CUERDA.items()}
+    return Cuerda(**defecto | ajustes)
+
+
+class Cuerda:
+    """Una onda con su propio ataque y su propia caída, y con cada nota algo distinta."""
+
+    def __init__(self, pua, **ajustes):
+        self.pua, self.ajustes = pua, ajustes
+
+    def __call__(self, frecuencia, t):
+        return self.pulsar(frecuencia, t[-1], 0.05, 0, {}, round(1 / (t[1] - t[0])))[:len(t)]
+
+    def pulsar(self, frecuencia, duracion, relajacion, momento, calculadas, samplerate):
+        """La nota entera. Su azar sale de ella misma, así no depende de las demás."""
+        azar = np.random.default_rng(zlib.crc32(f"{momento:.6f} {frecuencia:.4f}".encode()))
+        cantidad = max(2, int((duracion + relajacion) * samplerate))
+        onda = self.vibrar(frecuencia, azar.choice(PUAS), cantidad, calculadas, samplerate)
+        onda = onda / np.abs(onda).max()
+        roce = roce_de_pua(azar, samplerate)[:cantidad]
+        onda[:len(roce)] += roce
+        entrada = min(cantidad, int(0.0015 * samplerate))
+        salida = min(cantidad, max(1, int(relajacion * samplerate)))
+        onda[:entrada] *= np.linspace(0, 1, entrada)
+        onda[-salida:] *= np.cos(np.linspace(0, np.pi / 2, salida)) ** 2
+        return onda
+
+    def vibrar(self, frecuencia, desvio, cantidad, calculadas, samplerate):
+        """La cuerda sin la púa. Guarda la más larga de cada nota: las cortas son su principio."""
+        clave = (frecuencia, desvio)
+        if len(calculadas.get(clave, ())) < cantidad:
+            medio = samplerate // 2
+            t = np.arange((cantidad // medio + 1) * medio) / samplerate
+            calculadas[clave] = cuerda_electrica(frecuencia, t, self.pua + desvio, **self.ajustes)
+        return calculadas[clave][:cantidad]
 
 
 # --- Muestras --------------------------------------------------------------

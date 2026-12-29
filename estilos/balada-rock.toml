@@ -55,6 +55,9 @@ arpegio = 2
 bajo = 3
 platillo = 3
 
+[instrumentos.guitarra_derecha]
+base = "guitarra_antigua_derecha"
+
 [instrumentos.piano]
 volumen = 0.45
 paneo = -0.2
@@ -64,6 +67,7 @@ nota_mas_aguda = 600
 volumen = 0.3
 
 [instrumentos.guitarra_solista]
+base = "guitarra_antigua_solista"
 catedral = 0.35
 volumen = 0.174
 
@@ -71,6 +75,7 @@ volumen = 0.174
 reverberacion = 0.5
 
 [instrumentos.guitarra_izquierda]
+base = "guitarra_antigua_izquierda"
 distorsion = 0.45
 volumen = 0.238
 

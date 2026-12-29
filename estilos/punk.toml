@@ -49,14 +49,17 @@ ataque = 0.015
 reverberacion = 0.15
 
 [instrumentos.guitarra_izquierda]
+base = "guitarra_antigua_izquierda"
 distorsion = 0.72
 volumen = 0.163
 
 [instrumentos.guitarra_derecha]
+base = "guitarra_antigua_derecha"
 distorsion = 0.72
 volumen = 0.115
 
 [instrumentos.guitarra_solista]
+base = "guitarra_antigua_solista"
 volumen = 0.154
 
 [voces]
