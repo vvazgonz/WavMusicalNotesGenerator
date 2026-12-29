@@ -1,13 +1,17 @@
 import argparse
+import math
 import random
+import tomllib
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
+from pathlib import Path
 
 import numpy as np
 from scipy.io.wavfile import write
 from scipy.signal import butter, fftconvolve, sosfilt
 
 SAMPLERATE = 44100
+ARCHIVO_INSTRUMENTOS = Path(__file__).with_name("instrumentos.toml")
 
 
 @dataclass(frozen=True)
@@ -17,7 +21,7 @@ class Evento:
     duracion: float  # tiempo hasta soltar la nota; la relajación suena después
     frecuencia: float
     intensidad: float = 1.0  # de 0 a 1
-    instrumento: str = "senoidal"
+    instrumento: str = ""  # se asigna al repartir las voces
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,33 @@ def onda_fm(frecuencia, t):
     return np.sin(fase + brillo * np.sin(fase))
 
 
+def onda_saxofon(frecuencia, t):
+    """Armónicos moldeados por el cuerpo del saxofón, con soplo, vibrato y ataque deslizado."""
+    samplerate = 1 / (t[1] - t[0])
+    # El tono entra algo bajo y sube hasta la nota; el vibrato llega al sostenerla.
+    desvio, subida = 0.025, 0.035
+    velocidad, profundidad = 5.2, 0.007
+    vibrato = np.interp(t, [0.25, 0.6], [0, 1]) * onda_senoidal(velocidad, t)
+    fase = 2 * np.pi * frecuencia * (t - desvio * subida * (1 - np.exp(-t / subida)))
+    fase += frecuencia * profundidad / velocidad * vibrato
+
+    # Los agudos tardan más en aparecer y se relajan un poco tras el ataque.
+    brillo = (1 - np.exp(-t / 0.02)) * (0.9 + 0.1 * np.exp(-t / 0.2))
+    onda = np.zeros(len(t))
+    for n in range(1, min(24, int(9000 / frecuencia)) + 1):
+        f = n * frecuencia
+        # Resonancias fijas en Hz: dan el color nasal sea cual sea la nota.
+        cuerpo = (0.35 + np.exp(-((f - 650) / 350) ** 2)
+                  + 0.8 * np.exp(-((f - 1500) / 500) ** 2)
+                  + 0.35 * np.exp(-((f - 2900) / 700) ** 2))
+        onda += cuerpo / n ** 0.7 * brillo ** (0.5 * n) * np.sin(n * fase)
+    onda /= np.abs(onda).max()
+
+    filtro = butter(2, [1000, 6000], "bandpass", fs=samplerate, output="sos")
+    soplo = sosfilt(filtro, ruido(len(t))) * (0.04 + 0.15 * np.exp(-t / 0.04))
+    return onda + soplo
+
+
 def ruido(cantidad, semilla=0):
     # Semilla fija: el mismo golpe suena siempre igual y la pieza es reproducible.
     return np.random.default_rng(semilla).uniform(-1, 1, cantidad)
@@ -69,6 +100,8 @@ def cuerda_pulsada(frecuencia, t):
     """Karplus-Strong: un ciclo de ruido que se repite y se suaviza en cada vuelta."""
     samplerate = 1 / (t[1] - t[0])
     periodo = round(samplerate / frecuencia - 0.5)  # el promedio retrasa media muestra
+    # El ciclo tiene un número entero de muestras: se lee algo más rápido o lento para afinar.
+    lectura = np.arange(len(t)) * frecuencia * (periodo + 0.5) / samplerate
     ciclo = ruido(periodo)
     ciclo = np.mean([np.roll(ciclo, i) for i in range(12)], axis=0)  # ataque menos áspero
     ciclo -= ciclo.mean()
@@ -76,11 +109,12 @@ def cuerda_pulsada(frecuencia, t):
 
     ciclos = [ciclo]
     borde = 0.0  # última muestra de dos ciclos atrás
-    for _ in range(len(t) // periodo):
+    for _ in range(int(lectura[-1]) // periodo + 1):
         previo = ciclos[-1]
         ciclos.append(0.995 * 0.5 * (previo + np.concatenate(([borde], previo[:-1]))))
         borde = previo[-1]
-    return np.concatenate(ciclos)[:len(t)]
+    onda = np.concatenate(ciclos)
+    return np.interp(lectura, np.arange(len(onda)), onda)
 
 
 def golpe_bombo(frecuencia, t):
@@ -108,23 +142,78 @@ class Instrumento:
     paneo: float = 0  # de -1 (izquierda) a 1 (derecha)
     reverberacion: float = 0  # proporción que se envía a la sala
     soltura: float = 0  # segundos de imprecisión típica al tocar
+    nota_mas_aguda: float = math.inf  # Hz; si la voz la supera, baja de octava
 
 
-INSTRUMENTOS = {
-    "senoidal": Instrumento(onda_senoidal, ADSR(0.01, 0.08, 0.6, 0.12), 0.6),
-    "solista": Instrumento(onda_fm, ADSR(0.008, 0.25, 0.6, 0.15), 0.55,
-                           paneo=0.1, reverberacion=0.3, soltura=0.007),
-    "teclado": Instrumento(onda_aditiva, ADSR(0.03, 0.3, 0.6, 0.25), 0.3,
-                           paneo=-0.35, reverberacion=0.4, soltura=0.006),
-    "bajo": Instrumento(cuerda_pulsada, ADSR(0.003, 0.1, 0.9, 0.08), 0.8,
-                        reverberacion=0.04, soltura=0.004),
-    "bombo": Instrumento(golpe_bombo, ADSR(0.002, 0.22, 0, 0.02), 0.9,
-                         reverberacion=0.04, soltura=0.002),
-    "caja": Instrumento(golpe_caja, ADSR(0.001, 0.15, 0, 0.02), 0.5,
-                        paneo=-0.1, reverberacion=0.25, soltura=0.003),
-    "platillo": Instrumento(golpe_platillo, ADSR(0.001, 0.05, 0, 0.02), 0.2,
-                            paneo=0.4, reverberacion=0.1, soltura=0.003),
+# Formas de onda disponibles para los instrumentos del archivo TOML.
+ONDAS = {
+    "senoidal": onda_senoidal,
+    "aditiva": onda_aditiva,
+    "fm": onda_fm,
+    "saxofon": onda_saxofon,
+    "cuerda": cuerda_pulsada,
+    "bombo": golpe_bombo,
+    "caja": golpe_caja,
+    "platillo": golpe_platillo,
 }
+
+# El del programa original, que no depende del archivo.
+SENOIDAL = Instrumento(onda_senoidal, ADSR(0.01, 0.08, 0.6, 0.12), 0.6)
+
+
+@dataclass(frozen=True)
+class Orquesta:
+    instrumentos: dict  # nombre -> Instrumento
+    voces: dict  # voz -> nombre del instrumento que la toca
+
+
+CAMPOS_ADSR = [campo.name for campo in fields(ADSR)]
+CAMPOS_OPCIONALES = ["paneo", "reverberacion", "soltura", "nota_mas_aguda"]
+LIMITES = {"sostenido": (0, 1), "paneo": (-1, 1), "nota_mas_aguda": (20, math.inf)}
+
+
+def leer_instrumento(nombre, datos):
+    if not isinstance(datos, dict):
+        raise ValueError(f"'{nombre}' debe ser una tabla [instrumentos.{nombre}]")
+    obligatorios = ["onda", *CAMPOS_ADSR, "volumen"]
+    if faltan := [campo for campo in obligatorios if campo not in datos]:
+        raise ValueError(f"a '{nombre}' le falta: {', '.join(faltan)}")
+    if sobran := [campo for campo in datos if campo not in obligatorios + CAMPOS_OPCIONALES]:
+        raise ValueError(f"'{nombre}' tiene campos desconocidos: {', '.join(sobran)}")
+    if datos["onda"] not in list(ONDAS):
+        raise ValueError(f"'{nombre}' usa la onda desconocida {datos['onda']!r}; "
+                         f"hay: {', '.join(ONDAS)}")
+    numeros = {campo: valor for campo, valor in datos.items() if campo != "onda"}
+    for campo, valor in numeros.items():
+        minimo, maximo = LIMITES.get(campo, (0, math.inf))
+        if type(valor) not in (int, float) or not minimo <= valor <= maximo:
+            rango = f"entre {minimo} y {maximo}" if maximo < math.inf else f"desde {minimo}"
+            raise ValueError(f"'{campo}' de '{nombre}' debe ser un número {rango}")
+    adsr = ADSR(**{campo: numeros.pop(campo) for campo in CAMPOS_ADSR})
+    return Instrumento(ONDAS[datos["onda"]], adsr, **numeros)
+
+
+def cargar_orquesta(ruta, solista=None):
+    """Lee los instrumentos y qué voz toca cada uno; el solista sustituye al de la melodía."""
+    with open(ruta, "rb") as archivo:
+        datos = tomllib.load(archivo)
+    if sobran := [tabla for tabla in datos if tabla not in ("voces", "instrumentos")]:
+        raise ValueError(f"secciones desconocidas: {', '.join(sobran)}")
+    for tabla in ("voces", "instrumentos"):
+        if not isinstance(datos.get(tabla, {}), dict):
+            raise ValueError(f"'{tabla}' debe ser una tabla")
+    instrumentos = {nombre: leer_instrumento(nombre, valores)
+                    for nombre, valores in datos.get("instrumentos", {}).items()}
+    voces = dict(datos.get("voces", {}))
+    if solista:
+        voces["melodia"] = solista
+    for voz, nombre in voces.items():
+        if voz not in VOCES_AFINADAS:
+            raise ValueError(f"voz desconocida '{voz}'; se asignan: {', '.join(VOCES_AFINADAS)}")
+        if nombre not in list(instrumentos):
+            raise ValueError(f"no existe el instrumento {nombre!r} para la voz '{voz}'; "
+                             f"hay: {', '.join(instrumentos)}")
+    return Orquesta(instrumentos, voces)
 
 
 # --- Composición -----------------------------------------------------------
@@ -193,7 +282,7 @@ class Plan:
         semitonos = self.tonica + 12 * octava + ESCALAS[self.modo][posicion]
         return DO_CENTRAL * 2 ** (semitonos / 12)
 
-    def evento(self, pulso, duracion, frecuencia, intensidad, instrumento):
+    def evento(self, pulso, duracion, frecuencia, intensidad, instrumento=""):
         """Crea un evento a partir de tiempos en pulsos."""
         segundos = 60 / self.tempo
         return Evento(pulso * segundos, duracion * segundos, frecuencia, intensidad, instrumento)
@@ -369,7 +458,7 @@ def componer_melodia(rng, plan):
     compases.append([Nota(0, PULSOS_POR_COMPAS, tonica, 1.0)])
     # Cada nota se suelta un poco antes para separarla de la siguiente.
     return [plan.evento(i * PULSOS_POR_COMPAS + nota.pulso, 0.9 * nota.duracion,
-                        plan.frecuencia(nota.grado), nota.intensidad, "solista")
+                        plan.frecuencia(nota.grado), nota.intensidad)
             for i, compas in enumerate(compases) for nota in compas]
 
 
@@ -413,7 +502,7 @@ def componer_acordes(rng, plan):
         for pulso, duracion in patrones[compas]:
             for grado in grados:
                 partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
-                                             plan.frecuencia(grado), 0.9, "teclado"))
+                                             plan.frecuencia(grado), 0.9))
     return partitura
 
 
@@ -425,7 +514,7 @@ def componer_bajo(rng, plan):
         for pulso, duracion, intervalo in patrones[compas]:
             partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
                                          plan.frecuencia(fundamental + intervalo),
-                                         0.85 if pulso else 1.0, "bajo"))
+                                         0.85 if pulso else 1.0))
     return partitura
 
 
@@ -461,24 +550,42 @@ VOCES = {
     "bajo": componer_bajo,
     "bateria": componer_bateria,
 }
+# La batería no se asigna: usa los instrumentos bombo, caja y platillo.
+VOCES_AFINADAS = [voz for voz in VOCES if voz != "bateria"]
 
 
-def humanizar(rng, partitura):
+def asignar_instrumento(partitura, nombre, instrumento):
+    """Da la voz a un instrumento, bajándola entera de octava si queda muy aguda."""
+    octavas = 0
+    mas_aguda = max(evento.frecuencia for evento in partitura)
+    while mas_aguda / 2 ** octavas > instrumento.nota_mas_aguda:
+        octavas += 1
+    return [replace(evento, instrumento=nombre, frecuencia=evento.frecuencia / 2 ** octavas)
+            for evento in partitura]
+
+
+def humanizar(rng, partitura, instrumentos):
     """Desvía un poco el momento y la fuerza de cada nota, como haría un intérprete."""
     humanizada = []
     for evento in partitura:
-        soltura = INSTRUMENTOS[evento.instrumento].soltura
+        # También se sortea para lo que no suena, así quitarlo no altera al resto.
+        instrumento = instrumentos.get(evento.instrumento)
+        soltura = instrumento.soltura if instrumento else 0
         desfase = max(-2 * soltura, min(2 * soltura, rng.gauss(0, soltura)))
         humanizada.append(replace(evento, inicio=max(0, evento.inicio + desfase),
                                   intensidad=evento.intensidad * rng.uniform(0.88, 1)))
     return humanizada
 
 
-def componer_pieza(rng, plan, voces=tuple(VOCES)):
+def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
     # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
-    partes = {nombre: componer(rng, plan) for nombre, componer in VOCES.items()}
-    partes = {nombre: humanizar(rng, parte) for nombre, parte in partes.items()}
-    return [evento for nombre in VOCES if nombre in voces for evento in partes[nombre]]
+    partes = {voz: componer(rng, plan) for voz, componer in VOCES.items()}
+    for voz, nombre in orquesta.voces.items():
+        partes[voz] = asignar_instrumento(partes[voz], nombre, orquesta.instrumentos[nombre])
+    partes = {voz: humanizar(rng, parte, orquesta.instrumentos) for voz, parte in partes.items()}
+    # Lo que no tiene instrumento en el archivo se queda en silencio.
+    return [evento for voz in VOCES if voz in voces for evento in partes[voz]
+            if evento.instrumento in orquesta.instrumentos]
 
 
 def componer_armonicos(rng, cantidad=50, duracion=0.35):
@@ -497,14 +604,13 @@ def componer_armonicos(rng, cantidad=50, duracion=0.35):
         # Dos armónicos pueden dar la misma nota al bajarlos de octava.
         opciones = [f for f in frecuencias if ultima is None or not np.isclose(f, ultima)]
         ultima = rng.choice(opciones)
-        partitura.append(Evento(i * duracion, duracion, ultima))
+        partitura.append(Evento(i * duracion, duracion, ultima, instrumento="senoidal"))
     return partitura
 
 
 # --- Sonido ----------------------------------------------------------------
 
-def sintetizar(evento, samplerate=SAMPLERATE):
-    instrumento = INSTRUMENTOS[evento.instrumento]
+def sintetizar(evento, instrumento, samplerate=SAMPLERATE):
     adsr = instrumento.adsr
     total = evento.duracion + adsr.relajacion
     t = np.arange(int(np.ceil(total * samplerate)) + 1) / samplerate
@@ -512,9 +618,10 @@ def sintetizar(evento, samplerate=SAMPLERATE):
     return evento.intensidad * instrumento.volumen * onda * adsr.envolvente(t, evento.duracion)
 
 
-def mezclar(partitura, samplerate=SAMPLERATE):
+def mezclar(partitura, instrumentos, samplerate=SAMPLERATE):
     """Suma todos los eventos en una pista float; pueden solaparse."""
-    ondas = [(round(e.inicio * samplerate), sintetizar(e, samplerate)) for e in partitura]
+    ondas = [(round(e.inicio * samplerate), sintetizar(e, instrumentos[e.instrumento], samplerate))
+             for e in partitura]
     pista = np.zeros(max((inicio + len(onda) for inicio, onda in ondas), default=0))
     for inicio, onda in ondas:
         pista[inicio:inicio + len(onda)] += onda
@@ -533,15 +640,16 @@ def respuesta_de_sala(samplerate=SAMPLERATE, duracion=1.4, retardo=0.02):
     return np.pad(np.column_stack(canales), ((int(retardo * samplerate), 0), (0, 0)))
 
 
-def mezclar_estereo(partitura, samplerate=SAMPLERATE):
+def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
     """Sitúa cada instrumento entre los dos canales y añade la reverberación."""
-    pistas = {nombre: mezclar([e for e in partitura if e.instrumento == nombre], samplerate)
-              for nombre in INSTRUMENTOS}
-    largo = max(len(pista) for pista in pistas.values())
+    pistas = {nombre: mezclar([e for e in partitura if e.instrumento == nombre],
+                              instrumentos, samplerate)
+              for nombre in instrumentos}
+    largo = max((len(pista) for pista in pistas.values()), default=0)
     directo = np.zeros((largo, 2))
     envio = np.zeros((largo, 2))
     for nombre, pista in pistas.items():
-        instrumento = INSTRUMENTOS[nombre]
+        instrumento = instrumentos[nombre]
         angulo = (instrumento.paneo + 1) * np.pi / 4  # conserva la potencia al panear
         estereo = np.outer(pista, [np.cos(angulo), np.sin(angulo)])
         directo[:len(pista)] += estereo
@@ -569,19 +677,30 @@ def main():
                              "por defecto, mayor o menor al azar")
     parser.add_argument("--voces", nargs="+", choices=VOCES,
                         help="voces que suenan; por defecto, todas")
+    parser.add_argument("--solista", help="instrumento de la melodía, de los que hay en el archivo")
+    parser.add_argument("--instrumentos", metavar="ARCHIVO",
+                        help=f"archivo de instrumentos; por defecto, {ARCHIVO_INSTRUMENTOS.name}")
     parser.add_argument("--salida", default="melodia_generada.wav", help="archivo WAV de salida")
     args = parser.parse_args()
-    if args.modo == "armonicos" and args.voces:
-        parser.error("--voces no se puede usar con --modo armonicos, que solo tiene melodía")
+    if args.modo == "armonicos" and (args.voces or args.solista or args.instrumentos):
+        parser.error("--modo armonicos no admite --voces, --solista ni --instrumentos")
 
     semilla = args.semilla if args.semilla is not None else random.randrange(2**32)
     rng = random.Random(semilla)
     if args.modo == "armonicos":
-        pista = mezclar(componer_armonicos(rng))
+        pista = mezclar(componer_armonicos(rng), {"senoidal": SENOIDAL})
     else:
+        ruta = args.instrumentos or ARCHIVO_INSTRUMENTOS
+        try:
+            orquesta = cargar_orquesta(ruta, args.solista)
+        except (OSError, ValueError) as error:  # incluye los errores de sintaxis TOML
+            parser.error(f"no se pudo usar {ruta}: {error}")
         plan = planificar(rng, args.modo)
+        partitura = componer_pieza(rng, plan, orquesta, args.voces or VOCES)
+        if not partitura:
+            parser.error(f"ninguna de las voces pedidas tiene instrumento en {ruta}")
         print(plan)
-        pista = mezclar_estereo(componer_pieza(rng, plan, args.voces or VOCES))
+        pista = mezclar_estereo(partitura, orquesta.instrumentos)
     write(args.salida, SAMPLERATE, a_int16(pista))
     print(f"Archivo guardado como {args.salida} (semilla: {semilla})")
 

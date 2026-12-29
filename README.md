@@ -4,16 +4,22 @@ Me desperté un día con ganas de crear un generador de notas musicales, ya que 
 
 ## Uso
 
-Requiere Python 3 con `numpy` y `scipy`.
+Requiere Python 3.11 o posterior con `numpy` y `scipy`.
 
 ```sh
 python main.py                              # pieza nueva; muestra su semilla
 python main.py --semilla 42 --salida a.wav  # repite siempre la misma pieza
 python main.py --modo menor                 # fija la escala: mayor o menor
 python main.py --voces bajo bateria         # solo algunas voces: melodia, acordes, bajo, bateria
+python main.py --solista piano              # melodía con otro instrumento de la lista
+python main.py --instrumentos mio.toml      # usa tu propia lista de instrumentos
 python main.py --modo armonicos             # idea original: armónicos de una fundamental
 ```
 
 Cada pieza sortea tonalidad, tempo y progresiones de acordes, y sigue la forma A-A-B-A: un motivo de un compás se presenta, se repite con otro final, contrasta en B con su contorno invertido y regresa adornado. La melodía usa notas del acorde en los tiempos fuertes, prefiere los pasos cortos y termina en la tónica. La acompañan acordes, bajo y batería, que siguen las mismas progresiones y el mismo tempo.
 
-Todo el sonido se sintetiza en el propio programa: FM para la melodía, suma de armónicos para los acordes, Karplus-Strong para el bajo y ruido y barridos para la batería. La mezcla es estéreo, con reverberación y pequeñas imprecisiones que imitan a un intérprete.
+Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y soplo para el saxofón de la melodía (o FM para el piano eléctrico), suma de armónicos para los acordes, Karplus-Strong para el bajo y ruido y barridos para la batería. La mezcla es estéreo, con reverberación y pequeñas imprecisiones que imitan a un intérprete.
+
+## Instrumentos
+
+La lista está en `instrumentos.toml`: qué instrumento toca cada voz y cómo suena cada uno. Puedes editarla, añadir instrumentos o quitarlos; una voz sin instrumento se queda en silencio. Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo.

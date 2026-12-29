@@ -1,0 +1,128 @@
+# Instrumentos del generador. Edita este archivo, o copia el tuyo y úsalo con --instrumentos.
+#
+# Cada instrumento lleva:
+#   onda            senoidal, aditiva, fm, saxofon, cuerda, bombo, caja o platillo
+#   ataque, decaimiento, relajacion   segundos
+#   sostenido       nivel de 0 a 1 mientras dura la nota
+#   volumen         1 es el máximo habitual
+# Y, si quieres (por defecto 0 o sin límite):
+#   paneo           de -1 (izquierda) a 1 (derecha)
+#   reverberacion   de 0 (seco) a 1
+#   soltura         segundos de imprecisión al tocar
+#   nota_mas_aguda  Hz; si la voz la supera, baja entera de octava
+
+# Qué instrumento toca cada voz. Si quitas una línea, esa voz calla.
+[voces]
+melodia = "saxofon"
+acordes = "teclado"
+bajo = "bajo"
+
+[instrumentos.saxofon]
+onda = "saxofon"
+ataque = 0.03
+decaimiento = 0.12
+sostenido = 0.8
+relajacion = 0.09
+volumen = 0.7
+paneo = 0.1
+reverberacion = 0.3
+soltura = 0.007
+nota_mas_aguda = 831  # La bemol 5, la del saxofón alto
+
+[instrumentos.piano]
+onda = "fm"
+ataque = 0.008
+decaimiento = 0.25
+sostenido = 0.6
+relajacion = 0.15
+volumen = 0.55
+paneo = 0.1
+reverberacion = 0.3
+soltura = 0.007
+
+[instrumentos.flauta]
+onda = "senoidal"
+ataque = 0.06
+decaimiento = 0.1
+sostenido = 0.85
+relajacion = 0.12
+volumen = 0.6
+paneo = 0.1
+reverberacion = 0.4
+soltura = 0.007
+
+[instrumentos.guitarra]
+onda = "cuerda"
+ataque = 0.002
+decaimiento = 0.1
+sostenido = 0.9
+relajacion = 0.2
+volumen = 0.6
+paneo = -0.2
+reverberacion = 0.25
+soltura = 0.007
+
+[instrumentos.teclado]
+onda = "aditiva"
+ataque = 0.03
+decaimiento = 0.3
+sostenido = 0.6
+relajacion = 0.25
+volumen = 0.3
+paneo = -0.35
+reverberacion = 0.4
+soltura = 0.006
+
+[instrumentos.organo]
+onda = "aditiva"
+ataque = 0.02
+decaimiento = 0.05
+sostenido = 0.95
+relajacion = 0.08
+volumen = 0.25
+paneo = -0.35
+reverberacion = 0.45
+soltura = 0.004
+
+[instrumentos.bajo]
+onda = "cuerda"
+ataque = 0.003
+decaimiento = 0.1
+sostenido = 0.9
+relajacion = 0.08
+volumen = 0.8
+reverberacion = 0.04
+soltura = 0.004
+
+# La batería usa siempre estos tres nombres; si quitas uno, esa pieza calla.
+[instrumentos.bombo]
+onda = "bombo"
+ataque = 0.002
+decaimiento = 0.22
+sostenido = 0
+relajacion = 0.02
+volumen = 0.9
+reverberacion = 0.04
+soltura = 0.002
+
+[instrumentos.caja]
+onda = "caja"
+ataque = 0.001
+decaimiento = 0.15
+sostenido = 0
+relajacion = 0.02
+volumen = 0.5
+paneo = -0.1
+reverberacion = 0.25
+soltura = 0.003
+
+[instrumentos.platillo]
+onda = "platillo"
+ataque = 0.001
+decaimiento = 0.05
+sostenido = 0
+relajacion = 0.02
+volumen = 0.2
+paneo = 0.4
+reverberacion = 0.1
+soltura = 0.003
