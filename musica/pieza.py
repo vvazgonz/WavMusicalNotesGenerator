@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from .acompanamiento import (
     BATERIA, componer_acordes, componer_arpegio, componer_bajo, componer_bateria, componer_coro,
+    componer_percusion,
 )
 from .melodia import componer_melodia
 
@@ -116,6 +117,19 @@ def doblar(voz, partitura, plan, orquesta):
     return dobles
 
 
+def tocar_percusion(plan, orquesta):
+    """La percusión propia del estilo, que suena donde la batería o donde se la nombre."""
+    partitura = []
+    for pieza, golpes in componer_percusion(plan).items():
+        golpes = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
+                  for e in golpes if suena(e, plan, "bateria")]
+        for nombre in orquesta.voces.get(pieza, ()):
+            azar = random.Random(repr((plan.tonica, plan.tempo, pieza, nombre)))
+            propia = [replace(golpe, instrumento=nombre) for golpe in golpes]
+            partitura += humanizar(azar, propia, orquesta.instrumentos)
+    return partitura
+
+
 def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
     # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
     partes = {voz: componer(rng, plan) for voz, componer in VOCES.items()}
@@ -124,6 +138,7 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
                        for e in transportar(parte, plan, voz) if suena(e, plan, voz)]
 
     dobles = {voz: doblar(voz, parte, plan, orquesta) for voz, parte in partes.items()}
+    dobles["bateria"] += tocar_percusion(plan, orquesta)
     partes["bateria"] = [replace(golpe, instrumento=orquesta.voces.get(golpe.voz, [""])[0])
                          for golpe in partes["bateria"]]
     for voz in ("acordes", "bajo", "coro", "arpegio"):

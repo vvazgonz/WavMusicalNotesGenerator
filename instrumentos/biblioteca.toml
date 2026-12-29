@@ -298,3 +298,33 @@ volumen = 0.65
 paneo = -0.2
 reverberacion = 0.5
 soltura = 0.01
+
+# --- Percusión para [percusion] ---
+
+[timbres.conga]
+parciales = [[1, 1], [1.59, 0.35], [2.14, 0.2], [2.9, 0.1]]
+apagado = 0.45
+apagado_agudos = 3
+soplo = 0.15
+
+[instrumentos.conga]
+onda = "conga"
+ataque = 0.001
+decaimiento = 0.01
+sostenido = 1
+relajacion = 0.15
+volumen = 0.5
+paneo = -0.3
+reverberacion = 0.12
+soltura = 0.004
+
+[instrumentos.guira]
+onda = "platillo"
+ataque = 0.02
+decaimiento = 0.07
+sostenido = 0
+relajacion = 0.02
+volumen = 0.25
+paneo = 0.35
+reverberacion = 0.08
+soltura = 0.004

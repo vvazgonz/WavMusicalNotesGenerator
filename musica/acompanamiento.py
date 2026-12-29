@@ -1,4 +1,6 @@
-"""Composición de acordes, bajo, batería, coro y arpegio."""
+"""Composición de acordes, bajo, batería, percusión, coro y arpegio."""
+
+import random
 
 from .estilos import APROXIMACION, COMPASES_POR_SECCION, PULSOS_POR_COMPAS
 
@@ -116,6 +118,18 @@ def componer_bateria(rng, plan):
                     0.4 if pulso % 0.5 else 0.6 if pulso % 1 else 1.0)
     golpear("bombo", compases * PULSOS_POR_COMPAS, 1.0)
     return partitura
+
+
+def componer_percusion(plan):
+    """Los golpes de cada pieza propia del estilo; con su azar, añadir una no altera el resto."""
+    partes = {}
+    for nombre, pieza in plan.estilo.percusion.items():
+        azar = random.Random(repr((plan.tonica, plan.tempo, "percusion", nombre)))
+        patrones = patrones_por_compas(azar, plan, pieza.patrones)
+        partes[nombre] = [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.5, pieza.frecuencia,
+                                      fuerza, nombre)
+                          for compas, patron in enumerate(patrones) for pulso, fuerza in patron]
+    return partes
 
 
 def componer_coro(rng, plan):

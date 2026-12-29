@@ -40,6 +40,13 @@ APROXIMACION = "aproximacion"  # en el bajo: nota vecina de la fundamental sigui
 
 
 @dataclass(frozen=True)
+class Percusion:
+    """Una pieza de percusión que añade el estilo."""
+    patrones: list  # (pulso, fuerza)
+    frecuencia: float  # Hz
+
+
+@dataclass(frozen=True)
 class Estilo:
     """Vocabulario del que sortea cada pieza. Los tiempos van en pulsos."""
     progresiones: dict  # modo -> progresiones; un grado de la escala por compás (0 es la tónica)
@@ -63,4 +70,5 @@ class Estilo:
     intros: dict = field(default_factory=lambda: INTROS)
     capas: dict = field(default_factory=lambda: CAPAS)
     dinamica: dict = field(default_factory=lambda: DINAMICA)
+    percusion: dict = field(default_factory=dict)  # nombre -> Percusion
     swing: float = 0.5  # punto de la corchea en que cae la segunda semicorchea; 0.5 es recto

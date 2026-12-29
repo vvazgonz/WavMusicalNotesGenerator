@@ -115,6 +115,17 @@ python main.py --estilo noche          # si lo guardas en estilos/
 - Los acordes van en números romanos. La calidad (`7`, `maj7`, mayúsculas) es solo orientativa: la decide el modo.
 - Si algo está mal escrito, el programa dice qué y no genera nada.
 
+Además de `bombo`, `caja` y `platillo`, un estilo puede añadir las piezas de percusión que quiera:
+
+```toml
+[percusion.congas]
+instrumento = "conga"                # o una lista; "" calla una heredada
+patrones = [[1.5, [3, 0.6], 3.5]]    # pulsos, o [pulso, fuerza]
+frecuencia = 200                     # Hz: lo grave o agudo que suena
+```
+
+Suenan donde suena la batería, y su nombre también sirve en `[cancion.intros]` y `[cancion.capas]`. Añadir una pieza no cambia lo que tocan las demás voces. La biblioteca incluye `conga` y `guira`.
+
 Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo. Cambiar progresiones o patrones, sí.
 
 ## Crear un timbre

@@ -9,7 +9,7 @@ from .acompanamiento import BATERIA
 from .comprobar import es_lista, es_numero, exigir
 from .estilos import (
     APROXIMACION, CAPAS, COMPASES_POR_SECCION, DINAMICA, ESCALAS, Estilo, PULSOS_POR_COMPAS,
-    SECCIONES,
+    Percusion, SECCIONES,
 )
 from .ondas import ONDAS
 from .orquesta import Orquesta, leer_instrumento
@@ -23,9 +23,9 @@ CARPETA_ESTILOS = CARPETA / "estilos"
 PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
 CANCION = ["forma", "subida", "intros", "capas", "dinamica"]
 AJUSTES = [campo.name for campo in fields(Estilo)
-           if campo.name not in ("progresiones", *PATRONES, *CANCION)]
+           if campo.name not in ("progresiones", "percusion", *PATRONES, *CANCION)]
 TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
-          "cancion": CANCION, "voces": VOCES_ASIGNABLES, "timbres": None,
+          "percusion": None, "cancion": CANCION, "voces": VOCES_ASIGNABLES, "timbres": None,
           "instrumentos": None}
 NUMERALES = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
 
@@ -143,6 +143,7 @@ def resolver(estilo, cadena=()):
             propios["cancion"][tabla] = datos["cancion"].get(tabla, {}) | propia
     for tabla in ("musica", "progresiones", "patrones", "cancion", "voces"):
         datos[tabla] = datos[tabla] | propios.get(tabla, {})
+    datos["percusion"] = heredar("percusion", datos["percusion"], propios.get("percusion", {}))
     timbres = situar_timbres(propios.get("timbres", {}), ruta.parent)
     datos["timbres"] = heredar_timbres(datos["timbres"], timbres)
     datos["instrumentos"] = heredar("instrumentos", datos["instrumentos"],
@@ -221,6 +222,41 @@ def leer_patrones(datos, notas_acorde):
     return patrones
 
 
+def leer_golpe(golpe):
+    """Un pulso, o [pulso, fuerza]; sin fuerza, se acentúan los golpes a tiempo."""
+    if isinstance(golpe, list):
+        return tuple(golpe)
+    return golpe, 0.7 if golpe % 1 else 1.0
+
+
+def leer_percusion(datos):
+    def es_golpe(golpe):
+        return es_pulso(golpe) or (isinstance(golpe, list) and len(golpe) == 2
+                                   and es_pulso(golpe[0]) and es_numero(golpe[1], 0.05, 1))
+
+    reservados = [*VOCES, *VOCES_ASIGNABLES, "tenidos"]
+    campos = ["instrumento", "patrones", "frecuencia"]
+    percusion = {}
+    for nombre, pieza in datos.items():
+        exigir(nombre not in reservados, nombre,
+               "una percusión con otro nombre, porque ese ya se usa")
+        if sobran := [campo for campo in pieza if campo not in campos]:
+            raise ValueError(f"[percusion.{nombre}] no admite: {', '.join(sobran)}; "
+                             f"hay: {', '.join(campos)}")
+        if faltan := [campo for campo in campos[:2] if campo not in pieza]:
+            raise ValueError(f"a [percusion.{nombre}] le falta: {', '.join(faltan)}")
+        exigir(es_lista(pieza["patrones"], lambda patron: es_lista(patron, es_golpe, 0)),
+               f"patrones de {nombre}",
+               "una lista de patrones, y cada patrón una lista de pulsos o de [pulso, fuerza], "
+               f"con pulsos de 0 a menos de {PULSOS_POR_COMPAS} y fuerza de 0.05 a 1")
+        frecuencia = pieza.get("frecuencia", 200)
+        exigir(es_numero(frecuencia, 20, 10000), f"frecuencia de {nombre}",
+               "un número de 20 a 10000")
+        patrones = [[leer_golpe(golpe) for golpe in patron] for patron in pieza["patrones"]]
+        percusion[nombre] = Percusion(patrones, frecuencia)
+    return percusion
+
+
 def leer_intros(intros, voces):
     exigir(isinstance(intros, dict) and intros, "intros", "una tabla con al menos una intro")
     for nombre, entradas in intros.items():
@@ -234,7 +270,7 @@ def leer_intros(intros, voces):
                "una intro en la que alguna voz entre en el compás 1")
 
 
-def leer_cancion(datos):
+def leer_cancion(datos, percusion):
     """Comprueba la forma de la canción y completa las capas que no indica."""
     cancion = dict(datos)
     if "forma" in cancion:
@@ -246,7 +282,7 @@ def leer_cancion(datos):
     exigir(type(subida) is int and 0 <= subida <= 6, "subida", "un número entero de 0 a 6")
     capas = cancion.get("capas", {})
     exigir(isinstance(capas, dict), "capas", "una tabla: [cancion.capas]")
-    voces = [*VOCES, *BATERIA]
+    voces = [*VOCES, *BATERIA, *percusion]
     if "intros" in cancion:
         leer_intros(cancion["intros"], voces)
     exigir("intro" not in capas, "intro", "una de [cancion.intros], no de [cancion.capas]")
@@ -289,10 +325,12 @@ def leer_musica(datos):
     exigir(es_lista(pesos, lambda p: es_numero(p, 0.01, 1000)) and len(pesos) == len(celulas),
            "pesos_celulas", "una lista de números mayores que 0, uno por cada ritmo de 'celulas'")
 
+    percusion = leer_percusion(datos["percusion"])
     return Estilo(
+        percusion=percusion,
         progresiones=leer_progresiones(datos["progresiones"]),
         **leer_patrones(datos["patrones"], len(musica["voces_acorde"])),
-        **leer_cancion(datos["cancion"]),
+        **leer_cancion(datos["cancion"], percusion),
         **musica | {clave: [grado - 1 for grado in musica[clave]]
                     for clave in ("tonos", "voces_acorde")},
     )
@@ -322,7 +360,8 @@ def leer_orquesta(datos, solista, coro):
     ondas = ONDAS | {nombre: leer_timbre(nombre, valores) for nombre, valores in timbres.items()}
     instrumentos = {nombre: leer_instrumento(nombre, valores, ondas)
                     for nombre, valores in datos["instrumentos"].items()}
-    voces = dict(datos["voces"])
+    percusion = {nombre: pieza["instrumento"] for nombre, pieza in datos["percusion"].items()}
+    voces = datos["voces"] | percusion
     if solista:
         voces |= {"melodia": solista, "contraste": "", "solo": ""}
     if coro:
