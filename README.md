@@ -1,12 +1,21 @@
-# MusicalNoteGenerator
+# Semilla sonora
+
+Generador de música en Python: compone, sintetiza y mezcla canciones completas en tu ordenador, sin IA ni grabaciones de otros.
 
 Me desperté un día con ganas de crear un generador de notas musicales, ya que quería explorar la aleatoriedad de sucesos, las señales características de cada nota musical, y toda la teoría matemática detrás de los sonidos.
 
+- **Cada semilla es una canción:** el mismo número, con las mismas opciones, da siempre la misma pieza.
+- **21 estilos:** pop, rock y sus subgéneros, jazz-funk, salsa, cumbia, bossa-nova, reggae, ambiental y más.
+- **Un editor en el navegador** para escuchar piezas, guardar tus favoritas y crear estilos propios, sin programar.
+- **Piezas cortas, canciones o álbumes,** en WAV, FLAC, OGG o MP3.
+
 ## Uso
 
-Requiere Python 3.11 o posterior. Para instalar lo necesario en un entorno propio:
+Requiere Python 3.11 o posterior. Para descargarlo e instalar lo necesario en un entorno propio:
 
 ```sh
+git clone https://github.com/vvazgonz/semilla-sonora
+cd semilla-sonora
 python -m venv .venv
 source .venv/bin/activate          # en fish, activate.fish; en Windows, .venv\Scripts\activate
 pip install -r requirements.txt
@@ -159,7 +168,7 @@ frecuencia = 200                     # Hz: lo grave o agudo que suena
 
 Suenan donde suena la batería, y su nombre también sirve en `[cancion.intros]` y `[cancion.capas]`. Añadir una pieza no cambia lo que tocan las demás voces. La biblioteca incluye `conga` y `guira`.
 
-Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo. Cambiar progresiones o patrones, sí.
+Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo. Cambiar las progresiones altera también la melodía; cambiar los patrones, solo lo que toca esa voz.
 
 ## Crear un timbre
 
@@ -207,7 +216,7 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 - `musica/album.py`: elección y enlace de las canciones de un álbum.
 - `musica/salida.py`: guardado en cada formato.
 - `musica/listado.py`: resumen que muestra `--listar`.
-- `interfaz/`: servidor local, creación de piezas, favoritas y la página.
+- `interfaz/`: servidor local, creación de piezas, favoritas, editor de estilos y la página.
 
 ## Tests
 
