@@ -9,6 +9,7 @@
 <script src="/pagina.js" defer></script>
 <script src="/editor.js" defer></script>
 <script src="/ritmos.js" defer></script>
+<script src="/armonia.js" defer></script>
 </head>
 <body>
 <header><h1>Generador de música</h1></header>
@@ -90,6 +91,19 @@
       <div id="musica" class="ajustes"></div>
       <h3>Quién toca cada voz</h3>
       <div id="voces"></div>
+      <h3>Progresiones de acordes</h3>
+      <p class="nota">Un acorde por compás. La semilla elige una progresión para la A y otra para la B
+        y el puente, y la melodía se compone sobre ellas: al cambiarlas, cambia también. Si
+        añades un modo, la semilla puede elegirlo.</p>
+      <div id="progresiones"></div>
+      <label class="nueva-percusion" id="caja-modo">Añadir modo
+        <select id="nuevo-modo"></select>
+      </label>
+      <h3>Ritmos de acordes, bajo y arpegio</h3>
+      <p class="nota">Pulsa una casilla para poner una nota y ajusta su duración debajo; si la pulsas
+        otra vez, se quita. En el bajo, las notas se cuentan desde la raíz de cada acorde, y «Paso» es
+        una nota vecina que lleva al siguiente. El arpegio calla en la primera A.</p>
+      <div id="notas"></div>
       <h3>Ritmos de batería y percusión</h3>
       <p class="nota">Cada casilla es un cuarto de pulso. En las percusiones, un segundo clic hace el
         golpe suave. Si una pieza tiene varios ritmos, la semilla elige uno para la B y el puente, y

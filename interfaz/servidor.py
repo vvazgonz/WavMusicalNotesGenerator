@@ -17,7 +17,8 @@ FAVORITAS = CARPETA.parent / "favoritas.json"
 ESTATICOS = {"/": ("pagina.html", "text/html"), "/pagina.css": ("pagina.css", "text/css"),
              "/pagina.js": ("pagina.js", "text/javascript"),
              "/editor.js": ("editor.js", "text/javascript"),
-             "/ritmos.js": ("ritmos.js", "text/javascript")}
+             "/ritmos.js": ("ritmos.js", "text/javascript"),
+             "/armonia.js": ("armonia.js", "text/javascript")}
 TIPOS = {"wav": "audio/wav", "mp3": "audio/mpeg", "ogg": "audio/ogg", "flac": "audio/flac"}
 CUERPO_MAXIMO = 100_000
 

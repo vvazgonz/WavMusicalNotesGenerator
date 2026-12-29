@@ -42,7 +42,8 @@ function distintos(antes, ahora) {
 
 function calcularCambios() {
   const cambios = {};
-  for (const tabla of ["musica", "voces", "percusion", "ritmos", "frecuencias"]) {
+  for (const tabla of ["musica", "voces", "percusion", "ritmos", "progresiones",
+    "frecuencias"]) {
     const nuevos = distintos(original[tabla], actual[tabla]);
     if (Object.keys(nuevos).length) cambios[tabla] = nuevos;
   }
@@ -70,6 +71,8 @@ function soltarCambios() {
 }
 
 // --- Dibujo ---
+
+const sinRitmo = (voz) => voz === "arpegio" && !actual.ritmos.arpegio.length;
 
 const conComa = (numero) => numero.toLocaleString("es", { maximumFractionDigits: 3 });
 
@@ -133,9 +136,9 @@ function dibujarVoz(tabla, voz) {
                           ...libres.map((n) => new Option(n, n)));
   anadir.addEventListener("change", () => cambiar([...nombres, anadir.value]));
   quienes.append(anadir);
-  if (tabla === "voces" && original.sin_patron.includes(voz)) {
+  if (tabla === "voces" && sinRitmo(voz)) {
     quienes.replaceChildren(elemento("p", {
-      className: "nota", textContent: "Este estilo no tiene ritmos para esta voz.",
+      className: "nota", textContent: "Sin ritmos de arpegio; puedes añadirlos más abajo.",
     }));
   } else if (!nombres.length) {
     const nota = ["contraste", "solo"].includes(voz) ? "La toca otra voz de la melodía" : "Calla";
@@ -157,7 +160,7 @@ function quienesUsan() {
   const usos = new Map();
   for (const tabla of ["voces", "percusion"]) {
     for (const [voz, nombres] of Object.entries(actual[tabla])) {
-      if (tabla === "voces" && original.sin_patron.includes(voz)) continue;
+      if (tabla === "voces" && sinRitmo(voz)) continue;
       for (const nombre of nombres) {
         const entero = VOCES[voz] || voz.replaceAll("_", " ");
         const rotulo = entero[0].toLowerCase() + entero.slice(1);
@@ -243,6 +246,7 @@ function avisarCambios() {
 function dibujarEditor() {
   dibujarMusica();
   dibujarVoces();
+  dibujarProgresiones();
   dibujarRitmos();
   dibujarInstrumentos();
   avisarCambios();

@@ -60,11 +60,10 @@ def partir_patron(patron):
     return compases if compases[1] else compases[:1]
 
 
-def patrones_por_compas(rng, plan, patrones, pieza=None):
+def patrones_por_compas(rng, plan, patrones, pieza):
     """Un patrón para B y el puente, y otro para el resto, repetidos en cada sección."""
     elegidos = rng.sample(range(len(patrones)), 2) if len(patrones) > 1 else [0, 0]
-    if pieza:
-        plan.ritmos[pieza] = elegidos
+    plan.ritmos[pieza] = elegidos
     principal, contraste = (patrones[i] for i in elegidos)
     repetidos = []
     for nombre in plan.forma:
@@ -74,7 +73,8 @@ def patrones_por_compas(rng, plan, patrones, pieza=None):
 
 
 def componer_acordes(rng, plan):
-    patrones = patrones_por_compas(rng, plan, plan.estilo.acordes) + [[(0, PULSOS_POR_COMPAS)]]
+    patrones = patrones_por_compas(rng, plan, plan.estilo.acordes, "acordes")
+    patrones.append([(0, PULSOS_POR_COMPAS)])
     tenidos = plan.estilo.intros[plan.intro].get("tenidos", 0) if plan.intro else 0
     partitura = []
     for compas, grados in enumerate(enlazar_acordes(plan)):
@@ -89,7 +89,8 @@ def componer_acordes(rng, plan):
 
 
 def componer_bajo(rng, plan):
-    patrones = patrones_por_compas(rng, plan, plan.estilo.bajo) + [[(0, PULSOS_POR_COMPAS, 0)]]
+    patrones = patrones_por_compas(rng, plan, plan.estilo.bajo, "bajo")
+    patrones.append([(0, PULSOS_POR_COMPAS, 0)])
     partitura = []
     for compas, acorde in enumerate(plan.acordes):
         fundamental = llevar_a_octava(plan, acorde, BAJO_MAS_GRAVE)
@@ -178,7 +179,7 @@ def componer_arpegio(rng, plan):
     """Secuencia de sintetizador. Calla en la primera A, para que se note cuando vuelve."""
     if not plan.estilo.arpegio:
         return []
-    patrones = patrones_por_compas(rng, plan, plan.estilo.arpegio)
+    patrones = patrones_por_compas(rng, plan, plan.estilo.arpegio, "arpegio")
     acordes = enlazar_acordes(plan)
     primera_a = plan.forma.index("A")
     return [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.2,

@@ -33,7 +33,7 @@ main {
 form, section { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; }
 form { padding: 20px; display: grid; gap: 20px; }
 section { padding: 20px; }
-.columna { display: grid; gap: 20px; min-width: 0; }
+.columna { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend, .campo { font-weight: 600; font-size: .9rem; padding: 0; }
 legend { margin-bottom: 8px; }
@@ -152,6 +152,21 @@ h3 { font-size: 1rem; margin: 24px 0 8px; }
 .golpe.a-tiempo { border-left-width: 3px; }
 .golpe.suave { background: linear-gradient(to top, var(--accion) 45%, transparent 45%); }
 .golpe.fuerte { background: var(--accion); color: var(--sobre-accion); }
+.pentagrama {
+  display: grid; grid-template-columns: 52px repeat(16, minmax(0, 1fr)); gap: 2px; margin: 8px 0;
+  align-items: center;
+}
+.pentagrama > span { font-size: .8rem; color: var(--suave); }
+.nota-musical { min-height: 24px; }
+.nota-musical.sigue { background: var(--marcado); }
+.nota-musical.elegida { outline: 2px solid var(--texto); outline-offset: 1px; }
+.nota-musical:focus-visible { outline: 3px solid var(--accion); outline-offset: 2px; }
+.ritmo .ajuste { max-width: 320px; margin: 8px 0; }
+.modo { padding: 10px 0; border-top: 1px solid var(--borde); display: grid; gap: 8px; }
+.progresion { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.progresion select { min-height: 32px; padding: 3px 8px; font-size: .92rem; }
+.progresion button, .modo > button { min-height: 32px; padding: 3px 10px; font-size: .9rem; justify-self: start; }
+.progresion span { font-size: .9rem; color: var(--accion); font-weight: 600; }
 .nueva-percusion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: .92rem; }
 .pie {
   position: sticky; bottom: 0; margin: 20px -20px -20px; padding: 14px 20px;
@@ -178,6 +193,9 @@ h3 { font-size: 1rem; margin: 24px 0 8px; }
   .voz, .instrumento .cabeza { grid-template-columns: minmax(0, 1fr); }
   .pie { position: static; }
   .compas { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  .golpe { min-height: 38px; }
+  .golpe:not(.nota-musical) { min-height: 38px; }
+  .rejilla { overflow-x: auto; padding: 2px; }
+  .pentagrama { min-width: 580px; }
+  .nota-musical { min-height: 30px; }
   #guardar-estilo { flex-wrap: wrap; }
 }

@@ -9,8 +9,8 @@ from functools import cache
 from threading import Lock
 
 from musica import archivos
-from musica.acompanamiento import BATERIA
 from musica.comprobar import es_lista, es_numero, exigir
+from musica.estilos import ESCALAS, ROMANOS
 from musica.ondas import ONDAS
 from musica.pieza import VOCES_ASIGNABLES
 
@@ -83,8 +83,11 @@ def describir_estilo(nombre):
         "voces": voces,
         "percusion": {pieza: en_lista(valores["instrumento"])
                       for pieza, valores in datos["percusion"].items()},
-        "ritmos": {pieza: datos["patrones"][pieza] for pieza in BATERIA}
+        "ritmos": {pieza: datos["patrones"].get(pieza, []) for pieza in archivos.PATRONES}
                   | {pieza: valores["patrones"] for pieza, valores in datos["percusion"].items()},
+        "progresiones": datos["progresiones"],
+        "romanos": ROMANOS,
+        "notas_acorde": len(estilo.voces_acorde),
         "frecuencias": {},  # solo de las piezas que se añadan
         "percusiones": percusiones_conocidas()["percusion"],
         "prestados": {instrumento: visibles(valores) for instrumento, valores
@@ -94,7 +97,6 @@ def describir_estilo(nombre):
         "musica": {"tempo": list(estilo.tempo), "swing": estilo.swing,
                    "prob_silencio": estilo.prob_silencio, "subida": estilo.subida},
         "ondas": sorted({*ONDAS, *datos["timbres"]}),
-        "sin_patron": [] if estilo.arpegio else ["arpegio"],
     }
 
 
@@ -136,7 +138,7 @@ def leer_percusion(cambios):
     for clave, campo in (("percusion", "instrumento"), ("ritmos", "patrones"),
                          ("frecuencias", "frecuencia")):
         for pieza, valor in tabla(cambios, clave).items():
-            if clave == "ritmos" and pieza in BATERIA:
+            if clave == "ritmos" and pieza in archivos.PATRONES:
                 continue
             exigir_nombre(pieza)
             valor = leer_instrumentos(pieza, valor) if clave == "percusion" else valor
@@ -155,7 +157,8 @@ def leer_cambios(cambios):
         "musica": musica,
         "cancion": {} if subida is None else {"subida": subida},
         "patrones": {pieza: patrones for pieza, patrones in tabla(cambios, "ritmos").items()
-                     if pieza in BATERIA},
+                     if pieza in archivos.PATRONES},
+        "progresiones": tabla(cambios, "progresiones"),
         "percusion": leer_percusion(cambios),
         "instrumentos": {nombre: leer_ajustes(nombre, ajustes)
                          for nombre, ajustes in tabla(cambios, "instrumentos").items()},
@@ -164,6 +167,8 @@ def leer_cambios(cambios):
     }
     if ajenas := [voz for voz in propios["voces"] if voz not in VOCES_ASIGNABLES]:
         raise ValueError(f"no existe la voz {', '.join(ajenas)}")
+    if ajenos := [modo for modo in propios["progresiones"] if modo not in ESCALAS]:
+        raise ValueError(f"no existe el modo {', '.join(ajenos)}; hay: {', '.join(ESCALAS)}")
     return {nombre: valores for nombre, valores in propios.items() if valores}
 
 

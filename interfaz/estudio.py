@@ -95,6 +95,12 @@ def secciones_de(plan):
             for i, nombre in enumerate(plan.forma)]
 
 
+def acordes_de(plan):
+    """Los grados de cada parte que tiene su progresión, contados desde 0."""
+    return {nombre: plan.acordes_de(plan.forma.index(nombre))
+            for nombre in ("A", "B", "puente") if nombre in plan.forma}
+
+
 def picos_de(pista):
     tramos = np.array_split(np.abs(pista.astype(np.int32)).max(axis=1), PICOS)
     return [round(int(tramo.max(initial=0)) / 32768, 3) for tramo in tramos]
@@ -120,7 +126,8 @@ def crear_pieza(eleccion, cambios=None):
     pista = a_int16(mezclar_estereo(partitura, orquesta.instrumentos))
     datos = {"eleccion": eleccion, "tonalidad": plan.tonalidad(), "intro": plan.intro,
              "segundos": len(pista) / SAMPLERATE, "secciones": secciones_de(plan),
-             "picos": picos_de(pista), "modificada": bool(cambios), "ritmos": plan.ritmos}
+             "picos": picos_de(pista), "modificada": bool(cambios), "ritmos": plan.ritmos,
+             "modo": plan.modo, "acordes": acordes_de(plan)}
     return Pieza(eleccion, pista, datos)
 
 

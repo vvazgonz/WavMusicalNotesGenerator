@@ -77,6 +77,23 @@ class Editor(unittest.TestCase):
         self.assertEqual(self.leer("otro")["percusion"]["clave"],
                          {"instrumento": "clave", "patrones": [[1]], "frecuencia": 2400})
 
+    def test_armonia(self):
+        cambios = {"ritmos": {"bajo": [[[0, 0.75, 1], [3, 1, "aproximacion"]]],
+                              "acordes": [[[0, 4]]], "arpegio": [[[0, 1], [0.5, 2]]]},
+                   "progresiones": {"mayor": ["I IV V V", "vi IV I V"],
+                                    "dorico": ["i7 IV7 i7 IV7", "i7 VIImaj7 IV7 i7"]}}
+        editor.guardar_estilo("rock", cambios, "rock-mod")
+        self.assertEqual(self.leer("rock-mod"), {
+            "base": "rock", "patrones": cambios["ritmos"],
+            "progresiones": cambios["progresiones"]})
+        descrito = editor.describir_estilo("rock-mod")
+        self.assertEqual(descrito["ritmos"]["bajo"], cambios["ritmos"]["bajo"])
+        self.assertEqual(list(descrito["progresiones"]), ["mayor", "menor", "dorico"])
+        pieza = crear_pieza(ELECCION | {"estilo": "rock-mod", "modo": "dorico"}).datos
+        self.assertEqual(pieza["modo"], "dorico")
+        self.assertCountEqual(pieza["acordes"].values(), [[0, 3, 0, 3], [0, 6, 3, 0]])
+        self.assertLessEqual({"acordes", "bajo", "arpegio"}, set(pieza["ritmos"]))
+
     def test_cambiar_ritmos_no_cambia_las_notas(self):
         def componer(cambios):
             estilo, orquesta = editor.cargar_modificado("rock", cambios)
@@ -91,7 +108,7 @@ class Editor(unittest.TestCase):
         # Si cambia cuántos ritmos hay, solo varían los milisegundos de soltura.
         nuevos, _, parecidas = componer({"ritmos": {"bombo": [[0]], "caja": [[1], [3], [2]]}})
         self.assertEqual(notas, parecidas)
-        self.assertEqual(set(ritmos), {"bombo", "caja", "platillo"})
+        self.assertEqual(set(ritmos), {"acordes", "bajo", "bombo", "caja", "platillo"})
         self.assertEqual(nuevos["bombo"], [0, 0])
         self.assertEqual(len(set(nuevos["caja"])), 2)
 
@@ -140,6 +157,11 @@ class Editor(unittest.TestCase):
                         {"ritmos": {"bombo": []}}, {"ritmos": {"bombo": [[8]]}},
                         {"ritmos": {"bombo": 3}}, {"ritmos": {"nueva": [[0]]}},
                         {"ritmos": {"bajo": [[0]]}}, {"ritmos": {"caja": [["1"]]}},
+                        {"progresiones": {"mayor": ["I IV V I"]}},
+                        {"progresiones": {"mayor": ["I IV V", "I I I I"]}},
+                        {"progresiones": {"lidio": ["I IV V I", "I I I I"]}},
+                        {"progresiones": {"mayor": 3}}, {"progresiones": {"mayor": [1, 2]}},
+                        {"ritmos": {"acordes": [[[0, 5]]]}}, {"ritmos": {"arpegio": [[[0, 3]]]}},
                         {"ritmos": {"a.b": [[0]]}}, {"frecuencias": {"nueva": 200}},
                         {"percusion": {"nueva": ["conga"]}, "ritmos": {"nueva": [[[0, 2]]]}}):
             with self.subTest(cambios=cambios), self.assertRaises(ValueError):

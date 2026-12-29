@@ -132,6 +132,7 @@ async function crear(eleccion, aviso = $("estado")) {
     $("semilla").value = nueva.eleccion.semilla;
     mostrarPieza();
     marcarRitmos();
+    dibujarProgresiones();
     // El navegador puede no dejar que suene sola; queda el botón.
     await audio.play().catch(() => {});
   } finally {

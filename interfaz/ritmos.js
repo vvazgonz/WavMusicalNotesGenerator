@@ -21,6 +21,7 @@ const rotuloDe = (pieza) => VOCES[pieza]
 function olvidarRitmos() {
   for (const pieza of Object.keys(elegidos)) delete elegidos[pieza];
   dobles.clear();
+  soltarNotas();
 }
 
 /** Anota qué ritmos suenan en la pieza del reproductor, si es del estilo que se modifica. */
@@ -53,7 +54,8 @@ function ponerPatron(cual, patron, foco) {
 function cambiarCuantos(cual, patrones, elegido) {
   elegidos[cual] = elegido;
   dobles.delete(cual);
-  sonados = esBateria(cual) ? {} : { ...sonados, [cual]: undefined };
+  soltarNotas();
+  sonados = cual in actual.voces ? {} : { ...sonados, [cual]: undefined };
   actual.ritmos[cual] = patrones;
   dibujarRitmos();
   avisarCambios();
@@ -83,7 +85,7 @@ function pulsar(cual, patron, pulso) {
 function cambiarCompases(cual, patron, dos) {
   const primero = patron.filter((g) => pulsoDe(g) < PULSOS);
   const segundo = primero.map((g) => (
-    Array.isArray(g) ? [g[0] + PULSOS, g[1]] : g + PULSOS));
+    Array.isArray(g) ? [g[0] + PULSOS, ...g.slice(1)] : g + PULSOS));
   if (dos) dobles.add(cual);
   else dobles.delete(cual);
   ponerPatron(cual, dos ? [...primero, ...segundo] : primero, "input");
@@ -121,7 +123,10 @@ function dibujarCompas(cual, patron, compas) {
 }
 
 function moverFoco(evento) {
-  const paso = { ArrowLeft: -1, ArrowRight: 1 }[evento.key];
+  const { ArrowUp, ArrowDown, ...lados } = {
+    ArrowLeft: -1, ArrowRight: 1, ArrowUp: -PASOS, ArrowDown: PASOS };
+  const varias = evento.target.matches(".nota-musical"); // con una fila por nota
+  const paso = { ...lados, ...(varias && { ArrowUp, ArrowDown }) }[evento.key];
   if (!paso || !evento.target.matches(".golpe")) return;
   const casillas = [...evento.currentTarget.querySelectorAll(".golpe")];
   casillas[casillas.indexOf(evento.target) + paso]?.focus();
@@ -139,6 +144,7 @@ function dibujarCuales(cual, patrones, elegido) {
     const uno = boton(`Ritmo ${i + 1}${dondeSuena(cual, i)}`, null, () => {
       elegidos[cual] = i;
       dobles.delete(cual);
+      soltarNotas();
       dibujarRitmos();
       document.querySelector(`[data-ritmo="${cual}"] .cual [aria-pressed="true"]`).focus();
     });
@@ -176,7 +182,7 @@ function dibujarBotones(cual, patrones, elegido, dos) {
 
 function avisosDe(cual, patrones, elegido, dos) {
   const patron = patrones[elegido];
-  const quienes = (esBateria(cual) ? actual.voces : actual.percusion)[cual];
+  const quienes = (cual in actual.voces ? actual.voces : actual.percusion)[cual];
   const sueltos = patron.filter((g) => pulsoDe(g) * PASOS_POR_PULSO % 1).length;
   return [
     !quienes.length && "Calla, porque ningún instrumento toca esta voz.",
@@ -187,27 +193,43 @@ function avisosDe(cual, patrones, elegido, dos) {
   ].filter(Boolean).join(" ");
 }
 
+function dibujarSinRitmo(cual) {
+  const fila = elemento("div", { className: "ritmo" }, elemento("div", { className: "cabeza" },
+    elemento("b", { textContent: rotuloDe(cual) }),
+    boton("Añadir ritmo", `Añadir un ritmo de ${rotuloDe(cual)}`, () => {
+      cambiarCuantos(cual, [[]], 0);
+      dibujarVoces();
+      dibujarInstrumentos();
+    })));
+  fila.dataset.ritmo = cual;
+  return fila;
+}
+
 function dibujarRitmo(cual) {
   const patrones = actual.ritmos[cual];
+  if (!patrones.length) return dibujarSinRitmo(cual);
   const elegido = Math.min(elegidos[cual] ?? 0, patrones.length - 1);
   elegidos[cual] = elegido;
   const patron = patrones[elegido];
   const dos = dobles.has(cual) || patron.some((g) => pulsoDe(g) >= PULSOS);
   const avisos = avisosDe(cual, patrones, elegido, dos);
-  const rejilla = elemento("div", {}, dibujarCompas(cual, patron, 0));
-  if (dos) rejilla.append(dibujarCompas(cual, patron, 1));
+  const dibujar = esMelodico(cual) ? dibujarNotas : dibujarCompas;
+  const rejilla = elemento("div", { className: "rejilla" }, dibujar(cual, patron, 0));
+  if (dos) rejilla.append(dibujar(cual, patron, 1));
   rejilla.addEventListener("keydown", moverFoco);
   const fila = elemento("div", { className: "ritmo" },
     elemento("div", { className: "cabeza" }, elemento("b", { textContent: rotuloDe(cual) }),
              dibujarCuales(cual, patrones, elegido)),
-    rejilla, dibujarBotones(cual, patrones, elegido, dos));
+    rejilla, ...dibujarDuracion(cual, patron, dos), dibujarBotones(cual, patrones, elegido, dos));
   if (avisos) fila.append(elemento("p", { className: "nota", textContent: avisos }));
   fila.dataset.ritmo = cual;
   return fila;
 }
 
 function dibujarRitmos() {
-  $("ritmos").replaceChildren(...Object.keys(actual.ritmos).map(dibujarRitmo));
+  const cuales = Object.keys(actual.ritmos);
+  $("notas").replaceChildren(...cuales.filter(esMelodico).map(dibujarRitmo));
+  $("ritmos").replaceChildren(...cuales.filter((c) => !esMelodico(c)).map(dibujarRitmo));
   const libres = Object.keys(actual.percusiones).filter((p) => !actual.ritmos[p]).sort();
   $("nueva-percusion").replaceChildren(new Option("Elegir…", ""),
                                        ...libres.map((p) => new Option(rotuloDe(p), p)));
