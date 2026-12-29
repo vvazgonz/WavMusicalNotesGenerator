@@ -87,7 +87,7 @@ climax = 1
 
 # Qué instrumento toca cada voz; una voz ausente, o con "", calla.
 # Existen melodia, contraste (la melodía en la sección B), solo, acordes, bajo, arpegio, coro,
-# bombo, caja y platillo.
+# bombo, caja y platillo. Una lista, como ["saxofon", "flauta"], hace que toquen a la vez.
 [voces]
 melodia = "saxofon"
 solo = "piano"

@@ -29,6 +29,7 @@ python main.py --estilo jazz-funk           # voz, saxofón, Rhodes, bajo eléct
 python main.py --estilo electro-jazz        # saxofón y Rhodes sobre sintetizadores y bombo a negras
 python main.py --estilo electro-funk        # mezcla de los dos anteriores
 python main.py --estilo mezcla1             # como electro-funk, con la voz delante y saxofón
+python main.py --estilo cumbia              # acordeón, marimba y guitarra a ritmo de cumbia
 python main.py --coro                       # coro celestial en cualquier estilo (--no-coro lo quita)
 python main.py --modo armonicos             # idea original: armónicos de una fundamental
 ```
@@ -109,6 +110,7 @@ python main.py --estilo noche          # si lo guardas en estilos/
 
 - `estilos/pop.toml` es un estilo completo, con cada campo explicado.
 - `instrumentos/biblioteca.toml` reúne los instrumentos disponibles en todos los estilos. También funcionan con `--solista`.
+- Una voz puede llevar varios instrumentos, que tocan lo mismo a la vez: `melodia = ["saxofon", "flauta"]`. Añadir otro no cambia lo que toca el primero; si la voz queda muy fuerte, baja el `volumen` de cada uno.
 - Una lista que escribas sustituye a la heredada. Para sumar los patrones de otro estilo, usa `[mezcla]`, como en `estilos/electro-funk.toml`.
 - Los acordes van en números romanos. La calidad (`7`, `maj7`, mayúsculas) es solo orientativa: la decide el modo.
 - Si algo está mal escrito, el programa dice qué y no genera nada.

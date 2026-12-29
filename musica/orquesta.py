@@ -48,7 +48,7 @@ SENOIDAL = Instrumento(onda_senoidal, ADSR(0.01, 0.08, 0.6, 0.12), 0.6)
 @dataclass(frozen=True)
 class Orquesta:
     instrumentos: dict  # nombre -> Instrumento
-    voces: dict  # voz -> nombre del instrumento que la toca
+    voces: dict  # voz -> nombres de los instrumentos que la tocan; el primero es el principal
 
 
 CAMPOS_ADSR = [campo.name for campo in fields(ADSR)]

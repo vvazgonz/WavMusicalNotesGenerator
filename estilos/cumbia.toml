@@ -1,0 +1,33 @@
+# Cumbia con acordeón: bajo en tónica, tercera y quinta, y acordes a contratiempo.
+
+base = "pop"
+
+[musica]
+tempo = [88, 100]
+
+[patrones]
+bajo = [
+  [[0, 1, 1], [1, 0.5, 3], [1.5, 0.5, 5], [2, 1, 1], [3, 0.5, 3], [3.5, 0.5, 5]],
+]
+acordes = [[[0.5, 0.4], [1.5, 0.4], [2.5, 0.4], [3.5, 0.4]]]
+bombo = [[0, 1, 2, 3]]
+platillo = [[0, 0.5, 0.75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3, 3.5, 3.75]]
+
+[timbres.acordeon]
+armonicos = [1, 0.6, 0.7, 0.4, 0.45, 0.25, 0.2, 0.1]
+desafinacion = 10
+soplo = 0.02
+
+[instrumentos.acordeon]
+onda = "acordeon"
+ataque = 0.04
+decaimiento = 0.1
+sostenido = 0.9
+relajacion = 0.1
+volumen = 0.5
+reverberacion = 0.25
+
+[voces]
+melodia = "acordeon"
+contraste = "marimba"
+acordes = "guitarra"

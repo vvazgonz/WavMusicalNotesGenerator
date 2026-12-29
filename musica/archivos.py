@@ -298,6 +298,23 @@ def leer_musica(datos):
     )
 
 
+def leer_voces(datos, instrumentos):
+    """Los instrumentos de cada voz, siempre en lista; las voces que callan se quitan."""
+    voces = {}
+    for voz, valor in datos.items():
+        if valor == "":
+            continue
+        nombres = valor if isinstance(valor, list) else [valor]
+        exigir(nombres, voz, "un instrumento o una lista con al menos uno; para callarla, \"\"")
+        for nombre in nombres:
+            if nombre not in list(instrumentos):
+                raise ValueError(f"no existe el instrumento {nombre!r} para la voz '{voz}'; "
+                                 f"hay: {', '.join(instrumentos)}")
+        exigir(len(set(nombres)) == len(nombres), voz, "una lista sin instrumentos repetidos")
+        voces[voz] = nombres
+    return voces
+
+
 def leer_orquesta(datos, solista, coro):
     timbres = datos["timbres"]
     if repetidos := [nombre for nombre in timbres if nombre in ONDAS]:
@@ -312,12 +329,7 @@ def leer_orquesta(datos, solista, coro):
         voces["coro"] = voces.get("coro") or "coro"
     elif coro is False:
         voces["coro"] = ""
-    voces = {voz: nombre for voz, nombre in voces.items() if nombre != ""}
-    for voz, nombre in voces.items():
-        if nombre not in list(instrumentos):
-            raise ValueError(f"no existe el instrumento {nombre!r} para la voz '{voz}'; "
-                             f"hay: {', '.join(instrumentos)}")
-    return Orquesta(instrumentos, voces)
+    return Orquesta(instrumentos, leer_voces(voces, instrumentos))
 
 
 def cargar_estilo(estilo, solista=None, coro=None):

@@ -10,7 +10,7 @@ def describir_estilo(nombre):
         return f"  {nombre}\n    no se puede usar: {error}"
     comunes = leer_toml(BIBLIOTECA)["instrumentos"]
     propios = [instrumento for instrumento in orquesta.instrumentos if instrumento not in comunes]
-    voces = [f"{voz}={instrumento}" for voz, instrumento in orquesta.voces.items()]
+    voces = [f"{voz}={'+'.join(nombres)}" for voz, nombres in orquesta.voces.items()]
     lineas = [f"modos: {', '.join(estilo.progresiones)}",
               f"tempo: {estilo.tempo[0]} a {estilo.tempo[1]}",
               f"voces: {', '.join(voces)}",

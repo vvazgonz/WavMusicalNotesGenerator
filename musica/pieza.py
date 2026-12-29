@@ -1,6 +1,7 @@
 """Reúne las voces, las reparte entre los instrumentos y las humaniza."""
 
 import math
+import random
 from dataclasses import replace
 
 from .acompanamiento import (
@@ -50,7 +51,7 @@ def suena(evento, plan, voz):
     return incluye(seccion) or (plan.es_anacrusa(evento) and incluye(seccion + 1))
 
 
-def repartir_melodia(partitura, plan, orquesta):
+def separar_melodia(partitura, plan, orquesta):
     """La B puede tocarla la voz de contraste, y los solos la suya; si faltan, otra las cubre."""
     candidatas = {"B": ["contraste"], "solo": ["solo", "contraste"]}
     partes = {}
@@ -58,16 +59,20 @@ def repartir_melodia(partitura, plan, orquesta):
         nombre = plan.nombre_seccion(plan.seccion_de(evento))
         voz = next((v for v in candidatas.get(nombre, []) if v in orquesta.voces), "melodia")
         partes.setdefault(voz, []).append(evento)
+    return partes
+
+
+def repartir_melodia(partitura, plan, orquesta):
+    partes = separar_melodia(partitura, plan, orquesta)
     repartida = [evento for voz, parte in partes.items() if voz in orquesta.voces
-                 for evento in asignar_instrumento(parte, voz, orquesta)]
+                 for evento in asignar_instrumento(parte, orquesta.voces[voz][0], orquesta)]
     # Las notas sin instrumento se conservan, mudas, para no alterar el azar del resto.
     mudas = [] if "melodia" in orquesta.voces else partes.get("melodia", [])
     return sorted(repartida + mudas, key=lambda evento: evento.inicio)
 
 
-def asignar_instrumento(partitura, voz, orquesta):
+def asignar_instrumento(partitura, nombre, orquesta):
     """Da la voz a un instrumento, bajándola entera de octava si queda muy aguda."""
-    nombre = orquesta.voces[voz]
     instrumento = orquesta.instrumentos[nombre]
     octavas = 0
     mas_aguda = max((evento.frecuencia for evento in partitura), default=0)
@@ -90,6 +95,27 @@ def humanizar(rng, partitura, instrumentos):
     return humanizada
 
 
+def doblar(voz, partitura, plan, orquesta):
+    """Lo que tocan los demás instrumentos de una voz: las mismas notas, cada uno a su manera."""
+    if voz == "melodia":
+        partes = separar_melodia(partitura, plan, orquesta)
+    elif voz == "bateria":
+        partes = {pieza: [e for e in partitura if e.voz == pieza] for pieza in BATERIA}
+    else:
+        partes = {voz: partitura}
+    dobles = []
+    for nombre_voz, parte in partes.items():
+        for nombre in orquesta.voces.get(nombre_voz, ())[1:]:
+            # Con azar propio, añadir un instrumento no altera a los demás.
+            azar = random.Random(repr((plan.tonica, plan.tempo, nombre_voz, nombre)))
+            if voz == "bateria":
+                propia = [replace(golpe, instrumento=nombre) for golpe in parte]
+            else:
+                propia = asignar_instrumento(parte, nombre, orquesta)
+            dobles += humanizar(azar, propia, orquesta.instrumentos)
+    return dobles
+
+
 def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
     # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
     partes = {voz: componer(rng, plan) for voz, componer in VOCES.items()}
@@ -97,13 +123,14 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
         partes[voz] = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
                        for e in transportar(parte, plan, voz) if suena(e, plan, voz)]
 
-    partes["bateria"] = [replace(golpe, instrumento=orquesta.voces.get(golpe.voz, ""))
+    dobles = {voz: doblar(voz, parte, plan, orquesta) for voz, parte in partes.items()}
+    partes["bateria"] = [replace(golpe, instrumento=orquesta.voces.get(golpe.voz, [""])[0])
                          for golpe in partes["bateria"]]
     for voz in ("acordes", "bajo", "coro", "arpegio"):
         if voz in orquesta.voces:
-            partes[voz] = asignar_instrumento(partes[voz], voz, orquesta)
+            partes[voz] = asignar_instrumento(partes[voz], orquesta.voces[voz][0], orquesta)
     partes["melodia"] = repartir_melodia(partes["melodia"], plan, orquesta)
     partes = {voz: humanizar(rng, parte, orquesta.instrumentos) for voz, parte in partes.items()}
     # Las voces sin instrumento se quedan en silencio.
-    return [evento for voz in VOCES if voz in voces for evento in partes[voz]
+    return [evento for voz in VOCES if voz in voces for evento in partes[voz] + dobles[voz]
             if evento.instrumento]
