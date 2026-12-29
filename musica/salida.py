@@ -20,6 +20,16 @@ def comprobar_salida(ruta):
         raise ValueError(f"no existe la carpeta de {ruta}")
 
 
+def escribir(archivo, pista):
+    """Añade audio de 16 bits a un archivo comprimido."""
+    if archivo.format == "MP3":
+        # soundfile estropea el MP3 estéreo si recibe 16 bits; en 32, el sonido es el mismo.
+        pista = pista.astype("int32") << 16
+    # Por bloques: algunas versiones fallan al comprimir pistas largas de una vez.
+    for inicio in range(0, len(pista), 65536):
+        archivo.write(pista[inicio:inicio + 65536])
+
+
 def guardar(ruta, samplerate, pista):
     if Path(ruta).suffix.lower() == ".wav":
         write(ruta, samplerate, pista)
@@ -28,9 +38,7 @@ def guardar(ruta, samplerate, pista):
 
     canales = 1 if pista.ndim == 1 else pista.shape[1]
     with soundfile.SoundFile(ruta, "w", samplerate, canales) as archivo:
-        # Por bloques: algunas versiones fallan al comprimir pistas largas de una vez.
-        for inicio in range(0, len(pista), 65536):
-            archivo.write(pista[inicio:inicio + 65536])
+        escribir(archivo, pista)
 
 
 def guardar_por_partes(ruta, samplerate, partes):
@@ -45,5 +53,4 @@ def guardar_por_partes(ruta, samplerate, partes):
 
     with soundfile.SoundFile(ruta, "w", samplerate, 2) as archivo:
         for parte in partes:
-            for inicio in range(0, len(parte), 65536):
-                archivo.write(parte[inicio:inicio + 65536])
+            escribir(archivo, parte)
