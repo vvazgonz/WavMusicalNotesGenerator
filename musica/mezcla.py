@@ -1,29 +1,40 @@
 """Convierte la partitura en audio: síntesis, efectos y mezcla."""
 
 import numpy as np
-from scipy.signal import butter, fftconvolve, sosfilt
+from scipy.signal import butter, oaconvolve, sosfilt
 
 from .ondas import onda_senoidal, ruido
 
 SAMPLERATE = 44100
 
 
-def sintetizar(evento, instrumento, samplerate=SAMPLERATE):
+def sintetizar(evento, instrumento, ondas, samplerate=SAMPLERATE):
+    """Audio de un evento; ondas guarda las ya calculadas, porque muchas notas se repiten."""
     adsr = instrumento.adsr
     total = evento.duracion + adsr.relajacion
     t = np.arange(int(np.ceil(total * samplerate)) + 1) / samplerate
-    onda = instrumento.onda(evento.frecuencia, t)
-    return evento.intensidad * instrumento.volumen * onda * adsr.envolvente(t, evento.duracion)
+    clave = (evento.frecuencia, len(t))
+    if clave not in ondas:
+        ondas[clave] = instrumento.onda(evento.frecuencia, t)
+    return (evento.intensidad * instrumento.volumen * ondas[clave]
+            * adsr.envolvente(t, evento.duracion))
 
 
 def mezclar(partitura, instrumentos, samplerate=SAMPLERATE):
     """Suma todos los eventos en una pista float; pueden solaparse."""
-    ondas = [(round(e.inicio * samplerate), sintetizar(e, instrumentos[e.instrumento], samplerate))
-             for e in partitura]
-    pista = np.zeros(max((inicio + len(onda) for inicio, onda in ondas), default=0))
-    for inicio, onda in ondas:
+    if not partitura:
+        return np.zeros(0)
+    fin = max(e.inicio + e.duracion + instrumentos[e.instrumento].adsr.relajacion
+              for e in partitura)
+    pista = np.zeros(int(fin * samplerate) + 4)
+    ondas = {nombre: {} for nombre in instrumentos}
+    largo = 0
+    for e in partitura:
+        onda = sintetizar(e, instrumentos[e.instrumento], ondas[e.instrumento], samplerate)
+        inicio = round(e.inicio * samplerate)
         pista[inicio:inicio + len(onda)] += onda
-    return pista
+        largo = max(largo, inicio + len(onda))
+    return pista[:largo]
 
 
 def respuesta_de_sala(samplerate=SAMPLERATE, duracion=1.4, retardo=0.02):
@@ -58,41 +69,50 @@ def aplicar_bombeo(estereo, profundidad, golpes, samplerate):
 
 def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
     """Sitúa cada instrumento entre los dos canales y añade la reverberación."""
-    pistas = {nombre: mezclar([e for e in partitura if e.instrumento == nombre],
-                              instrumentos, samplerate)
-              for nombre in instrumentos}
-    largo = max((len(pista) for pista in pistas.values()), default=0)
-    if largo == 0:
+    if not partitura:
         return np.zeros((0, 2))
-
-    directo = np.zeros((largo, 2))
-    envio = np.zeros((largo, 2))
-    envio_catedral = np.zeros((largo, 2))
+    por_instrumento = {}
+    for evento in partitura:
+        por_instrumento.setdefault(evento.instrumento, []).append(evento)
     golpes = [evento.inicio for evento in partitura if evento.voz == "bombo"]
-    for nombre, pista in pistas.items():
+    directo, envio, envio_catedral = (np.zeros((0, 2)) for _ in range(3))
+
+    def sumar(total, estereo):
+        if len(estereo) > len(total):
+            total = np.pad(total, ((0, len(estereo) - len(total)), (0, 0)))
+        total[:len(estereo)] += estereo
+        return total
+
+    for nombre in [nombre for nombre in instrumentos if nombre in por_instrumento]:
         instrumento = instrumentos[nombre]
+        pista = mezclar(por_instrumento[nombre], {nombre: instrumento}, samplerate)
         angulo = (instrumento.paneo + 1) * np.pi / 4  # conserva la potencia al panear
         estereo = np.outer(pista, [np.cos(angulo), np.sin(angulo)])
         if instrumento.tremolo:
             estereo = aplicar_tremolo(estereo, instrumento.tremolo, samplerate)
         if instrumento.bombeo:
             estereo = aplicar_bombeo(estereo, instrumento.bombeo, golpes, samplerate)
-        directo[:len(pista)] += estereo
-        envio_catedral[:len(pista)] += instrumento.catedral * estereo
-        envio[:len(pista)] += instrumento.reverberacion * estereo
-    mezcla = fftconvolve(envio, respuesta_de_sala(samplerate), axes=0)
-    mezcla[:largo] += directo
-    if envio_catedral.any():
-        sala = respuesta_de_sala(samplerate, duracion=4, retardo=0.04)
-        catedral = fftconvolve(envio_catedral, sala, axes=0)
-        catedral[:len(mezcla)] += mezcla
-        mezcla = catedral
+        directo = sumar(directo, estereo)
+        envio = sumar(envio, instrumento.reverberacion * estereo)
+        if instrumento.catedral:
+            envio_catedral = sumar(envio_catedral, instrumento.catedral * estereo)
+
+    # Por canales y sobre la misma pista: una canción larga ocupa mucha memoria.
+    salas = [(envio, respuesta_de_sala(samplerate))]
+    if len(envio_catedral):
+        salas.append((envio_catedral, respuesta_de_sala(samplerate, duracion=4, retardo=0.04)))
+    mezcla = np.zeros((max(len(e) + len(sala) - 1 for e, sala in salas), 2))
+    for canal in (0, 1):
+        for entrada, sala in salas:
+            eco = oaconvolve(entrada[:, canal], sala[:, canal])
+            mezcla[:len(eco), canal] += eco
+    mezcla[:len(directo)] += directo
     return mezcla
 
 
 def a_int16(pista, pico=0.8):
     """Normaliza la mezcla completa y la convierte una sola vez."""
-    maximo = np.max(np.abs(pista), initial=0)
+    maximo = max(np.max(pista, initial=0), -np.min(pista, initial=0))
     if maximo > 0:
         pista = pista * (pico / maximo)
     return np.int16(np.round(pista * 32767))

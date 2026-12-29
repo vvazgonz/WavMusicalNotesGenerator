@@ -1,10 +1,11 @@
 """Composición de la melodía a partir de un motivo."""
 
+import random
 from dataclasses import dataclass, replace
 
 import numpy as np
 
-from .estilos import FORMA, PULSOS_POR_COMPAS
+from .estilos import PULSOS_POR_COMPAS
 from .partitura import Evento
 
 GRADOS_MELODIA = range(-2, 10)  # desde algo por debajo de la tónica hasta la décima
@@ -137,24 +138,62 @@ def adornar(rng, frase):
     return adornada
 
 
+def componer_tema(rng, plan, motivo):
+    """Las frases de la forma A-A-B-A: el material de la pieza corta y de la canción."""
+    acordes = {nombre: plan.acordes_de(plan.forma.index(nombre) if nombre in plan.forma else 0)
+               for nombre in ("A", "B")}
+    primera = componer_frase(rng, plan.estilo, motivo, acordes["A"], [motivo[0].grado])
+    segunda = cambiar_final(rng, plan.estilo, primera, acordes["A"][-1])
+    contraste = componer_frase(rng, plan.estilo, invertir(motivo), acordes["B"],
+                               grados_de(primera + segunda))
+    return {"A": [primera, segunda, adornar(rng, primera)], "B": [contraste]}
+
+
+def variar(rng, estilo, frase, vez, acorde):
+    """Las repeticiones alternan entre cambiar el final y añadir adornos."""
+    return adornar(rng, frase) if vez % 2 == 0 else cambiar_final(rng, estilo, frase, acorde)
+
+
+def improvisar(rng, estilo, acordes, previos):
+    """Solo: compases siempre nuevos y con menos silencios."""
+    suelto = replace(estilo, prob_silencio=estilo.prob_silencio / 2)
+    frase = []
+    for acorde in acordes:
+        frase.append(inventar_compas(rng, suelto, acorde, previos + grados_de(frase)))
+    return frase
+
+
 def componer_melodia(rng, plan):
-    motivo = inventar_motivo(rng, plan.estilo, plan.acordes[0])
-    motivos = {"A": motivo, "B": invertir(motivo)}
-    frases = {}
+    estilo = plan.estilo
+    motivo = inventar_motivo(rng, estilo, plan.acordes[0])
+    tema = componer_tema(rng, plan, motivo)
+    # Lo que la canción añade al tema tiene su propio azar, así la pieza corta es su núcleo.
+    azar = random.Random(repr(tema))
+    veces = {"A": 0, "B": 0}
     compases = []
-    for seccion, letra in enumerate(FORMA):
+    for seccion, nombre in enumerate(plan.forma):
         acordes = plan.acordes_de(seccion)
-        if letra not in frases:
-            previos = grados_de(compases) or [motivo[0].grado]
-            frase = componer_frase(rng, plan.estilo, motivos[letra], acordes, previos)
-            frases[letra] = frase
-        elif seccion == len(FORMA) - 1:
-            frase = adornar(rng, frases[letra])
+        previos = grados_de(compases) or [motivo[0].grado]
+        if nombre in tema:
+            vez = veces[nombre]
+            veces[nombre] += 1
+            if vez < len(tema[nombre]):
+                frase = tema[nombre][vez]
+            else:
+                frase = variar(azar, estilo, tema[nombre][0], vez, acordes[-1])
+        elif nombre == "solo":
+            frase = improvisar(azar, estilo, acordes, previos)
+        elif nombre == "puente":
+            frase = componer_frase(azar, estilo, inventar_motivo(azar, estilo, acordes[0]),
+                                   acordes, previos)
+        elif nombre == "final":  # el motivo se despide, con un compás de aire tras cada vez
+            frase = [adaptar(estilo, motivo, acordes[0], previos[-1]), [],
+                     adaptar(estilo, motivo, acordes[2], previos[-1]), []]
         else:
-            frase = cambiar_final(rng, plan.estilo, frases[letra], acordes[-1])
+            frase = [[] for _ in acordes]
         compases += frase
 
-    ultimo = compases[-1][-1].grado
+    ultimo = (grados_de(compases) or [0])[-1]
     tonica = min((0, 7), key=lambda g: abs(g - ultimo))
     compases.append([Nota(0, PULSOS_POR_COMPAS, tonica, 1.0)])
     # Cada nota se suelta un poco antes para separarla de la siguiente.

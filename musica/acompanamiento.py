@@ -1,10 +1,12 @@
 """Composición de acordes, bajo, batería, coro y arpegio."""
 
-from .estilos import APROXIMACION, COMPASES_POR_SECCION, FORMA, PULSOS_POR_COMPAS
+from .estilos import APROXIMACION, COMPASES_POR_SECCION, PULSOS_POR_COMPAS
 
 # Hz de cada golpe: tono final del bombo, cuerpo de la caja, corte del platillo.
 BATERIA = {"bombo": 50, "caja": 180, "platillo": 7000}
-CORO_POR_SECCION = [0, 0.6, 1, 0.85]  # fuerza: calla al principio y crece hasta la B
+# Fuerza del coro: en las A calla la primera vez y luego crece.
+CORO_EN_A = [0, 0.6, 0.85]
+CORO_POR_SECCION = {"intro": 0, "B": 1, "solo": 0.5, "puente": 1, "final": 0.7}
 ACORDE_MAS_GRAVE = 130  # Hz; la nota inferior queda en la octava que empieza aquí
 BAJO_MAS_GRAVE = 55
 
@@ -45,17 +47,15 @@ def enlazar_acordes(plan):
     return enlazados
 
 
-def patrones_por_compas(rng, patrones):
-    """Un patrón distinto para cada letra de la forma, repetido compás a compás."""
-    if len(patrones) == 1:
-        return patrones * (len(FORMA) * COMPASES_POR_SECCION)
-    letras = sorted(set(FORMA))
-    elegidos = dict(zip(letras, rng.sample(patrones, len(letras))))
-    return [elegidos[letra] for letra in FORMA for _ in range(COMPASES_POR_SECCION)]
+def patrones_por_compas(rng, plan, patrones):
+    """Un patrón para B y el puente, y otro para el resto, repetidos compás a compás."""
+    principal, contraste = rng.sample(patrones, 2) if len(patrones) > 1 else patrones * 2
+    return [contraste if nombre in ("B", "puente") else principal
+            for nombre in plan.forma for _ in range(COMPASES_POR_SECCION)]
 
 
 def componer_acordes(rng, plan):
-    patrones = patrones_por_compas(rng, plan.estilo.acordes) + [[(0, PULSOS_POR_COMPAS)]]
+    patrones = patrones_por_compas(rng, plan, plan.estilo.acordes) + [[(0, PULSOS_POR_COMPAS)]]
     partitura = []
     for compas, grados in enumerate(enlazar_acordes(plan)):
         for pulso, duracion in patrones[compas]:
@@ -66,7 +66,7 @@ def componer_acordes(rng, plan):
 
 
 def componer_bajo(rng, plan):
-    patrones = patrones_por_compas(rng, plan.estilo.bajo) + [[(0, PULSOS_POR_COMPAS, 0)]]
+    patrones = patrones_por_compas(rng, plan, plan.estilo.bajo) + [[(0, PULSOS_POR_COMPAS, 0)]]
     partitura = []
     for compas, acorde in enumerate(plan.acordes):
         fundamental = llevar_a_octava(plan, acorde, BAJO_MAS_GRAVE)
@@ -85,9 +85,9 @@ def componer_bajo(rng, plan):
 
 
 def componer_bateria(rng, plan):
-    bombos = patrones_por_compas(rng, plan.estilo.bombo)
-    platillos = patrones_por_compas(rng, plan.estilo.platillo)
-    cajas = patrones_por_compas(rng, plan.estilo.caja)
+    bombos = patrones_por_compas(rng, plan, plan.estilo.bombo)
+    platillos = patrones_por_compas(rng, plan, plan.estilo.platillo)
+    cajas = patrones_por_compas(rng, plan, plan.estilo.caja)
     partitura = []
 
     def golpear(pieza, pulso, intensidad):
@@ -98,7 +98,7 @@ def componer_bateria(rng, plan):
         inicio = compas * PULSOS_POR_COMPAS
         # Un redoble anuncia cada cambio de sección y el final.
         seccion, resto = divmod(compas + 1, COMPASES_POR_SECCION)
-        hay_cambio = resto == 0 and FORMA[seccion:seccion + 1] != FORMA[seccion - 1]
+        hay_cambio = resto == 0 and plan.nombre_seccion(seccion) != plan.forma[seccion - 1]
         redoble = [3.25, 3.5, 3.75] if hay_cambio else []
         for pulso in bombos[compas]:
             golpear("bombo", inicio + pulso, 0.8 if pulso % 1 else 1.0)
@@ -116,7 +116,15 @@ def componer_bateria(rng, plan):
 
 def componer_coro(rng, plan):
     """Acordes tenidos una octava por encima; no sortea nada, así activarlo no cambia el resto."""
-    fuerzas = [f for f in CORO_POR_SECCION for _ in range(COMPASES_POR_SECCION)] + [1]
+    fuerzas = []
+    for seccion, nombre in enumerate(plan.forma):
+        if nombre == "A":
+            vez = plan.forma[:seccion].count("A")
+            fuerza = CORO_EN_A[min(vez, len(CORO_EN_A) - 1)]
+        else:
+            fuerza = CORO_POR_SECCION[nombre]
+        fuerzas += [fuerza] * COMPASES_POR_SECCION
+    fuerzas.append(1)
     return [plan.evento(compas * PULSOS_POR_COMPAS, PULSOS_POR_COMPAS,
                         plan.frecuencia(grado + 7), fuerza)
             for compas, (grados, fuerza) in enumerate(zip(enlazar_acordes(plan), fuerzas))
@@ -124,12 +132,13 @@ def componer_coro(rng, plan):
 
 
 def componer_arpegio(rng, plan):
-    """Secuencia de sintetizador que entra en la segunda sección."""
+    """Secuencia de sintetizador que entra después de la primera A."""
     if not plan.estilo.arpegio:
         return []
-    patrones = patrones_por_compas(rng, plan.estilo.arpegio)
+    patrones = patrones_por_compas(rng, plan, plan.estilo.arpegio)
     acordes = enlazar_acordes(plan)
+    entrada = (plan.forma.index("A") + 1) * COMPASES_POR_SECCION
     return [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.2,
                         plan.frecuencia(acordes[compas][nota] + 7), 0.75 if pulso % 1 else 1.0)
-            for compas in range(COMPASES_POR_SECCION, len(patrones))
+            for compas in range(entrada, len(patrones))
             for pulso, nota in patrones[compas]]

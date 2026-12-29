@@ -66,8 +66,21 @@ arpegio = [
   [[0.25, 4], [0.5, 3], [1.25, 2], [1.5, 1], [2.25, 4], [2.5, 3], [3.25, 2], [3.5, 1]],
 ]
 
+# Forma de la canción (--cancion). Hay intro, A, B, solo, puente y final, de cuatro compases.
+[cancion]
+forma = [
+  "intro", "intro", "A", "A", "B", "A", "puente", "solo", "solo", "solo", "A", "B", "A",
+  "final", "final",
+]
+
+[cancion.capas]
+intro = ["bombo", "platillo", "acordes"]
+puente = ["melodia", "acordes", "arpegio", "coro"]
+final = ["bombo", "platillo", "bajo", "acordes", "arpegio", "coro"]
+
 [voces]
 melodia = "saxofon"
+solo = "rhodes"
 acordes = "rhodes"
 bajo = "bajo_sintetico"
 arpegio = "secuencia"

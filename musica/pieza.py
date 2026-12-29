@@ -18,12 +18,48 @@ VOCES = {
 }
 
 # Las voces a las que un estilo da instrumento: la batería se reparte por piezas, y "contraste"
-# es la melodía de las secciones B cuando la toca otro instrumento.
-VOCES_ASIGNABLES = ["melodia", "contraste", "acordes", "bajo", "arpegio", "coro", *BATERIA]
+# y "solo" son la melodía de esas secciones cuando la toca otro instrumento.
+VOCES_ASIGNABLES = ["melodia", "contraste", "solo", "acordes", "bajo", "arpegio", "coro", *BATERIA]
 
 
-def asignar_instrumento(partitura, nombre, instrumento):
+def transportar(partitura, plan, voz):
+    """Sube de tono desde la última A, si la canción lo pide."""
+    if not plan.subida or voz == "bateria":
+        return partitura
+    razon = 2 ** (plan.subida / 12)
+    return [replace(e, frecuencia=e.frecuencia * razon)
+            if plan.seccion_de(e) >= plan.seccion_de_subida() else e for e in partitura]
+
+
+def suena(evento, plan, voz):
+    """Si la sección incluye esa voz. Lo que lleva a la sección siguiente depende de ella."""
+    def incluye(seccion):
+        capas = plan.estilo.capas.get(plan.nombre_seccion(seccion))
+        return capas is None or voz in capas or evento.voz in capas
+
+    seccion = plan.seccion_de(evento)
+    return incluye(seccion) or (plan.es_anacrusa(evento) and incluye(seccion + 1))
+
+
+def repartir_melodia(partitura, plan, orquesta):
+    """La B puede tocarla la voz de contraste, y los solos la suya; si faltan, otra las cubre."""
+    candidatas = {"B": ["contraste"], "solo": ["solo", "contraste"]}
+    partes = {}
+    for evento in partitura:
+        nombre = plan.nombre_seccion(plan.seccion_de(evento))
+        voz = next((v for v in candidatas.get(nombre, []) if v in orquesta.voces), "melodia")
+        partes.setdefault(voz, []).append(evento)
+    repartida = [evento for voz, parte in partes.items() if voz in orquesta.voces
+                 for evento in asignar_instrumento(parte, voz, orquesta)]
+    # Las notas sin instrumento se conservan, mudas, para no alterar el azar del resto.
+    mudas = [] if "melodia" in orquesta.voces else partes.get("melodia", [])
+    return sorted(repartida + mudas, key=lambda evento: evento.inicio)
+
+
+def asignar_instrumento(partitura, voz, orquesta):
     """Da la voz a un instrumento, bajándola entera de octava si queda muy aguda."""
+    nombre = orquesta.voces[voz]
+    instrumento = orquesta.instrumentos[nombre]
     octavas = 0
     mas_aguda = max((evento.frecuencia for evento in partitura), default=0)
     while mas_aguda / 2 ** octavas > instrumento.nota_mas_aguda:
@@ -48,19 +84,15 @@ def humanizar(rng, partitura, instrumentos):
 def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
     # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
     partes = {voz: componer(rng, plan) for voz, componer in VOCES.items()}
-    if "contraste" in orquesta.voces:
-        en_b = [plan.seccion_de(evento) == "B" for evento in partes["melodia"]]
-        partes["contraste"] = [e for e, es_b in zip(partes["melodia"], en_b) if es_b]
-        partes["melodia"] = [e for e, es_b in zip(partes["melodia"], en_b) if not es_b]
+    for voz, parte in partes.items():
+        partes[voz] = [e for e in transportar(parte, plan, voz) if suena(e, plan, voz)]
+
     partes["bateria"] = [replace(golpe, instrumento=orquesta.voces.get(golpe.voz, ""))
                          for golpe in partes["bateria"]]
-    for voz, nombre in orquesta.voces.items():
-        if voz in BATERIA:
-            continue
-        partes[voz] = asignar_instrumento(partes[voz], nombre, orquesta.instrumentos[nombre])
-    if "contraste" in partes:
-        partes["melodia"] = sorted(partes["melodia"] + partes.pop("contraste"),
-                                   key=lambda evento: evento.inicio)
+    for voz in ("acordes", "bajo", "coro", "arpegio"):
+        if voz in orquesta.voces:
+            partes[voz] = asignar_instrumento(partes[voz], voz, orquesta)
+    partes["melodia"] = repartir_melodia(partes["melodia"], plan, orquesta)
     partes = {voz: humanizar(rng, parte, orquesta.instrumentos) for voz, parte in partes.items()}
     # Las voces sin instrumento se quedan en silencio.
     return [evento for voz in VOCES if voz in voces for evento in partes[voz]

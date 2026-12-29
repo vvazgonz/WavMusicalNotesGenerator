@@ -1,5 +1,6 @@
 """Plan de la pieza: tonalidad, tempo y acordes que comparten todas las voces."""
 
+import random
 from dataclasses import dataclass
 
 from .estilos import (
@@ -19,6 +20,8 @@ class Plan:
     modo: str
     tempo: int  # pulsos por minuto
     acordes: list  # grado del acorde de cada compás; el último es el cierre
+    forma: list  # sección de cada grupo de compases
+    subida: int = 0  # semitonos que sube desde la última A
 
     def frecuencia(self, grado):
         octava, posicion = divmod(grado, 7)
@@ -42,30 +45,74 @@ class Plan:
         return Evento(pulso * segundos, duracion * segundos, frecuencia, intensidad, voz=voz)
 
     def seccion_de(self, evento):
-        """Letra de la sección en que empieza el evento; vacía en el compás de cierre."""
-        compas = int(evento.inicio * self.tempo / 60 / PULSOS_POR_COMPAS + 1e-6)
-        return FORMA[compas // COMPASES_POR_SECCION:][:1]
+        """Número de la sección en que empieza el evento; el compás de cierre va aparte."""
+        return int(evento.inicio * self.tempo / 60 / PULSOS_POR_COMPAS + 1e-6
+                   ) // COMPASES_POR_SECCION
+
+    def nombre_seccion(self, seccion):
+        """Vacío en el compás de cierre."""
+        return self.forma[seccion] if seccion < len(self.forma) else ""
+
+    def es_anacrusa(self, evento):
+        """Si cae en el último pulso de una sección, y por tanto lleva a la siguiente."""
+        pulsos = PULSOS_POR_COMPAS * COMPASES_POR_SECCION
+        return (evento.inicio * self.tempo / 60 + 1e-6) % pulsos >= pulsos - 1
+
+    def seccion_de_subida(self):
+        return max(i for i, nombre in enumerate(self.forma) if nombre == "A")
 
     def acordes_de(self, seccion):
         inicio = seccion * COMPASES_POR_SECCION
         return self.acordes[inicio:inicio + COMPASES_POR_SECCION]
 
     def __str__(self):
-        partes = [f"{NOTAS[self.tonica]} {self.modo}, {self.tempo} ppm, forma {'-'.join(FORMA)}"]
-        for letra in sorted(set(FORMA)):
-            acordes = self.acordes_de(FORMA.index(letra))
+        partes = [f"{NOTAS[self.tonica]} {self.modo}, {self.tempo} ppm, "
+                  f"forma {'-'.join(self.forma)}"]
+        for letra in [nombre for nombre in ("A", "B", "puente") if nombre in self.forma]:
+            acordes = self.acordes_de(self.forma.index(letra))
             partes.append(f"{letra}: " + " ".join(ROMANOS[self.modo][a] for a in acordes))
+        if self.subida:
+            partes.append(f"sube {self.subida} semitonos en la última A")
         return " | ".join(partes)
 
 
-def planificar(rng, estilo, modo=None):
+def ajustar_forma(forma, tempo, duracion):
+    """Repite o recorta el cuerpo de la canción para acercarse a los segundos pedidos."""
+    inicio = next(i for i, nombre in enumerate(forma) if nombre != "intro")
+    fin = next(i for i in range(len(forma), 0, -1) if forma[i - 1] != "final")
+    intro, cuerpo, final = forma[:inicio], forma[inicio:fin], forma[fin:]
+    compases = duracion * tempo / 60 / PULSOS_POR_COMPAS - 1  # sin el de cierre
+    secciones = round(compases / COMPASES_POR_SECCION) - len(intro) - len(final)
+    ajustado = []
+    # Al enlazar una vuelta con otra se evitan más de dos A seguidas; varias vueltas bastan
+    # siempre, salvo que la forma sea solo de A.
+    for nombre in cuerpo * (2 * max(1, secciones)):
+        if nombre != "A" or ajustado[-2:] != ["A", "A"] or set(cuerpo) == {"A"}:
+            ajustado.append(nombre)
+    ajustado = ajustado[:max(1, secciones)]
+    ajustado[-1] = "A"  # se vuelve al tema antes de terminar
+    if ajustado[-3:] == ["A", "A", "A"] and "B" in cuerpo:
+        ajustado[-2] = "B"
+    return intro + ajustado + final
+
+
+def planificar(rng, estilo, modo=None, cancion=False, duracion=None):
+    """Sortea el plan de una pieza corta o, con la misma semilla, el de su canción."""
     # El modo se sortea siempre, para que fijarlo no altere el resto del azar.
     sorteado = rng.choice(list(estilo.progresiones))
     modo = modo or sorteado
     progresion_a = rng.choice(estilo.progresiones[modo])
     tonica, tempo = rng.randrange(12), rng.randint(*estilo.tempo)
     progresion_b = rng.choice([p for p in estilo.progresiones[modo] if p != progresion_a])
-    progresiones = {"A": progresion_a, "B": progresion_b}
-    acordes = [acorde for letra in FORMA for acorde in progresiones[letra]]
+    # El puente usa otra progresión si la hay. Tiene su propio azar para no alterar el del tema.
+    otras = [p for p in estilo.progresiones[modo] if p not in (progresion_a, progresion_b)]
+    azar_puente = random.Random(repr((tonica, tempo, progresion_a, progresion_b)))
+    progresiones = {"B": progresion_b, "puente": azar_puente.choice(otras or [progresion_b])}
+
+    forma = estilo.forma if cancion else FORMA
+    if duracion:
+        forma = ajustar_forma(estilo.forma, tempo, duracion)
+    acordes = [acorde for nombre in forma for acorde in progresiones.get(nombre, progresion_a)]
     # Un compás extra de tónica para que la pieza termine resuelta.
-    return Plan(tonica, estilo, modo, tempo, acordes + [0])
+    return Plan(tonica, estilo, modo, tempo, acordes + [0], forma,
+                estilo.subida if cancion or duracion else 0)

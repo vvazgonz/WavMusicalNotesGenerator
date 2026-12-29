@@ -44,11 +44,23 @@ bombo = [[0, 2], [0, 2, 2.5], [0, 1.5, 2]]
 caja = [[1, 3]]
 platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], [0, 1, 2, 3]]
 
+# Forma de la canción (--cancion). Hay intro, A, B, solo, puente y final, de cuatro compases.
+[cancion]
+forma = ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"]
+subida = 2  # semitonos que sube en la última A
+
+# Voces que suenan en cada sección; en las que no aparecen, todas.
+[cancion.capas]
+intro = ["acordes", "platillo"]
+puente = ["melodia", "acordes", "bajo", "coro"]
+final = ["melodia", "acordes", "bajo", "platillo", "arpegio", "coro"]
+
 # Qué instrumento toca cada voz; una voz ausente, o con "", calla.
-# Existen melodia, contraste (la melodía en la sección B), acordes, bajo, arpegio, coro,
+# Existen melodia, contraste (la melodía en la sección B), solo, acordes, bajo, arpegio, coro,
 # bombo, caja y platillo.
 [voces]
 melodia = "saxofon"
+solo = "piano"
 acordes = "teclado"
 bajo = "bajo"
 bombo = "bombo"

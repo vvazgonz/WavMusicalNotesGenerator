@@ -5,18 +5,23 @@ import tomllib
 from dataclasses import fields
 from pathlib import Path
 
-from .estilos import APROXIMACION, COMPASES_POR_SECCION, ESCALAS, Estilo, PULSOS_POR_COMPAS
+from .acompanamiento import BATERIA
+from .estilos import (
+    APROXIMACION, CAPAS, COMPASES_POR_SECCION, ESCALAS, Estilo, PULSOS_POR_COMPAS, SECCIONES,
+)
 from .orquesta import Orquesta, leer_instrumento
-from .pieza import VOCES_ASIGNABLES
+from .pieza import VOCES, VOCES_ASIGNABLES
 
 CARPETA = Path(__file__).parent.parent
 BIBLIOTECA = CARPETA / "instrumentos" / "biblioteca.toml"
 CARPETA_ESTILOS = CARPETA / "estilos"
 
 PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
-AJUSTES = [campo.name for campo in fields(Estilo) if campo.name not in ("progresiones", *PATRONES)]
+CANCION = ["forma", "subida", "capas"]
+AJUSTES = [campo.name for campo in fields(Estilo)
+           if campo.name not in ("progresiones", *PATRONES, *CANCION)]
 TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
-          "voces": VOCES_ASIGNABLES, "instrumentos": None}
+          "cancion": CANCION, "voces": VOCES_ASIGNABLES, "instrumentos": None}
 NUMERALES = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
 
 
@@ -106,7 +111,9 @@ def resolver(estilo, cadena=()):
         datos = {tabla: {} for tabla in TABLAS} | leer_toml(BIBLIOTECA)
     if "mezcla" in propios:
         sumar_patrones(datos, propios["mezcla"], cadena)
-    for tabla in ("musica", "progresiones", "patrones", "voces"):
+    if isinstance(capas := propios.get("cancion", {}).get("capas"), dict):
+        propios["cancion"]["capas"] = datos["cancion"].get("capas", {}) | capas
+    for tabla in ("musica", "progresiones", "patrones", "cancion", "voces"):
         datos[tabla] = datos[tabla] | propios.get(tabla, {})
     datos["instrumentos"] = heredar_instrumentos(datos["instrumentos"],
                                                  propios.get("instrumentos", {}))
@@ -197,6 +204,26 @@ def leer_patrones(datos, notas_acorde):
     return patrones
 
 
+def leer_cancion(datos):
+    """Comprueba la forma de la canción y completa las capas que no indica."""
+    cancion = dict(datos)
+    if "forma" in cancion:
+        forma = cancion["forma"]
+        exigir(es_lista(forma, lambda nombre: nombre in SECCIONES) and "A" in forma
+               and len(forma) <= 100, "forma",
+               f"una lista de secciones con al menos una A; hay: {', '.join(SECCIONES)}")
+    subida = cancion.get("subida", 0)
+    exigir(type(subida) is int and 0 <= subida <= 6, "subida", "un número entero de 0 a 6")
+    capas = cancion.get("capas", {})
+    exigir(isinstance(capas, dict), "capas", "una tabla: [cancion.capas]")
+    voces = [*VOCES, *BATERIA]
+    for nombre, elegidas in capas.items():
+        exigir(nombre in SECCIONES, nombre, f"una sección: {', '.join(SECCIONES)}")
+        exigir(es_lista(elegidas, lambda voz: voz in voces, 0), nombre,
+               f"una lista de voces; hay: {', '.join(voces)}")
+    return cancion | {"capas": CAPAS | capas}
+
+
 def leer_musica(datos):
     musica = datos["musica"]
     obligatorios = [campo for campo in AJUSTES if campo not in ("swing", "caja_debil")]
@@ -227,6 +254,7 @@ def leer_musica(datos):
     return Estilo(
         progresiones=leer_progresiones(datos["progresiones"]),
         **leer_patrones(datos["patrones"], len(musica["voces_acorde"])),
+        **leer_cancion(datos["cancion"]),
         **musica | {clave: [grado - 1 for grado in musica[clave]]
                     for clave in ("tonos", "voces_acorde")},
     )
@@ -237,7 +265,7 @@ def leer_orquesta(datos, solista, coro):
                     for nombre, valores in datos["instrumentos"].items()}
     voces = dict(datos["voces"])
     if solista:
-        voces |= {"melodia": solista, "contraste": ""}
+        voces |= {"melodia": solista, "contraste": "", "solo": ""}
     if coro:
         voces["coro"] = voces.get("coro") or "coro"
     elif coro is False:

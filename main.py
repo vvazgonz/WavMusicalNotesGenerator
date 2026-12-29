@@ -1,5 +1,6 @@
 import argparse
 import random
+import re
 
 from scipy.io.wavfile import write
 
@@ -10,6 +11,15 @@ from musica.mezcla import SAMPLERATE, a_int16, mezclar, mezclar_estereo
 from musica.orquesta import SENOIDAL
 from musica.pieza import VOCES, componer_pieza
 from musica.plan import planificar
+
+
+def leer_duracion(texto):
+    """Convierte "3:00", o los segundos, en segundos."""
+    partes = re.fullmatch(r"(?:(\d+):(?=[0-5]\d$))?(\d+)", texto)
+    duracion = int(partes[1] or 0) * 60 + int(partes[2]) if partes else 0
+    if not 30 <= duracion <= 600:
+        raise argparse.ArgumentTypeError("debe ser como 3:00, entre 0:30 y 10:00")
+    return duracion
 
 
 def main():
@@ -26,11 +36,15 @@ def main():
     parser.add_argument("--solista", help="instrumento de la melodía")
     parser.add_argument("--coro", action=argparse.BooleanOptionalAction,
                         help="añade o quita el coro celestial; por defecto, según el estilo")
+    parser.add_argument("--cancion", action="store_true",
+                        help="convierte la pieza en una canción larga")
+    parser.add_argument("--duracion", type=leer_duracion, metavar="M:SS",
+                        help="duración aproximada de la canción; no hace falta añadir --cancion")
     parser.add_argument("--salida", default="melodia_generada.wav", help="archivo WAV de salida")
     args = parser.parse_args()
     if args.modo == "armonicos" and (args.estilo != "pop" or args.voces or args.solista
-                                     or args.coro):
-        parser.error("--modo armonicos no admite --estilo, --voces, --solista ni --coro")
+                                     or args.coro or args.cancion or args.duracion):
+        parser.error("--modo armonicos solo admite --semilla y --salida")
 
     semilla = args.semilla if args.semilla is not None else random.randrange(2**32)
     rng = random.Random(semilla)
@@ -43,7 +57,7 @@ def main():
             parser.error(f"no se pudo usar el estilo {args.estilo}: {error}")
         if args.modo not in (None, *estilo.progresiones):
             parser.error(f"ese estilo solo admite los modos: {', '.join(estilo.progresiones)}")
-        plan = planificar(rng, estilo, args.modo)
+        plan = planificar(rng, estilo, args.modo, args.cancion, args.duracion)
         voces = args.voces or list(VOCES)
         if args.coro:
             voces = voces + ["coro"]

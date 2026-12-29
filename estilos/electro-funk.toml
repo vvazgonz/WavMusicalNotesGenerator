@@ -12,6 +12,7 @@ tempo = [100, 114]
 
 [voces]
 contraste = ""  # sin saxofón: la voz sigue en la sección B
+solo = "rhodes"
 bombo = "bombo_electronico"
 arpegio = "secuencia"
 

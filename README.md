@@ -13,6 +13,8 @@ python main.py --modo menor                 # fija la escala: mayor o menor
 python main.py --voces bajo bateria         # solo algunas voces: melodia, acordes, bajo, bateria, coro, arpegio
 python main.py --solista piano              # melodía con otro instrumento de la lista
 python main.py --estilo mio.toml            # usa tu propio estilo
+python main.py --cancion --semilla 42       # canción larga con el tema de esa semilla
+python main.py --duracion 3:00              # canción de unos tres minutos
 python main.py --estilo jazz-funk           # voz, saxofón, Rhodes, bajo eléctrico, batería sincopada y coro
 python main.py --estilo electro-jazz        # saxofón y Rhodes sobre sintetizadores y bombo a negras
 python main.py --estilo electro-funk        # mezcla de los dos anteriores
@@ -24,6 +26,23 @@ python main.py --modo armonicos             # idea original: armónicos de una f
 Cada pieza sortea tonalidad, tempo y progresiones de acordes, y sigue la forma A-A-B-A: un motivo de un compás se presenta, se repite con otro final, contrasta en B con su contorno invertido y regresa adornado. La melodía usa notas del acorde en los tiempos fuertes, prefiere los pasos cortos y termina en la tónica. La acompañan acordes, bajo y batería, que siguen las mismas progresiones y el mismo tempo.
 
 Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y soplo para el saxofón de la melodía (o FM para el piano eléctrico), suma de armónicos para los acordes, Karplus-Strong para el bajo y ruido y barridos para la batería. La mezcla es estéreo, con reverberación y pequeñas imprecisiones que imitan a un intérprete.
+
+## Canciones
+
+Con `--cancion`, la pieza corta de una semilla se convierte en el tema de una canción con intro, solos, puente y final. Las repeticiones varían, y cada sección tiene sus propias voces. `--duracion` repite o recorta las secciones centrales para acercarse al tiempo pedido.
+
+Cada estilo define la suya:
+
+```toml
+[cancion]
+forma = ["intro", "A", "A", "B", "solo", "puente", "A", "final"]
+subida = 2                # semitonos que sube en la última A
+
+[cancion.capas]           # voces de cada sección; sin indicarlo, la A, la B y el solo llevan todas
+intro = ["acordes", "platillo"]
+```
+
+El instrumento de los solos se elige con `solo` en `[voces]`.
 
 ## Crear un estilo
 

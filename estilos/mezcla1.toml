@@ -4,6 +4,7 @@ base = "electro-funk"
 
 [voces]
 contraste = "saxofon"
+solo = "saxofon"
 
 [instrumentos.voz]
 volumen = 0.47

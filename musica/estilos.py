@@ -1,6 +1,6 @@
 """Escalas, forma y lo que define la música de un estilo."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # Semitonos de cada grado respecto a la tónica.
 ESCALAS = {
@@ -18,7 +18,16 @@ ROMANOS = {
 }
 PULSOS_POR_COMPAS = 4
 COMPASES_POR_SECCION = 4
-FORMA = "AABA"
+FORMA = ["A", "A", "B", "A"]  # la de una pieza corta
+
+# Secciones de una canción y, en las que no suenan todas, qué voces las tocan.
+SECCIONES = ["intro", "A", "B", "solo", "puente", "final"]
+CAPAS = {
+    "intro": ["acordes", "platillo"],
+    "puente": ["melodia", "acordes", "bajo", "coro"],
+    "final": ["melodia", "acordes", "bajo", "platillo", "arpegio", "coro"],
+}
+FORMA_CANCION = ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"]
 APROXIMACION = "aproximacion"  # en el bajo: nota vecina de la fundamental siguiente
 
 
@@ -41,4 +50,7 @@ class Estilo:
     platillo: list
     arpegio: list  # (pulso, nota del acorde contando desde la más grave)
     caja_debil: float = 0.7  # fuerza de los golpes de caja fuera del pulso
+    forma: list = field(default_factory=lambda: FORMA_CANCION)  # la de una canción
+    subida: int = 0  # semitonos que sube la canción en su última A
+    capas: dict = field(default_factory=lambda: CAPAS)
     swing: float = 0.5  # punto de la corchea en que cae la segunda semicorchea; 0.5 es recto
