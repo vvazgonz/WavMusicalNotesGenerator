@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.io.wavfile import write
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, fftconvolve, sosfilt
 
 SAMPLERATE = 44100
 
@@ -51,9 +51,18 @@ def onda_aditiva(frecuencia, t):
     return onda / sum(pesos)
 
 
-def ruido(cantidad):
+def onda_fm(frecuencia, t):
+    """Piano eléctrico: brillante al atacar, más suave después y con vibrato al sostener."""
+    velocidad, profundidad = 5.5, 0.004  # Hz del vibrato y desviación relativa del tono
+    vibrato = np.interp(t, [0.25, 0.6], [0, 1]) * onda_senoidal(velocidad, t)
+    fase = 2 * np.pi * frecuencia * t + frecuencia * profundidad / velocidad * vibrato
+    brillo = 0.4 + 1.2 * np.exp(-t / 0.15)
+    return np.sin(fase + brillo * np.sin(fase))
+
+
+def ruido(cantidad, semilla=0):
     # Semilla fija: el mismo golpe suena siempre igual y la pieza es reproducible.
-    return np.random.default_rng(0).uniform(-1, 1, cantidad)
+    return np.random.default_rng(semilla).uniform(-1, 1, cantidad)
 
 
 def cuerda_pulsada(frecuencia, t):
@@ -96,15 +105,25 @@ class Instrumento:
     onda: Callable
     adsr: ADSR
     volumen: float
+    paneo: float = 0  # de -1 (izquierda) a 1 (derecha)
+    reverberacion: float = 0  # proporción que se envía a la sala
+    soltura: float = 0  # segundos de imprecisión típica al tocar
 
 
 INSTRUMENTOS = {
     "senoidal": Instrumento(onda_senoidal, ADSR(0.01, 0.08, 0.6, 0.12), 0.6),
-    "teclado": Instrumento(onda_aditiva, ADSR(0.03, 0.3, 0.6, 0.25), 0.3),
-    "bajo": Instrumento(cuerda_pulsada, ADSR(0.003, 0.1, 0.9, 0.08), 0.8),
-    "bombo": Instrumento(golpe_bombo, ADSR(0.002, 0.22, 0, 0.02), 0.9),
-    "caja": Instrumento(golpe_caja, ADSR(0.001, 0.15, 0, 0.02), 0.5),
-    "platillo": Instrumento(golpe_platillo, ADSR(0.001, 0.05, 0, 0.02), 0.2),
+    "solista": Instrumento(onda_fm, ADSR(0.008, 0.25, 0.6, 0.15), 0.55,
+                           paneo=0.1, reverberacion=0.3, soltura=0.007),
+    "teclado": Instrumento(onda_aditiva, ADSR(0.03, 0.3, 0.6, 0.25), 0.3,
+                           paneo=-0.35, reverberacion=0.4, soltura=0.006),
+    "bajo": Instrumento(cuerda_pulsada, ADSR(0.003, 0.1, 0.9, 0.08), 0.8,
+                        reverberacion=0.04, soltura=0.004),
+    "bombo": Instrumento(golpe_bombo, ADSR(0.002, 0.22, 0, 0.02), 0.9,
+                         reverberacion=0.04, soltura=0.002),
+    "caja": Instrumento(golpe_caja, ADSR(0.001, 0.15, 0, 0.02), 0.5,
+                        paneo=-0.1, reverberacion=0.25, soltura=0.003),
+    "platillo": Instrumento(golpe_platillo, ADSR(0.001, 0.05, 0, 0.02), 0.2,
+                            paneo=0.4, reverberacion=0.1, soltura=0.003),
 }
 
 
@@ -350,7 +369,7 @@ def componer_melodia(rng, plan):
     compases.append([Nota(0, PULSOS_POR_COMPAS, tonica, 1.0)])
     # Cada nota se suelta un poco antes para separarla de la siguiente.
     return [plan.evento(i * PULSOS_POR_COMPAS + nota.pulso, 0.9 * nota.duracion,
-                        plan.frecuencia(nota.grado), nota.intensidad, "senoidal")
+                        plan.frecuencia(nota.grado), nota.intensidad, "solista")
             for i, compas in enumerate(compases) for nota in compas]
 
 
@@ -444,9 +463,21 @@ VOCES = {
 }
 
 
+def humanizar(rng, partitura):
+    """Desvía un poco el momento y la fuerza de cada nota, como haría un intérprete."""
+    humanizada = []
+    for evento in partitura:
+        soltura = INSTRUMENTOS[evento.instrumento].soltura
+        desfase = max(-2 * soltura, min(2 * soltura, rng.gauss(0, soltura)))
+        humanizada.append(replace(evento, inicio=max(0, evento.inicio + desfase),
+                                  intensidad=evento.intensidad * rng.uniform(0.88, 1)))
+    return humanizada
+
+
 def componer_pieza(rng, plan, voces=tuple(VOCES)):
     # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
     partes = {nombre: componer(rng, plan) for nombre, componer in VOCES.items()}
+    partes = {nombre: humanizar(rng, parte) for nombre, parte in partes.items()}
     return [evento for nombre in VOCES if nombre in voces for evento in partes[nombre]]
 
 
@@ -490,6 +521,38 @@ def mezclar(partitura, samplerate=SAMPLERATE):
     return pista
 
 
+def respuesta_de_sala(samplerate=SAMPLERATE, duracion=1.4, retardo=0.02):
+    """Eco de una sala imaginaria: ruido que se apaga, distinto en cada oído."""
+    t = np.arange(int(duracion * samplerate)) / samplerate
+    apagado = 10 ** (-3 * t / duracion)  # cae 60 dB en la duración dada
+    filtro = butter(1, [250, 5000], "bandpass", fs=samplerate, output="sos")
+    canales = []
+    for semilla in (1, 2):
+        canal = sosfilt(filtro, ruido(len(t), semilla)) * apagado
+        canales.append(canal / np.sqrt(np.sum(canal ** 2)))
+    return np.pad(np.column_stack(canales), ((int(retardo * samplerate), 0), (0, 0)))
+
+
+def mezclar_estereo(partitura, samplerate=SAMPLERATE):
+    """Sitúa cada instrumento entre los dos canales y añade la reverberación."""
+    pistas = {nombre: mezclar([e for e in partitura if e.instrumento == nombre], samplerate)
+              for nombre in INSTRUMENTOS}
+    largo = max(len(pista) for pista in pistas.values())
+    directo = np.zeros((largo, 2))
+    envio = np.zeros((largo, 2))
+    for nombre, pista in pistas.items():
+        instrumento = INSTRUMENTOS[nombre]
+        angulo = (instrumento.paneo + 1) * np.pi / 4  # conserva la potencia al panear
+        estereo = np.outer(pista, [np.cos(angulo), np.sin(angulo)])
+        directo[:len(pista)] += estereo
+        envio[:len(pista)] += instrumento.reverberacion * estereo
+    if largo == 0:
+        return directo
+    mezcla = fftconvolve(envio, respuesta_de_sala(samplerate), axes=0)
+    mezcla[:largo] += directo
+    return mezcla
+
+
 def a_int16(pista, pico=0.8):
     """Normaliza la mezcla completa y la convierte una sola vez."""
     maximo = np.max(np.abs(pista), initial=0)
@@ -514,12 +577,12 @@ def main():
     semilla = args.semilla if args.semilla is not None else random.randrange(2**32)
     rng = random.Random(semilla)
     if args.modo == "armonicos":
-        partitura = componer_armonicos(rng)
+        pista = mezclar(componer_armonicos(rng))
     else:
         plan = planificar(rng, args.modo)
         print(plan)
-        partitura = componer_pieza(rng, plan, args.voces or VOCES)
-    write(args.salida, SAMPLERATE, a_int16(mezclar(partitura)))
+        pista = mezclar_estereo(componer_pieza(rng, plan, args.voces or VOCES))
+    write(args.salida, SAMPLERATE, a_int16(pista))
     print(f"Archivo guardado como {args.salida} (semilla: {semilla})")
 
 

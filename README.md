@@ -15,3 +15,5 @@ python main.py --modo armonicos             # idea original: armónicos de una f
 ```
 
 Cada pieza sortea tonalidad, tempo y progresiones de acordes, y sigue la forma A-A-B-A: un motivo de un compás se presenta, se repite con otro final, contrasta en B con su contorno invertido y regresa adornado. La melodía usa notas del acorde en los tiempos fuertes, prefiere los pasos cortos y termina en la tónica. La acompañan acordes, bajo y batería, que siguen las mismas progresiones y el mismo tempo.
+
+Todo el sonido se sintetiza en el propio programa: FM para la melodía, suma de armónicos para los acordes, Karplus-Strong para el bajo y ruido y barridos para la batería. La mezcla es estéreo, con reverberación y pequeñas imprecisiones que imitan a un intérprete.
