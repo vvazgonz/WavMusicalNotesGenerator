@@ -39,6 +39,7 @@ class Instrumento:
     tremolo: float = 0  # profundidad del vaivén entre los dos canales
     catedral: float = 0  # proporción que se envía a una sala mucho mayor
     bombeo: float = 0  # cuánto se aparta con cada golpe de bombo
+    distorsion: float = 0  # la de un amplificador de guitarra por el que pasa todo lo que toca
 
 
 # El del programa original, que no depende del archivo.
@@ -54,10 +55,10 @@ class Orquesta:
 CAMPOS_ADSR = [campo.name for campo in fields(ADSR)]
 
 CAMPOS_OPCIONALES = ["paneo", "reverberacion", "soltura", "nota_mas_aguda", "tremolo",
-                      "catedral", "bombeo"]
+                      "catedral", "bombeo", "distorsion"]
 
 LIMITES = {"sostenido": (0, 1), "paneo": (-1, 1), "nota_mas_aguda": (20, math.inf),
-           "tremolo": (0, 1), "bombeo": (0, 1)}
+           "tremolo": (0, 1), "bombeo": (0, 1), "distorsion": (0, 1)}
 
 
 def leer_instrumento(nombre, datos, ondas):

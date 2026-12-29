@@ -35,6 +35,7 @@ python main.py --estilo salsa               # metales, montuno de piano, clave y
 python main.py --estilo bossa-nova          # flauta, voz y guitarra sincopada
 python main.py --estilo reggae              # melódica, acordes a contratiempo y bajo delante
 python main.py --estilo ambiental           # campana, cuerdas y coro, sin batería
+python main.py --estilo rock                # y rock-and-roll, surf, blues-rock, hard-rock, punk, metal, grunge, balada-rock y rock-progresivo
 python main.py --coro                       # coro celestial en cualquier estilo (--no-coro lo quita)
 python main.py --modo armonicos             # idea original: armónicos de una fundamental
 ```
@@ -115,6 +116,7 @@ python main.py --estilo noche          # si lo guardas en estilos/
 
 - `estilos/pop.toml` es un estilo completo, con cada campo explicado.
 - `instrumentos/biblioteca.toml` reúne los instrumentos disponibles en todos los estilos. También funcionan con `--solista`.
+- `distorsion`, de 0 a 1, pasa un instrumento por un amplificador de guitarra: 0.3 cruje, 0.6 es rock y 0.9, metal.
 - Una voz puede llevar varios instrumentos, que tocan lo mismo a la vez: `melodia = ["saxofon", "flauta"]`. Añadir otro no cambia lo que toca el primero; si la voz queda muy fuerte, baja el `volumen` de cada uno.
 - Una lista que escribas sustituye a la heredada. Para sumar los patrones de otro estilo, usa `[mezcla]`, como en `estilos/electro-funk.toml`.
 - Los acordes van en números romanos. La calidad (`7`, `maj7`, mayúsculas) es solo orientativa: la decide el modo.

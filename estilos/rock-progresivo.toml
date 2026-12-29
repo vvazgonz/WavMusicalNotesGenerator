@@ -1,0 +1,145 @@
+# Rock progresivo: canciones largas, acentos desplazados, órgano, sintetizador y grandes
+# contrastes de fuerza.
+
+base = "rock"
+
+[musica]
+tempo = [104, 128]
+voces_acorde = [1, 5, 9]  # acordes abiertos, que aguantan bien la distorsión
+tonos = [1, 3, 5, 7]
+prob_silencio = 0.18
+celulas = [
+  [0.75, 0.75, 0.5],
+  [0.5, 0.75, 0.75],
+  [0.25, 0.25, 0.5, 1],
+  [0.5, 0.5, 0.5, 0.5],
+  [1.5, 0.5],
+  [2],
+]
+pesos_celulas = [4, 3, 2, 2, 2, 2]
+
+[progresiones]
+mayor = ["I V ii IV", "I iii IV ii", "vi IV I V", "IV I ii vi"]
+menor = ["i VI iv VII", "i III iv VI", "VI VII i v", "i v VI III"]
+dorico = ["i7 IV7 VIImaj7 i7", "i7 ii7 IIImaj7 IV7", "i7 v7 IV7 IIImaj7"]
+
+# El compás siempre tiene cuatro pulsos, pero los acentos lo parten en 3+3+3+3+4 o 3+3+4+3+3.
+[patrones]
+acordes = [
+  [[0, 0.7], [0.75, 0.7], [1.5, 0.7], [2.25, 0.7], [3, 0.95]],
+  [[0, 0.7], [0.75, 0.7], [1.5, 0.95], [2.5, 0.7], [3.25, 0.7]],
+  [[0, 3.9]],
+]
+bajo = [
+  [[0, 0.5, 1], [0.5, 0.25, 8], [0.75, 0.5, 1], [1.25, 0.25, 8], [1.5, 0.5, 5], [2, 0.25, 8],
+   [2.25, 0.5, 1], [2.75, 0.25, 7], [3, 0.5, 5], [3.5, 0.5, "aproximacion"]],
+  [[0, 0.7, 1], [0.75, 0.7, 5], [1.5, 0.5, 8], [2, 0.5, 7], [2.5, 0.7, 5], [3.25, 0.7, 3]],
+]
+bombo = [[0, 0.75, 2.25], [0, 1.5, 2.5, 3.25]]
+caja = [[1.5, 3], [0.75, 2.5]]
+platillo = [
+  [0, 0.5, 0.75, 1.25, 1.5, 2, 2.25, 2.75, 3, 3.5],
+  [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75],
+]
+arpegio = [
+  [[0, 1], [0.25, 2], [0.5, 3], [0.75, 1], [1, 2], [1.25, 3], [1.5, 1], [1.75, 2], [2, 3],
+   [2.25, 1], [2.5, 2], [2.75, 3], [3, 1], [3.25, 2], [3.5, 3], [3.75, 2]],
+  [[0, 1], [0.75, 3], [1.5, 2], [2.25, 3], [3, 1], [3.5, 2]],
+]
+
+[cancion]
+forma = [
+  "intro", "intro", "A", "B", "A", "solo", "solo", "puente", "puente", "B", "solo", "solo",
+  "A", "A", "final",
+]
+subida = 2
+
+[cancion.capas]
+puente = ["melodia", "arpegio", "coro", "campanas"]
+final = ["melodia", "acordes", "arpegio", "bajo", "coro"]
+
+[cancion.dinamica]
+intro = 0.5
+A = 0.7
+B = 0.9
+solo = 0.95
+puente = 0.35
+
+[cancion.intros.secuencia]
+arpegio = 1
+coro = 3
+platillo = 4
+acordes = 5
+bajo = 5
+bateria = 7
+
+[cancion.intros.coro]
+coro = 1
+campanas = 2
+arpegio = 4
+bajo = 5
+acordes = 7
+bateria = 7
+
+[cancion.intros.riff]
+acordes = 1
+bateria = 3
+bajo = 3
+arpegio = 5
+coro = 5
+
+[percusion.campanas]
+instrumento = "campana"
+frecuencia = 880
+patrones = [[], [[0, 0.7]]]
+
+[timbres.sinte]
+armonicos = [1, 0.5, 0.33, 0.25, 0.2, 0.17, 0.14, 0.12, 0.11, 0.1]
+desafinacion = 7
+vibrato = 0.005
+
+[instrumentos.sinte_solista]
+onda = "sinte"
+ataque = 0.01
+decaimiento = 0.2
+sostenido = 0.8
+relajacion = 0.15
+volumen = 0.5
+paneo = -0.1
+reverberacion = 0.3
+catedral = 0.2
+soltura = 0.006
+
+[instrumentos.guitarra_izquierda]
+distorsion = 0.45
+volumen = 0.243
+
+[instrumentos.flauta]
+volumen = 0.4
+
+[instrumentos.organo]
+volumen = 0.2
+paneo = 0.5
+tremolo = 0.35
+
+[instrumentos.coro]
+volumen = 0.1
+
+[instrumentos.campana]
+volumen = 0.2
+catedral = 0.5
+
+[instrumentos.secuencia]
+volumen = 0.35
+bombeo = 0
+
+[instrumentos.guitarra_solista]
+volumen = 0.169
+
+[voces]
+melodia = "guitarra_solista"
+contraste = "flauta"
+solo = "sinte_solista"
+acordes = ["guitarra_izquierda", "organo"]
+arpegio = "secuencia"
+coro = "coro"

@@ -26,6 +26,7 @@
 #   tremolo         de 0 a 1: vaivén entre los dos canales
 #   catedral        de 0 a 1: reverberación larga, de unos 4 segundos
 #   bombeo          de 0 a 1: cuánto se aparta con cada golpe de bombo
+#   distorsion      de 0 a 1: amplificador de guitarra; 0.3 cruje, 0.6 es rock y 0.9, metal
 
 [instrumentos.voz]
 onda = "voz"

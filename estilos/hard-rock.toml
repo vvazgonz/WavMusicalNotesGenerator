@@ -1,0 +1,43 @@
+# Hard rock: riffs con huecos, batería contundente y guitarra solista delante.
+
+base = "rock"
+
+[musica]
+tempo = [96, 118]
+celulas = [[0.75, 0.25, 1], [0.5, 0.5, 1], [0.75, 0.75, 0.5], [1, 0.5, 0.5], [2]]
+pesos_celulas = [3, 3, 3, 2, 1]
+
+[progresiones]
+mayor = ["I IV V I", "I I IV V", "vi V IV V"]
+menor = ["i i VII i", "i VII VI VII", "i III VII i", "i VI VII i"]
+
+[patrones]
+acordes = [
+  [[0, 0.45], [0.75, 0.2], [1.5, 0.45], [2, 0.45], [2.75, 0.2], [3.25, 0.7]],
+  [[0, 0.7], [1, 0.2], [1.25, 0.7], [2.5, 0.45], [3, 0.2], [3.25, 0.7]],
+]
+bajo = [
+  [[0, 0.5, 1], [0.75, 0.25, 1], [1.5, 0.5, 1], [2, 0.5, 1], [2.75, 0.25, 7], [3.25, 0.75, 1]],
+  [[0, 0.7, 1], [1, 0.25, 1], [1.25, 0.7, 1], [2.5, 0.5, 5], [3, 0.25, 7], [3.25, 0.75, 1]],
+]
+bombo = [[0, 0.75, 2, 2.75], [0, 1.25, 2.5]]
+platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], [0, 1, 2, 3]]
+
+[instrumentos.guitarra_izquierda]
+distorsion = 0.65
+volumen = 0.177
+
+[instrumentos.guitarra_derecha]
+distorsion = 0.65
+volumen = 0.118
+
+[instrumentos.guitarra_solista]
+volumen = 0.19
+
+[instrumentos.caja]
+volumen = 1.1
+decaimiento = 0.24
+reverberacion = 0.4
+
+[voces]
+contraste = ["voz", "guitarra_solista"]

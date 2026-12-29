@@ -1,0 +1,50 @@
+# Rock and roll de los 50: piano, saxofón, guitarra casi limpia y bajo que camina.
+
+base = "rock"
+
+[musica]
+tempo = [152, 176]
+voces_acorde = [1, 3, 5]
+
+[progresiones]
+mayor = ["I I IV I", "I IV I V", "IV IV I I", "I vi IV V"]
+menor = ["i i iv i", "i iv i v", "i VI iv v"]
+
+[patrones]
+acordes = [
+  [[0.5, 0.35], [1.5, 0.35], [2.5, 0.35], [3.5, 0.35]],
+  [[0, 0.4], [0.5, 0.4], [1, 0.4], [1.5, 0.4], [2, 0.4], [2.5, 0.4], [3, 0.4], [3.5, 0.4]],
+]
+bajo = [
+  [[0, 0.95, 1], [1, 0.95, 3], [2, 0.95, 5], [3, 0.95, 6]],
+  [[0, 0.95, 1], [1, 0.95, 5], [2, 0.95, 6], [3, 0.95, "aproximacion"]],
+]
+bombo = [[0, 2], [0, 2, 2.5]]
+caja = [[1, 3], [1, 3, 3.5]]
+
+[cancion]
+subida = 1
+
+[timbres.crujido]
+armonicos = [0.7, 0.8, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25, 0.2, 0.15, 0.1]
+resonancias = [[700, 500, 0.8], [2400, 900, 0.9]]
+apagado = 2
+apagado_agudos = 0.4
+
+[instrumentos.guitarra_cincuenta]
+distorsion = 0.25
+base = "guitarra_solista"
+onda = "crujido"
+relajacion = 0.08
+volumen = 0.445
+
+[instrumentos.piano]
+volumen = 0.35
+paneo = -0.3
+
+[voces]
+melodia = "saxofon"
+contraste = "guitarra_cincuenta"
+solo = ["guitarra_cincuenta", "saxofon"]
+acordes = "piano"
+bajo = "bajo"

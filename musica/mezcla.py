@@ -1,7 +1,7 @@
 """Convierte la partitura en audio: síntesis, efectos y mezcla."""
 
 import numpy as np
-from scipy.signal import butter, oaconvolve, sosfilt
+from scipy.signal import butter, oaconvolve, resample_poly, sosfilt
 
 from .ondas import onda_senoidal, ruido
 
@@ -67,6 +67,30 @@ def aplicar_bombeo(estereo, profundidad, golpes, samplerate):
     return estereo * ganancia[:, None]
 
 
+def amplificar(pista, distorsion, samplerate):
+    """Amplificador de guitarra: satura la suma de las notas y la pasa por un altavoz.
+
+    Al saturar el acorde entero, y no cada nota, aparecen los tonos que lo hacen rugir.
+    """
+    ganancia = 40 ** distorsion
+    # Sin tanto grave antes de saturar, los acordes no se emborronan.
+    entrada = sosfilt(butter(1, 180, "highpass", fs=samplerate, output="sos"), pista)
+    # Con cuatro veces más muestras, los armónicos nuevos no rebotan como notas falsas. Por
+    # bloques, con un margen que después se descarta, para no ocupar tanta memoria.
+    saturada, bloque, margen = np.zeros(len(pista)), 2 ** 19, 256
+    for inicio in range(0, len(pista), bloque):
+        desde = max(0, inicio - margen)
+        tramo = resample_poly(entrada[desde:inicio + bloque + margen], 4, 1)
+        # El desplazamiento da una asimetría como la de una válvula.
+        tramo = resample_poly(np.tanh(ganancia * tramo + 0.25) - np.tanh(0.25), 1, 4)
+        parte = tramo[inicio - desde:inicio - desde + bloque]
+        saturada[inicio:inicio + bloque] = parte[:len(pista) - inicio]
+    caja = butter(2, [110, 5000], "bandpass", fs=samplerate, output="sos")
+    presencia = butter(1, [1500, 3500], "bandpass", fs=samplerate, output="sos")
+    saturada = sosfilt(caja, saturada)
+    return saturada + 1.8 * sosfilt(presencia, saturada)
+
+
 def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
     """Sitúa cada instrumento entre los dos canales y añade la reverberación."""
     if not partitura:
@@ -86,6 +110,9 @@ def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
     for nombre in [nombre for nombre in instrumentos if nombre in por_instrumento]:
         instrumento = instrumentos[nombre]
         pista = mezclar(por_instrumento[nombre], {nombre: instrumento}, samplerate)
+        if instrumento.distorsion:
+            volumen = instrumento.volumen or 1  # el volumen regula la salida, no la saturación
+            pista = volumen * amplificar(pista / volumen, instrumento.distorsion, samplerate)
         angulo = (instrumento.paneo + 1) * np.pi / 4  # conserva la potencia al panear
         estereo = np.outer(pista, [np.cos(angulo), np.sin(angulo)])
         if instrumento.tremolo:

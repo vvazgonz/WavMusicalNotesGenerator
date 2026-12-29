@@ -1,0 +1,56 @@
+# Punk: muy rápido, corcheas sin descanso y canciones cortas sin apenas solos.
+
+base = "rock"
+
+[musica]
+tempo = [172, 198]
+prob_silencio = 0.12
+celulas = [[0.5, 0.5, 0.5, 0.5], [1, 1], [1, 0.5, 0.5], [0.5, 0.5, 1]]
+pesos_celulas = [3, 3, 3, 3]
+
+[progresiones]
+mayor = ["I IV V V", "I V vi IV", "I IV I V"]
+menor = ["i VI VII VII", "i VII VI VII", "i III VII iv"]
+
+[patrones]
+acordes = [
+  [[0, 0.45], [0.5, 0.45], [1, 0.45], [1.5, 0.45], [2, 0.45], [2.5, 0.45], [3, 0.45], [3.5, 0.45]],
+]
+bajo = [
+  [[0, 0.5, 1], [0.5, 0.5, 1], [1, 0.5, 1], [1.5, 0.5, 1], [2, 0.5, 1], [2.5, 0.5, 1],
+   [3, 0.5, 1], [3.5, 0.5, 1]],
+]
+bombo = [[0, 1.5, 2], [0, 2, 2.5]]
+caja = [[1, 3]]
+
+[cancion]
+forma = ["intro", "A", "A", "B", "A", "B", "puente", "A", "B", "A", "final"]
+subida = 0
+
+[cancion.capas]
+puente = ["melodia", "bajo", "bateria"]
+final = ["melodia", "acordes", "bajo", "bateria"]
+
+[cancion.dinamica]
+A = 0.9
+B = 1
+puente = 0.7
+final = 1
+
+[instrumentos.voz]
+ataque = 0.015
+reverberacion = 0.15
+
+[instrumentos.guitarra_izquierda]
+distorsion = 0.72
+volumen = 0.163
+
+[instrumentos.guitarra_derecha]
+distorsion = 0.72
+volumen = 0.115
+
+[instrumentos.guitarra_solista]
+volumen = 0.154
+
+[voces]
+contraste = ["voz", "guitarra_solista"]

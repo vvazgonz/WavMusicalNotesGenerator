@@ -1,0 +1,52 @@
+# Surf rock: guitarra limpia y brillante con mucha reverberación, en modo menor o mayor.
+
+base = "rock"
+
+[musica]
+tempo = [148, 168]
+voces_acorde = [1, 3, 5]
+prob_silencio = 0.12
+celulas = [[0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 1], [0.25, 0.25, 0.25, 0.25, 1], [1.5, 0.5]]
+pesos_celulas = [4, 3, 2, 2]
+
+[progresiones]
+mayor = ["I vi IV V", "I IV V IV", "I IV I V"]
+menor = ["i VII VI v", "i iv i v", "i VI VII i"]
+
+[patrones]
+acordes = [[[0, 0.4], [0.5, 0.3], [1, 0.3], [1.5, 0.4], [2, 0.3], [2.5, 0.4], [3, 0.3], [3.5, 0.3]]]
+bajo = [
+  [[0, 0.5, 1], [0.5, 0.5, 1], [1, 0.5, 5], [1.5, 0.5, 5], [2, 0.5, 8], [2.5, 0.5, 8],
+   [3, 0.5, 5], [3.5, 0.5, 5]],
+]
+bombo = [[0, 2], [0, 1.5, 2]]
+caja = [[1, 1.5, 3]]  # el golpe doble del surf
+
+[timbres.puente]
+armonicos = [1, 0.8, 0.7, 0.55, 0.4, 0.35, 0.25, 0.2, 0.12, 0.1]
+resonancias = [[1100, 700, 1], [3200, 900, 0.8]]
+apagado = 1.8
+apagado_agudos = 0.35
+
+[instrumentos.guitarra_surf]
+distorsion = 0.08
+base = "guitarra_solista"
+onda = "puente"
+ataque = 0.002
+reverberacion = 0.6
+catedral = 0.3
+tremolo = 0.25
+volumen = 0.574
+
+[instrumentos.guitarra_ritmo]
+base = "guitarra_surf"
+volumen = 0.4
+paneo = -0.5
+reverberacion = 0.4
+catedral = 0.1
+
+[voces]
+melodia = "guitarra_surf"
+contraste = "saxofon"
+solo = "guitarra_surf"
+acordes = "guitarra_ritmo"
