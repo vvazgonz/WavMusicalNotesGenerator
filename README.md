@@ -103,6 +103,35 @@ python main.py --estilo noche          # si lo guardas en estilos/
 
 Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el instrumento tiene un límite agudo. Cambiar progresiones o patrones, sí.
 
+## Crear un timbre
+
+Los sonidos también se pueden describir en el estilo, sin programar:
+
+```toml
+[timbres.cristal]
+parciales = [[1, 1], [2.8, 0.4], [5.4, 0.2]]   # [múltiplo de la frecuencia, peso]
+apagado = 2                                    # segundos en que se extingue
+
+[timbres.mi_caja]
+muestra = "sonidos/caja.wav"                   # junto al archivo del estilo
+
+[instrumentos.cristal]
+base = "campana"                               # envolvente, volumen, reverberación...
+onda = "cristal"
+
+[instrumentos.mi_caja]
+base = "caja"
+onda = "mi_caja"
+
+[voces]
+melodia = "cristal"
+caja = "mi_caja"
+```
+
+Con `nota = "La4"`, una muestra se afina a cada nota; sin ella suena siempre igual, como conviene a la percusión. Al final de `instrumentos/biblioteca.toml` están todos los ajustes y tres ejemplos: `campana`, `marimba` y `cuerdas`.
+
+Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes redistribuirlos.
+
 ## Código
 
 - `main.py`: opciones de la línea de comandos.
@@ -112,7 +141,9 @@ Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el i
 - `musica/melodia.py` y `musica/acompanamiento.py`: composición de cada voz.
 - `musica/pieza.py`: reparto entre instrumentos y humanización.
 - `musica/partitura.py`: el evento, la nota que comparten composición y sonido.
-- `musica/ondas.py`: síntesis de cada timbre.
+- `musica/ondas.py`: síntesis de los timbres incluidos.
+- `musica/timbres.py`: timbres descritos en los TOML y muestras.
+- `musica/comprobar.py`: comprobaciones comunes.
 - `musica/orquesta.py`: instrumentos y comprobación de sus datos.
 - `musica/mezcla.py`: efectos y estéreo.
 - `musica/salida.py`: guardado en cada formato.

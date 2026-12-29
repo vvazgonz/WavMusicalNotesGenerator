@@ -6,12 +6,15 @@ from dataclasses import fields
 from pathlib import Path
 
 from .acompanamiento import BATERIA
+from .comprobar import es_lista, es_numero, exigir
 from .estilos import (
     APROXIMACION, CAPAS, COMPASES_POR_SECCION, DINAMICA, ESCALAS, Estilo, PULSOS_POR_COMPAS,
     SECCIONES,
 )
+from .ondas import ONDAS
 from .orquesta import Orquesta, leer_instrumento
 from .pieza import VOCES, VOCES_ASIGNABLES
+from .timbres import FUENTES, leer_timbre
 
 CARPETA = Path(__file__).parent.parent
 BIBLIOTECA = CARPETA / "instrumentos" / "biblioteca.toml"
@@ -22,7 +25,8 @@ CANCION = ["forma", "subida", "intros", "capas", "dinamica"]
 AJUSTES = [campo.name for campo in fields(Estilo)
            if campo.name not in ("progresiones", *PATRONES, *CANCION)]
 TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
-          "cancion": CANCION, "voces": VOCES_ASIGNABLES, "instrumentos": None}
+          "cancion": CANCION, "voces": VOCES_ASIGNABLES, "timbres": None,
+          "instrumentos": None}
 NUMERALES = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
 
 
@@ -56,19 +60,40 @@ def leer_toml(ruta, sueltas=()):
     return datos
 
 
-def heredar_instrumentos(heredados, propios):
-    """Completa cada instrumento con su base o, si no la indica, con el heredado de igual nombre."""
-    instrumentos = dict(heredados)
+def heredar(tabla, heredados, propios):
+    """Completa cada elemento con su base o, si no la indica, con el heredado de igual nombre."""
+    elementos = dict(heredados)
     for nombre, datos in propios.items():
-        if not isinstance(datos, dict):
-            raise ValueError(f"'{nombre}' debe ser una tabla: [instrumentos.{nombre}]")
+        exigir(isinstance(datos, dict), nombre, f"una tabla: [{tabla}.{nombre}]")
         base = datos.get("base", nombre)
-        if "base" in datos and base not in list(instrumentos):
+        if "base" in datos and base not in list(elementos):
             raise ValueError(f"'{nombre}' se basa en {base!r}, que no existe; "
-                             f"hay: {', '.join(instrumentos)}")
+                             f"hay: {', '.join(elementos)}")
         cambios = {campo: valor for campo, valor in datos.items() if campo != "base"}
-        instrumentos[nombre] = instrumentos.get(base, {}) | cambios
-    return instrumentos
+        elementos[nombre] = elementos.get(base, {}) | cambios
+    return elementos
+
+
+def situar_timbres(timbres, carpeta):
+    """Anota dónde buscar las muestras, y descarta lo heredado si cambia el tipo de timbre."""
+    situados = {}
+    for nombre, datos in timbres.items():
+        exigir(isinstance(datos, dict), nombre, f"una tabla: [timbres.{nombre}]")
+        exigir("carpeta" not in datos, nombre, "un timbre sin 'carpeta'; indícala en 'muestra'")
+        situados[nombre] = datos | ({"carpeta": str(carpeta)} if "muestra" in datos else {})
+    return situados
+
+
+def heredar_timbres(heredados, propios):
+    timbres = heredar("timbres", heredados, propios)
+    for nombre, datos in propios.items():
+        propias = [fuente for fuente in FUENTES if fuente in datos]
+        if propias and "base" not in datos:
+            timbres[nombre] = datos
+        elif propias:
+            sobran = [fuente for fuente in FUENTES if fuente not in propias]
+            timbres[nombre] = {c: v for c, v in timbres[nombre].items() if c not in sobran}
+    return timbres
 
 
 def unir(unos, otros):
@@ -110,6 +135,7 @@ def resolver(estilo, cadena=()):
         datos = resolver(propios["base"], cadena)
     else:
         datos = {tabla: {} for tabla in TABLAS} | leer_toml(BIBLIOTECA)
+        datos["timbres"] = situar_timbres(datos["timbres"], BIBLIOTECA.parent)
     if "mezcla" in propios:
         sumar_patrones(datos, propios["mezcla"], cadena)
     for tabla in ("capas", "dinamica"):
@@ -117,25 +143,14 @@ def resolver(estilo, cadena=()):
             propios["cancion"][tabla] = datos["cancion"].get(tabla, {}) | propia
     for tabla in ("musica", "progresiones", "patrones", "cancion", "voces"):
         datos[tabla] = datos[tabla] | propios.get(tabla, {})
-    datos["instrumentos"] = heredar_instrumentos(datos["instrumentos"],
-                                                 propios.get("instrumentos", {}))
+    timbres = situar_timbres(propios.get("timbres", {}), ruta.parent)
+    datos["timbres"] = heredar_timbres(datos["timbres"], timbres)
+    datos["instrumentos"] = heredar("instrumentos", datos["instrumentos"],
+                                    propios.get("instrumentos", {}))
     return datos
 
 
 # --- Comprobación ----------------------------------------------------------
-
-def exigir(condicion, donde, que):
-    if not condicion:
-        raise ValueError(f"'{donde}' debe ser {que}")
-
-
-def es_numero(valor, minimo, maximo):
-    return type(valor) in (int, float) and minimo <= valor <= maximo
-
-
-def es_lista(valor, comprobar, minimo=1):
-    return isinstance(valor, list) and len(valor) >= minimo and all(map(comprobar, valor))
-
 
 def es_grado(valor, maximo=14):
     return type(valor) is int and 1 <= valor <= maximo
@@ -284,7 +299,11 @@ def leer_musica(datos):
 
 
 def leer_orquesta(datos, solista, coro):
-    instrumentos = {nombre: leer_instrumento(nombre, valores)
+    timbres = datos["timbres"]
+    if repetidos := [nombre for nombre in timbres if nombre in ONDAS]:
+        raise ValueError(f"ya existe una onda llamada {repetidos[0]}; cambia el nombre del timbre")
+    ondas = ONDAS | {nombre: leer_timbre(nombre, valores) for nombre, valores in timbres.items()}
+    instrumentos = {nombre: leer_instrumento(nombre, valores, ondas)
                     for nombre, valores in datos["instrumentos"].items()}
     voces = dict(datos["voces"])
     if solista:

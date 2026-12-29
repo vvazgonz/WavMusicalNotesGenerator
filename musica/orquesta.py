@@ -6,7 +6,7 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 
-from .ondas import ONDAS, onda_senoidal
+from .ondas import onda_senoidal
 
 
 @dataclass(frozen=True)
@@ -60,15 +60,15 @@ LIMITES = {"sostenido": (0, 1), "paneo": (-1, 1), "nota_mas_aguda": (20, math.in
            "tremolo": (0, 1), "bombeo": (0, 1)}
 
 
-def leer_instrumento(nombre, datos):
+def leer_instrumento(nombre, datos, ondas):
     obligatorios = ["onda", *CAMPOS_ADSR, "volumen"]
     if faltan := [campo for campo in obligatorios if campo not in datos]:
         raise ValueError(f"a '{nombre}' le falta: {', '.join(faltan)}")
     if sobran := [campo for campo in datos if campo not in obligatorios + CAMPOS_OPCIONALES]:
         raise ValueError(f"'{nombre}' tiene campos desconocidos: {', '.join(sobran)}")
-    if datos["onda"] not in list(ONDAS):
+    if datos["onda"] not in list(ondas):
         raise ValueError(f"'{nombre}' usa la onda desconocida {datos['onda']!r}; "
-                         f"hay: {', '.join(ONDAS)}")
+                         f"hay: {', '.join(ondas)}")
     numeros = {campo: valor for campo, valor in datos.items() if campo != "onda"}
     for campo, valor in numeros.items():
         minimo, maximo = LIMITES.get(campo, (0, math.inf))
@@ -76,4 +76,4 @@ def leer_instrumento(nombre, datos):
             rango = f"entre {minimo} y {maximo}" if maximo < math.inf else f"desde {minimo}"
             raise ValueError(f"'{campo}' de '{nombre}' debe ser un número {rango}")
     adsr = ADSR(**{campo: numeros.pop(campo) for campo in CAMPOS_ADSR})
-    return Instrumento(ONDAS[datos["onda"]], adsr, **numeros)
+    return Instrumento(ondas[datos["onda"]], adsr, **numeros)

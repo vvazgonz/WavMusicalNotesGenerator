@@ -4,3 +4,6 @@ __pycache__/
 *.ogg
 *.mp3
 .venv/
+# Las muestras de los estilos sí se guardan
+!estilos/**/*.wav
+!instrumentos/**/*.wav
