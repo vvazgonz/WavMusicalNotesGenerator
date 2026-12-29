@@ -48,5 +48,12 @@ volumen = 0.235
 distorsion = 0.45
 volumen = 0.205
 
+[instrumentos.guitarra_respuesta]
+base = "guitarra_solista"
+distorsion = 0.35
+volumen = 0.17
+paneo = 0.45
+
 [voces]
 acordes = ["guitarra_izquierda", "organo"]
+respuesta = "guitarra_respuesta"  # contesta a la voz

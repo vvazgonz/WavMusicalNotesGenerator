@@ -27,8 +27,8 @@ menor = [
   "i VI iv v",
 ]
 
-# Patrones de un compás de cuatro pulsos (del 0 al 3.99). Cada pieza sortea uno para las
-# secciones A y otro para la B.
+# Patrones de un compás de cuatro pulsos (del 0 al 3.99), o de dos (hasta el 7.99). Cada pieza
+# sortea uno para las secciones A y otro para la B.
 [patrones]
 # [pulso, duración]
 acordes = [[[0, 4]], [[0, 2], [2, 2]], [[0, 1.5], [1.5, 2.5]], [[1, 1], [3, 1]]]
@@ -95,7 +95,9 @@ climax = 1
 
 # Qué instrumento toca cada voz; una voz ausente, o con "", calla.
 # Existen melodia, contraste (la melodía en la sección B), solo, acordes, bajo, arpegio, coro,
-# bombo, caja y platillo. Una lista, como ["saxofon", "flauta"], hace que toquen a la vez.
+# bombo, caja, platillo, remate (un plato al cambiar de sección) y respuesta (una segunda
+# melodía que contesta a la primera). Una lista, como ["saxofon", "flauta"], hace que toquen a
+# la vez.
 [voces]
 melodia = "saxofon"
 solo = "piano"

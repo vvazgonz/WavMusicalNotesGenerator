@@ -19,7 +19,7 @@ python main.py --listar                     # estilos, voces, intros e instrumen
 python main.py                              # pieza nueva; muestra su semilla
 python main.py --semilla 42 --salida a.wav  # repite siempre la misma pieza
 python main.py --modo menor                 # fija la escala: mayor o menor
-python main.py --voces bajo bateria         # solo algunas voces: melodia, acordes, bajo, bateria, coro, arpegio
+python main.py --voces bajo bateria         # solo algunas voces: melodia, respuesta, acordes, bajo, bateria, coro, arpegio
 python main.py --solista piano              # melodía con otro instrumento de la lista
 python main.py --estilo mio.toml            # usa tu propio estilo
 python main.py --cancion --semilla 42       # canción larga con el tema de esa semilla
@@ -121,6 +121,18 @@ python main.py --estilo noche          # si lo guardas en estilos/
 - Una lista que escribas sustituye a la heredada. Para sumar los patrones de otro estilo, usa `[mezcla]`, como en `estilos/electro-funk.toml`.
 - Los acordes van en números romanos. La calidad (`7`, `maj7`, mayúsculas) es solo orientativa: la decide el modo.
 - Si algo está mal escrito, el programa dice qué y no genera nada.
+
+Dos voces opcionales dan más vida a un estilo:
+
+```toml
+[voces]
+remate = "plato"           # un plato al cambiar de sección y al final
+respuesta = "saxofon"      # segunda melodía, que contesta en los huecos de la primera
+```
+
+El remate suena donde la batería. La respuesta calla en la primera A y en los solos; en una intro o en las capas, hay que nombrarla.
+
+Los patrones duran un compás, con pulsos de 0 a 3.99, o dos, si alguno pasa de 4: `bombo = [[0, 2, 4, 5.5, 6]]`.
 
 Además de `bombo`, `caja` y `platillo`, un estilo puede añadir las piezas de percusión que quiera:
 

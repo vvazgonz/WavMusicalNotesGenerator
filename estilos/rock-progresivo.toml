@@ -136,6 +136,11 @@ bombeo = 0
 [instrumentos.guitarra_solista]
 volumen = 0.169
 
+[instrumentos.sinte_respuesta]
+base = "sinte_solista"
+volumen = 0.3
+paneo = -0.45
+
 [voces]
 melodia = "guitarra_solista"
 contraste = "flauta"
@@ -143,3 +148,4 @@ solo = "sinte_solista"
 acordes = ["guitarra_izquierda", "organo"]
 arpegio = "secuencia"
 coro = "coro"
+respuesta = "sinte_respuesta"

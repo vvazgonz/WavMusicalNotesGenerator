@@ -5,12 +5,15 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from .estilos import PULSOS_POR_COMPAS
+from .estilos import COMPASES_POR_SECCION, PULSOS_POR_COMPAS
 from .partitura import Evento
 
 GRADOS_MELODIA = range(-2, 10)  # desde algo por debajo de la tónica hasta la décima
 PESOS_INTERVALO = [1, 6, 3, 1.5, 1]  # según los grados de distancia: 0, 1, 2, 3, 4
 SALTO_GRANDE = 3
+GRADOS_RESPUESTA = range(-5, 7)  # algo por debajo de la melodía, para no taparla
+HUECO_MINIMO = 1.5  # pulsos sin notas nuevas en los que cabe una respuesta
+PROB_RESPUESTA = 0.9
 
 
 def grados_del_acorde(estilo, acorde):
@@ -201,6 +204,69 @@ def componer_melodia(rng, plan):
     return [plan.evento(i * PULSOS_POR_COMPAS + nota.pulso, 0.9 * nota.duracion,
                         plan.frecuencia(nota.grado), nota.intensidad)
             for i, compas in enumerate(compases) for nota in compas]
+
+
+def contestar(azar, plan, previas, inicio, fin, solo_acorde):
+    """Imita el ritmo y el contorno de las últimas notas, o los refleja, y acaba en el acorde."""
+    pulsos, grados = zip(*previas)
+    ritmo = [min(1, max(0.25, b - a)) for a, b in zip(pulsos, pulsos[1:])] or [0.5]
+    pasos = [b - a for a, b in zip(grados, grados[1:])] or [-1]
+    sentido = azar.choice([1, -1])
+    notas, grado, pulso = [], grados[-1] - 2, inicio
+    while pulso + ritmo[len(notas) % len(ritmo)] <= fin and len(notas) < 5:
+        i = len(notas)
+        duracion = ritmo[i % len(ritmo)]
+        acorde = plan.acordes[int(pulso // PULSOS_POR_COMPAS)]
+        es_ultima = pulso + duracion + ritmo[(i + 1) % len(ritmo)] > fin or i == 4
+        candidatos = [g for g in GRADOS_RESPUESTA if not notas or g != notas[-1][2]]
+        if solo_acorde or pulso % 1 == 0 or i == 0 or es_ultima:
+            candidatos = [g for g in candidatos if (g - acorde) % 7 in plan.estilo.tonos]
+        grado += sentido * pasos[i % len(pasos)] if i else 0
+        grado = min(candidatos, key=lambda g: abs(g - grado))
+        notas.append((pulso, duracion, grado, 0.9 if i == 0 else 0.75))
+        pulso += duracion
+    return notas if len(notas) > 1 else []
+
+
+def buscar_huecos(notas, inicio):
+    """Tramos de una sección donde cabe una respuesta, y si suena a la vez que la melodía."""
+    fin = inicio + COMPASES_POR_SECCION * PULSOS_POR_COMPAS
+    huecos = []
+    for (pulso, _), (siguiente, _) in zip(notas, notas[1:]):
+        if inicio <= pulso < fin and siguiente - pulso >= HUECO_MINIMO:
+            espera = 1 if siguiente - pulso >= 2.5 else 0.5
+            huecos.append((pulso + espera, min(siguiente, fin), False))
+    # Si la melodía apenas respira, se la acompaña en el final de cada media sección.
+    for final in (inicio + 2 * PULSOS_POR_COMPAS, fin):
+        if not any(final - 2 * PULSOS_POR_COMPAS <= hueco[0] < final for hueco in huecos):
+            huecos.append((final - 2, final, True))
+    return sorted(huecos)
+
+
+def componer_respuesta(plan, melodia):
+    """Segunda melodía, que contesta en los huecos de la primera.
+
+    Calla en la primera A, para que se oiga el tema solo, y en los solos.
+    """
+    azar = random.Random(repr((plan.tonica, plan.tempo, "respuesta")))
+    grado_de = {round(plan.frecuencia(g), 4): g for g in range(-14, 22)}
+    notas = [(round(4 * e.inicio * plan.tempo / 60) / 4, grado_de[round(e.frecuencia, 4)])
+             for e in melodia]
+    primera_a = plan.forma.index("A")
+    partitura = []
+    for seccion, nombre in enumerate(plan.forma):
+        if seccion == primera_a or nombre == "solo":
+            continue
+        for inicio, fin, a_la_vez in buscar_huecos(
+                notas, seccion * COMPASES_POR_SECCION * PULSOS_POR_COMPAS):
+            previas = [nota for nota in notas if nota[0] < inicio][-4:]
+            if not previas or azar.random() > PROB_RESPUESTA:
+                continue
+            partitura += [plan.evento(pulso, 0.9 * duracion, plan.frecuencia(grado), fuerza,
+                                      "respuesta")
+                          for pulso, duracion, grado, fuerza
+                          in contestar(azar, plan, previas, inicio, fin, a_la_vez)]
+    return partitura
 
 
 def componer_armonicos(rng, cantidad=50, duracion=0.35):

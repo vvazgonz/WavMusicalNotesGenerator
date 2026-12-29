@@ -114,3 +114,4 @@ contraste = "guitarra_solista"
 solo = "guitarra_solista"
 acordes = ["guitarra_izquierda", "guitarra_derecha"]
 bajo = "bajo_electrico"
+remate = "plato"

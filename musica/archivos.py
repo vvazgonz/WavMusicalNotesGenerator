@@ -13,9 +13,10 @@ from .estilos import (
 )
 from .ondas import ONDAS
 from .orquesta import Orquesta, leer_instrumento
-from .pieza import VOCES, VOCES_ASIGNABLES
+from .pieza import VOCES, VOCES_ASIGNABLES, VOCES_PEDIBLES
 from .timbres import FUENTES, leer_timbre
 
+PULSOS_POR_PATRON = 2 * PULSOS_POR_COMPAS  # un patrón dura uno o dos compases
 CARPETA = Path(__file__).parent.parent
 BIBLIOTECA = CARPETA / "instrumentos" / "biblioteca.toml"
 CARPETA_ESTILOS = CARPETA / "estilos"
@@ -158,7 +159,7 @@ def es_grado(valor, maximo=14):
 
 
 def es_pulso(valor):
-    return es_numero(valor, 0, PULSOS_POR_COMPAS) and valor < PULSOS_POR_COMPAS
+    return es_numero(valor, 0, PULSOS_POR_PATRON) and valor < PULSOS_POR_PATRON
 
 
 def es_duracion(valor):
@@ -215,7 +216,7 @@ def leer_patrones(datos, notas_acorde):
         exigir(es_lista(patrones.get(clave), lambda patron: es_lista(patron, comprobar, 0),
                         minimo=0 if clave == "arpegio" else 1),
                clave, f"una lista de patrones, y cada patrón una lista de {forma}, "
-                      f"con pulsos de 0 a menos de {PULSOS_POR_COMPAS}")
+                      f"con pulsos de 0 a menos de {PULSOS_POR_PATRON}")
     patrones["bajo"] = [[(p, d, g if g == APROXIMACION else g - 1) for p, d, g in patron]
                         for patron in patrones["bajo"]]
     patrones["arpegio"] = [[(p, nota - 1) for p, nota in patron] for patron in patrones["arpegio"]]
@@ -248,7 +249,7 @@ def leer_percusion(datos):
         exigir(es_lista(pieza["patrones"], lambda patron: es_lista(patron, es_golpe, 0)),
                f"patrones de {nombre}",
                "una lista de patrones, y cada patrón una lista de pulsos o de [pulso, fuerza], "
-               f"con pulsos de 0 a menos de {PULSOS_POR_COMPAS} y fuerza de 0.05 a 1")
+               f"con pulsos de 0 a menos de {PULSOS_POR_PATRON} y fuerza de 0.05 a 1")
         frecuencia = pieza.get("frecuencia", 200)
         exigir(es_numero(frecuencia, 20, 10000), f"frecuencia de {nombre}",
                "un número de 20 a 10000")
@@ -282,7 +283,7 @@ def leer_cancion(datos, percusion):
     exigir(type(subida) is int and 0 <= subida <= 6, "subida", "un número entero de 0 a 6")
     capas = cancion.get("capas", {})
     exigir(isinstance(capas, dict), "capas", "una tabla: [cancion.capas]")
-    voces = [*VOCES, *BATERIA, *percusion]
+    voces = [*VOCES_PEDIBLES, *BATERIA, "remate", *percusion]
     if "intros" in cancion:
         leer_intros(cancion["intros"], voces)
     exigir("intro" not in capas, "intro", "una de [cancion.intros], no de [cancion.capas]")

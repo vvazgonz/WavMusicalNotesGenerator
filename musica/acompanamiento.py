@@ -6,6 +6,7 @@ from .estilos import APROXIMACION, COMPASES_POR_SECCION, PULSOS_POR_COMPAS
 
 # Hz de cada golpe: tono final del bombo, cuerpo de la caja, corte del platillo.
 BATERIA = {"bombo": 50, "caja": 180, "platillo": 7000}
+PLATO = 300  # Hz; el parcial más grave del que remata las secciones
 # Fuerza del coro: en las A calla la primera vez y luego crece.
 CORO_EN_A = [0, 0.6, 0.85]
 CORO_POR_SECCION = {"intro": 0.8, "B": 1, "solo": 0.5, "puente": 1, "final": 0.7}
@@ -49,11 +50,24 @@ def enlazar_acordes(plan):
     return enlazados
 
 
+def partir_patron(patron):
+    """Los compases de un patrón: dos si algún pulso pasa del primero."""
+    compases = [[], []]
+    for golpe in patron:
+        pulso, *resto = golpe if isinstance(golpe, (list, tuple)) else [golpe]
+        compas, pulso = divmod(pulso, PULSOS_POR_COMPAS)
+        compases[int(compas)].append((pulso, *resto) if resto else pulso)
+    return compases if compases[1] else compases[:1]
+
+
 def patrones_por_compas(rng, plan, patrones):
-    """Un patrón para B y el puente, y otro para el resto, repetidos compás a compás."""
+    """Un patrón para B y el puente, y otro para el resto, repetidos en cada sección."""
     principal, contraste = rng.sample(patrones, 2) if len(patrones) > 1 else patrones * 2
-    return [contraste if nombre in ("B", "puente") else principal
-            for nombre in plan.forma for _ in range(COMPASES_POR_SECCION)]
+    repetidos = []
+    for nombre in plan.forma:
+        compases = partir_patron(contraste if nombre in ("B", "puente") else principal)
+        repetidos += [compases[i % len(compases)] for i in range(COMPASES_POR_SECCION)]
+    return repetidos
 
 
 def componer_acordes(rng, plan):
@@ -130,6 +144,14 @@ def componer_percusion(plan):
                                       fuerza, nombre)
                           for compas, patron in enumerate(patrones) for pulso, fuerza in patron]
     return partes
+
+
+def componer_remates(plan):
+    """Un plato al entrar en cada sección distinta de la anterior, y otro en el cierre."""
+    cambios = [seccion for seccion in range(1, len(plan.forma))
+               if plan.forma[seccion] != plan.forma[seccion - 1]]
+    return [plan.evento(seccion * COMPASES_POR_SECCION * PULSOS_POR_COMPAS, PULSOS_POR_COMPAS,
+                        PLATO, 1.0, "remate") for seccion in [*cambios, len(plan.forma)]]
 
 
 def componer_coro(rng, plan):

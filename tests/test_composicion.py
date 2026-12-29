@@ -8,7 +8,7 @@ from pathlib import Path
 
 from musica.album import elegir_canciones
 from musica.archivos import cargar_estilo, estilos_disponibles
-from musica.pieza import componer_pieza
+from musica.pieza import VOCES_PEDIBLES, componer_pieza
 from musica.plan import planificar
 
 from .referencias import componer
@@ -38,7 +38,7 @@ class Composicion(unittest.TestCase):
             return componer_pieza(rng, planificar(rng, estilo), orquesta, *voces)
 
         completa = Counter(tocar())
-        for voz in ("melodia", "acordes", "bajo", "bateria", "arpegio"):
+        for voz in ("melodia", "respuesta", "acordes", "bajo", "bateria", "arpegio"):
             with self.subTest(voz=voz):
                 sola = Counter(tocar([voz]))
                 self.assertTrue(sola)
@@ -57,9 +57,39 @@ class Composicion(unittest.TestCase):
                 self.assertEqual({e.instrumento for e in ahora - antes},
                                  {"flauta", "palmada", "conga"})
 
+    def con_estilo(self, texto, cancion=True):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / "nuevo.toml"
+            ruta.write_text(f'base = "pop"\n{texto}\n', encoding="utf-8")
+            plan, partitura, _ = componer(str(ruta), 5, cancion)
+        return plan, partitura
+
+    def test_patrones_de_dos_compases(self):
+        plan, partitura = self.con_estilo(
+            '[patrones]\nplatillo = [[0, 5]]\n[instrumentos.platillo]\nsoltura = 0', False)
+        pulsos = {round(e.inicio * plan.tempo / 60, 3) for e in partitura if e.voz == "platillo"}
+        self.assertEqual(pulsos, {float(8 * i + p) for i in range(8) for p in (0, 5)})
+
+    def test_remate_y_respuesta_no_cambian_el_resto(self):
+        antes = Counter(componer("pop", 5, True)[1])
+        plan, partitura = self.con_estilo('[voces]\nremate = "plato"\nrespuesta = "flauta"')
+        nuevas = Counter(partitura) - antes
+        self.assertFalse(antes - Counter(partitura))
+        self.assertEqual({e.voz for e in nuevas}, {"remate", "respuesta"})
+        # El plato cae al empezar una sección distinta y con batería, o en el cierre.
+        for golpe in [e for e in nuevas if e.voz == "remate"]:
+            compas = golpe.inicio * plan.tempo / 60 / 4
+            self.assertLess(abs(compas - round(compas)), 0.02)
+            seccion = round(compas) // 4
+            self.assertNotEqual(plan.nombre_seccion(seccion), plan.forma[seccion - 1])
+        secciones = {plan.nombre_seccion(plan.seccion_de(e))
+                     for e in nuevas if e.voz == "respuesta"}
+        self.assertTrue(secciones)
+        self.assertNotIn("solo", secciones)
+
     def test_cancion_de_album_igual_que_suelta(self):
-        estilos = [(nombre, *cargar_estilo(nombre)) for nombre in ("jazz-funk", "rock")]
-        voces = ["melodia", "acordes", "bajo", "bateria", "coro", "arpegio"]
+        estilos = [(nombre, *cargar_estilo(nombre)) for nombre in ("jazz-funk", "blues-rock")]
+        voces = VOCES_PEDIBLES
         for cancion in elegir_canciones(5, 3, estilos):
             with self.subTest(semilla=cancion.semilla):
                 suelta = componer(cancion.nombre_estilo, cancion.semilla, True)[1]

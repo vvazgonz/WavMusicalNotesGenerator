@@ -6,9 +6,9 @@ from dataclasses import replace
 
 from .acompanamiento import (
     BATERIA, componer_acordes, componer_arpegio, componer_bajo, componer_bateria, componer_coro,
-    componer_percusion,
+    componer_percusion, componer_remates,
 )
-from .melodia import componer_melodia
+from .melodia import componer_melodia, componer_respuesta
 
 # El orden importa: cambiarlo altera la pieza que da cada semilla.
 VOCES = {
@@ -20,9 +20,12 @@ VOCES = {
     "arpegio": componer_arpegio,
 }
 
+# Las que se pueden pedir. La respuesta no está en VOCES porque depende de la melodía.
+VOCES_PEDIBLES = [*VOCES, "respuesta"]
 # Las voces a las que un estilo da instrumento: la batería se reparte por piezas, y "contraste"
 # y "solo" son la melodía de esas secciones cuando la toca otro instrumento.
-VOCES_ASIGNABLES = ["melodia", "contraste", "solo", "acordes", "bajo", "arpegio", "coro", *BATERIA]
+VOCES_ASIGNABLES = ["melodia", "contraste", "solo", "acordes", "bajo", "arpegio", "coro", *BATERIA,
+                    "remate", "respuesta"]
 
 
 def transportar(partitura, plan, voz):
@@ -118,9 +121,9 @@ def doblar(voz, partitura, plan, orquesta):
 
 
 def tocar_percusion(plan, orquesta):
-    """La percusión propia del estilo, que suena donde la batería o donde se la nombre."""
+    """La percusión propia y los remates, que suenan donde la batería o donde se los nombre."""
     partitura = []
-    for pieza, golpes in componer_percusion(plan).items():
+    for pieza, golpes in (componer_percusion(plan) | {"remate": componer_remates(plan)}).items():
         golpes = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
                   for e in golpes if suena(e, plan, "bateria")]
         for nombre in orquesta.voces.get(pieza, ()):
@@ -130,9 +133,23 @@ def tocar_percusion(plan, orquesta):
     return partitura
 
 
-def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
+def tocar_respuesta(melodia, plan, orquesta):
+    partitura = []
+    if "respuesta" in orquesta.voces:
+        notas = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
+                 for e in transportar(componer_respuesta(plan, melodia), plan, "respuesta")
+                 if suena(e, plan, "respuesta")]
+        for nombre in orquesta.voces["respuesta"]:
+            azar = random.Random(repr((plan.tonica, plan.tempo, "respuesta", nombre)))
+            partitura += humanizar(azar, asignar_instrumento(notas, nombre, orquesta),
+                                   orquesta.instrumentos)
+    return partitura
+
+
+def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES_PEDIBLES)):
     # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
     partes = {voz: componer(rng, plan) for voz, componer in VOCES.items()}
+    respuesta = tocar_respuesta(partes["melodia"], plan, orquesta)
     for voz, parte in partes.items():
         partes[voz] = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
                        for e in transportar(parte, plan, voz) if suena(e, plan, voz)]
@@ -147,5 +164,6 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
     partes["melodia"] = repartir_melodia(partes["melodia"], plan, orquesta)
     partes = {voz: humanizar(rng, parte, orquesta.instrumentos) for voz, parte in partes.items()}
     # Las voces sin instrumento se quedan en silencio.
-    return [evento for voz in VOCES if voz in voces for evento in partes[voz] + dobles[voz]
-            if evento.instrumento]
+    pedidas = [evento for voz in VOCES if voz in voces for evento in partes[voz] + dobles[voz]
+               if evento.instrumento]
+    return pedidas + (respuesta if "respuesta" in voces else [])

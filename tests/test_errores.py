@@ -22,7 +22,7 @@ CASOS = [
     ('[progresiones]\nmayor = ["I IV"]', "'mayor'"),
     ('[progresiones]\nmayor = ["I X V I"]', "números romanos"),
     ('[patrones]\nbajo = 3', "'bajo'"),
-    ('[patrones]\nbombo = [[4]]', "'bombo'"),
+    ('[patrones]\nbombo = [[8]]', "'bombo'"),
     ('[cancion]\nforma = ["B"]', "'forma'"),
     ('[cancion.intros.x]\nbajo = 2', "compás 1"),
     ('[cancion.capas]\nA = ["gaita"]', "gaita|voces"),
@@ -41,7 +41,7 @@ CASOS = [
     ('[percusion]\nx = 3', "debe ser una tabla"),
     ('[percusion.x]\npatrones = [[0]]', "le falta: instrumento"),
     ('[percusion.caja]\ninstrumento = "conga"\npatrones = [[0]]', "ya se usa"),
-    (CONGA + 'patrones = [[4]]', "'patrones de x'"),
+    (CONGA + 'patrones = [[8]]', "'patrones de x'"),
     (CONGA + 'patrones = [[[0, 2]]]', "'patrones de x'"),
     (CONGA + 'patrones = [[0]]\nfrecuencia = "a"', "'frecuencia de x'"),
 ]

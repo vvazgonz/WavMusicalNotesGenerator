@@ -9,7 +9,7 @@ from musica.listado import listar
 from musica.melodia import componer_armonicos
 from musica.mezcla import SAMPLERATE, a_int16, mezclar, mezclar_estereo
 from musica.orquesta import SENOIDAL
-from musica.pieza import VOCES, componer_pieza
+from musica.pieza import VOCES_PEDIBLES, componer_pieza
 from musica.plan import planificar
 from musica.salida import comprobar_salida, guardar, guardar_por_partes
 
@@ -70,7 +70,7 @@ def main():
     parser.add_argument("--modo", choices=[*ESCALAS, "armonicos"],
                         help="escala, entre las del estilo, o la serie armónica del programa "
                              "original; por defecto, al azar")
-    parser.add_argument("--voces", nargs="+", choices=VOCES,
+    parser.add_argument("--voces", nargs="+", choices=VOCES_PEDIBLES,
                         help="voces que suenan; por defecto, todas")
     parser.add_argument("--solista", help="instrumento de la melodía")
     parser.add_argument("--coro", action=argparse.BooleanOptionalAction,
@@ -127,7 +127,7 @@ def main():
                 parser.error(f"el estilo {nombre} solo admite los modos: "
                              f"{', '.join(estilo.progresiones)}")
             estilos.append((nombre, estilo, orquesta))
-        voces = args.voces or list(VOCES)
+        voces = args.voces or list(VOCES_PEDIBLES)
         if args.coro:
             voces = voces + ["coro"]
         if args.album:
