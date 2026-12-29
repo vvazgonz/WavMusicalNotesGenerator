@@ -68,6 +68,9 @@ volumen = 0.35
 [instrumentos.platillo]
 volumen = 0.15
 
+[instrumentos.flauta]
+volumen = 0.35
+
 [instrumentos.voz]
 volumen = 0.25
 
