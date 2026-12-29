@@ -98,9 +98,40 @@ climax = 1
 
 Si solo hay una forma, basta con su lista: `forma = ["intro", "A", "B", "A"]`. Todas deben tener al menos una A, y o todas llevan intro o ninguna. Las de un estilo sustituyen a las heredadas. Añadir, quitar o reordenar formas cambia la que toca a cada semilla.
 
-El programa muestra el número de la forma que ha tocado, `--forma 2` elige una concreta y `--listar` las enseña todas. La forma 1 de cada estilo incluido es la que tenían todas sus canciones en la versión 1.0.0: con `--forma 1`, las semillas de entonces suenan igual.
+El programa muestra el número de la forma que ha tocado, `--forma 2` elige una concreta y `--listar` las enseña todas. La forma 1 de cada estilo incluido es la que tenían todas sus canciones en la 1.0.0.
 
 También muestra qué intro ha tocado, y `--intro bajo` elige una concreta. Si un estilo define sus intros, sustituyen a las heredadas. El instrumento de los solos se elige con `solo` en `[voces]`.
+
+### Arreglos y transiciones
+
+De momento solo los usa `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
+
+```toml
+[cancion]
+transiciones = true              # redobles, silencios y notas de paso entre secciones
+arreglos = ["clasico", "tenso"]  # los que se sortean, de los definidos en [arreglos]
+```
+
+`estilos/rock.toml` muestra cómo se escribe un arreglo. Lo que un estilo derivado ponga en `[voces]` o `[patrones]` manda sobre los arreglos que hereda.
+
+### Semillas de la versión 1.0.0
+
+Desde la 2.0.0, una misma semilla puede sonar distinta:
+
+- **Canciones:** cada una sortea su forma. En todos los estilos menos `rock`, con `--forma 1` suenan como en la 1.0.0.
+- **Canciones de `rock`:** suenan distintas también con `--forma 1`, porque tienen guitarras, transiciones y arreglos nuevos.
+- **Piezas cortas:** no cambian, salvo en `rock`, que conserva las notas pero cambia de guitarras.
+- **Álbumes:** la misma semilla elige las mismas canciones, pero cada una sortea su forma.
+
+Para recuperar el sonido antiguo, usa la versión 1.0.0. Puedes tenerla en otra carpeta sin tocar esta:
+
+```sh
+git worktree add ../semilla-sonora-1.0.0 v1.0.0
+cd ../semilla-sonora-1.0.0
+python main.py --estilo rock --cancion --semilla 42
+```
+
+Si no usas git, descárgala desde [su página](https://github.com/vvazgonz/semilla-sonora/releases/tag/v1.0.0).
 
 ## Álbumes
 
@@ -149,6 +180,8 @@ python main.py --estilo noche          # si lo guardas en estilos/
 - `estilos/pop.toml` es un estilo completo, con cada campo explicado.
 - `instrumentos/biblioteca.toml` reúne los instrumentos disponibles en todos los estilos. También funcionan con `--solista`.
 - `distorsion`, de 0 a 1, pasa un instrumento por un amplificador de guitarra: 0.3 cruje, 0.6 es rock y 0.9, metal.
+- `altavoz`, en Hz, usa otro amplificador, más oscuro, que corta los agudos a partir de ahí: `altavoz = 4000`.
+- `ligada = true` une las notas sueltas casi seguidas, y `octavas = -1` hace sonar el instrumento una octava más abajo.
 - Una voz puede llevar varios instrumentos, que tocan lo mismo a la vez: `melodia = ["saxofon", "flauta"]`. Añadir otro no cambia lo que toca el primero; si la voz queda muy fuerte, baja el `volumen` de cada uno.
 - Una lista que escribas sustituye a la heredada. Para sumar los patrones de otro estilo, usa `[mezcla]`, como en `estilos/electro-funk.toml`.
 - Los acordes van en números romanos. La calidad (`7`, `maj7`, mayúsculas) es solo orientativa: la decide el modo.
@@ -188,6 +221,9 @@ Los sonidos también se pueden describir en el estilo, sin programar:
 parciales = [[1, 1], [2.8, 0.4], [5.4, 0.2]]   # [múltiplo de la frecuencia, peso]
 apagado = 2                                    # segundos en que se extingue
 
+[timbres.electrica]
+cuerda = { pastilla = 0.17, brillo = 1.05 }    # cuerda de guitarra eléctrica
+
 [timbres.mi_caja]
 muestra = "sonidos/caja.wav"                   # junto al archivo del estilo
 
@@ -204,6 +240,8 @@ melodia = "cristal"
 caja = "mi_caja"
 ```
 
+Una `cuerda` admite `pua` y `pastilla` (dónde se pulsa y dónde se recoge el sonido, en fracciones de la cuerda), `vibrato`, `brillo` y `apagado`: 1 es normal y 9 imita la púa muteada. Trae su propio ataque y su propia caída, así que de la envolvente del instrumento solo usa `relajacion`.
+
 Con `nota = "La4"`, una muestra se afina a cada nota; sin ella suena siempre igual, como conviene a la percusión. Al final de `instrumentos/biblioteca.toml` están todos los ajustes y tres ejemplos: `campana`, `marimba` y `cuerdas`.
 
 Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes redistribuirlos.
@@ -216,6 +254,7 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 - `musica/plan.py`: tonalidad, tempo y acordes de la pieza.
 - `musica/melodia.py` y `musica/acompanamiento.py`: composición de cada voz.
 - `musica/pieza.py`: reparto entre instrumentos y humanización.
+- `musica/arreglos.py` y `musica/transiciones.py`: cómo se toca una canción y cómo pasa de una sección a otra.
 - `musica/partitura.py`: el evento, la nota que comparten composición y sonido.
 - `musica/ondas.py`: síntesis de los timbres incluidos.
 - `musica/timbres.py`: timbres descritos en los TOML y muestras.

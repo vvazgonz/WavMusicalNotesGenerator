@@ -26,7 +26,7 @@ bombo = [[0, 2], [0, 1.5, 2]]
 platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]]
 
 [cancion]
-transiciones = false  # de momento, solo los prueba rock
+transiciones = false  # de momento, solo en rock
 arreglos = []
 # Cada canción sortea una forma. La primera es la original: no la muevas.
 forma = [

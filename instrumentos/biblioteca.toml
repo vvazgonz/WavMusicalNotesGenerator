@@ -27,6 +27,9 @@
 #   catedral        de 0 a 1: reverberación larga, de unos 4 segundos
 #   bombeo          de 0 a 1: cuánto se aparta con cada golpe de bombo
 #   distorsion      de 0 a 1: amplificador de guitarra; 0.3 cruje, 0.6 es rock y 0.9, metal
+#   altavoz         Hz a los que corta los agudos otro amplificador, más oscuro (500 a 15000)
+#   ligada          true une las notas sueltas casi seguidas
+#   octavas         de -3 a 3: las que se muda al sonar
 
 [instrumentos.voz]
 onda = "voz"
@@ -237,6 +240,9 @@ soltura = 0.003
 #   armonicos       pesos de los armónicos: [1, 0.5, 0.25]
 #   parciales       [múltiplo de la frecuencia, peso], para sonidos metálicos o de madera
 #   muestra         un .wav junto al archivo del estilo, o en una carpeta a su lado
+#   cuerda          guitarra eléctrica: { pua = 0.13, pastilla = 0.17, vibrato = 0, brillo = 1,
+#                   apagado = 1 }; púa y pastilla, en fracciones de la cuerda. Trae su ataque y su
+#                   caída, y apagado = 9 imita la púa muteada
 # Con armonicos o parciales, y todos opcionales:
 #   apagado         segundos en que se extingue; 0 para que no se apague
 #   apagado_agudos  de 0 a 10: cuánto antes se apagan los agudos
