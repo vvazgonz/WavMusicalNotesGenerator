@@ -1,0 +1,133 @@
+# Salsa: clave, congas y cencerro, bajo sincopado, montuno de piano y metales.
+
+base = "pop"
+
+[musica]
+tempo = [88, 102]
+prob_silencio = 0.2
+celulas = [[0.75, 0.75, 0.5], [0.5, 0.5, 1], [0.75, 0.25, 1], [0.5, 1, 0.5], [0.5, 0.5, 0.5, 0.5]]
+pesos_celulas = [4, 2, 2, 3, 2]
+
+[progresiones]
+mayor = ["I IV V IV", "I vi ii V", "ii V I I"]
+menor = ["i iv v iv", "i VII VI v", "i iv VII III"]
+
+[patrones]
+acordes = [[[0, 0.4], [0.75, 0.4], [1.5, 0.9], [2.75, 0.4], [3.5, 0.4]]]
+bajo = [
+  [[0, 0.7, 1], [0.75, 0.7, 5], [1.5, 1.2, 8], [2.75, 0.7, 5], [3.5, 0.5, "aproximacion"]],
+  [[0, 0.7, 1], [0.75, 0.7, 3], [1.5, 1.2, 5], [2.75, 0.7, 8], [3.5, 0.5, "aproximacion"]],
+]
+bombo = [[0.75, 2.75]]
+caja = [[]]  # el timbal solo hace los redobles
+platillo = [[0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75]]
+# El montuno: notas del acorde, de la más grave a la más aguda
+arpegio = [
+  [[0, 1], [0.5, 3], [0.75, 1], [1.25, 2], [1.75, 3], [2.25, 1], [2.75, 2], [3.25, 3], [3.75, 1]],
+  [[0, 3], [0.5, 1], [0.75, 2], [1.25, 3], [1.75, 1], [2.25, 3], [2.75, 2], [3.25, 1], [3.75, 3]],
+]
+
+[percusion.clave]
+instrumento = "clave"
+frecuencia = 2400
+patrones = [[[0, 1], [0.75, 0.9], [1.5, 0.9], [2.5, 1], [3, 0.9]]]
+
+[percusion.conga_aguda]
+instrumento = "conga"
+frecuencia = 290
+patrones = [[[0.5, 0.8], [2.5, 0.8]]]
+
+[percusion.conga_grave]
+instrumento = "conga"
+frecuencia = 195
+patrones = [[[1.5, 1], [1.75, 0.8], [3.5, 1], [3.75, 0.8]]]
+
+[percusion.cencerro]
+instrumento = "cencerro"
+frecuencia = 560
+patrones = [[0, [0.5, 0.5], 1, [1.5, 0.5], 2, [2.5, 0.5], 3, [3.5, 0.5]]]
+
+[cancion.intros.clave]
+clave = 1
+conga_aguda = 2
+conga_grave = 2
+bajo = 3
+arpegio = 3
+
+[cancion.intros.montuno]
+arpegio = 1
+clave = 1
+bajo = 2
+bateria = 3
+
+[timbres.clave]
+parciales = [[1, 1], [2.7, 0.15]]
+apagado = 0.12
+
+[timbres.cencerro]
+parciales = [[1, 1], [1.48, 0.7], [2.6, 0.35], [4.1, 0.15]]
+apagado = 0.3
+apagado_agudos = 0.5
+
+[timbres.timbal]
+parciales = [[1.8, 1], [2.9, 0.5], [4.2, 0.3], [6.1, 0.15]]
+apagado = 0.35
+soplo = 0.2
+
+[timbres.trompeta]
+armonicos = [0.6, 0.9, 1, 0.8, 0.6, 0.45, 0.35, 0.25, 0.18, 0.12, 0.08]
+resonancias = [[1300, 700, 1], [2700, 900, 0.5]]
+vibrato = 0.004
+soplo = 0.02
+
+[instrumentos.clave]
+base = "conga"
+onda = "clave"
+volumen = 0.25
+paneo = 0.2
+reverberacion = 0.2
+
+[instrumentos.cencerro]
+base = "conga"
+onda = "cencerro"
+volumen = 0.2
+paneo = 0.3
+
+[instrumentos.timbal]
+base = "conga"
+onda = "timbal"
+volumen = 0.5
+paneo = 0.15
+
+[instrumentos.maracas]
+base = "guira"
+volumen = 0.25
+decaimiento = 0.03
+paneo = -0.4
+
+[instrumentos.trompeta]
+base = "saxofon"
+onda = "trompeta"
+ataque = 0.02
+volumen = 0.85
+paneo = -0.1
+
+[instrumentos.bombo]
+volumen = 0.5
+
+[instrumentos.montuno]
+base = "piano"
+volumen = 0.35
+paneo = -0.25
+
+[instrumentos.piano]
+volumen = 0.25
+
+[voces]
+melodia = "trompeta"
+contraste = ["trompeta", "saxofon"]  # metales a la vez en la sección B
+solo = "piano"
+acordes = "piano"
+arpegio = "montuno"
+caja = "timbal"
+platillo = "maracas"

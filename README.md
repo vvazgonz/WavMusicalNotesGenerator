@@ -30,6 +30,11 @@ python main.py --estilo electro-jazz        # saxofón y Rhodes sobre sintetizad
 python main.py --estilo electro-funk        # mezcla de los dos anteriores
 python main.py --estilo mezcla1             # como electro-funk, con la voz delante y saxofón
 python main.py --estilo cumbia              # acordeón, marimba y guitarra a ritmo de cumbia
+python main.py --estilo cumbia-percusion    # la misma con güira y congas
+python main.py --estilo salsa               # metales, montuno de piano, clave y congas
+python main.py --estilo bossa-nova          # flauta, voz y guitarra sincopada
+python main.py --estilo reggae              # melódica, acordes a contratiempo y bajo delante
+python main.py --estilo ambiental           # campana, cuerdas y coro, sin batería
 python main.py --coro                       # coro celestial en cualquier estilo (--no-coro lo quita)
 python main.py --modo armonicos             # idea original: armónicos de una fundamental
 ```

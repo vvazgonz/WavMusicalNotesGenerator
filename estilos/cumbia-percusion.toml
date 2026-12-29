@@ -1,0 +1,26 @@
+# La cumbia con güira y dos congas.
+
+base = "cumbia"
+
+[percusion.guira]
+instrumento = "guira"
+frecuencia = 5000
+patrones = [[0, [0.5, 0.6], [0.75, 0.6], 1, [1.5, 0.6], [1.75, 0.6],
+             2, [2.5, 0.6], [2.75, 0.6], 3, [3.5, 0.6], [3.75, 0.6]]]
+
+[percusion.conga_aguda]
+instrumento = "conga"
+frecuencia = 290
+patrones = [[[1, 0.8], [3, 0.8]], [[0.5, 0.5], [1, 0.8], [2.5, 0.5], [3, 0.8]]]
+
+[percusion.conga_grave]
+instrumento = "conga"
+frecuencia = 190
+patrones = [[1.5, 1.75, 3.5, 3.75]]
+
+[cancion.intros.percusion]
+guira = 1
+conga_aguda = 2
+conga_grave = 2
+bajo = 3
+acordes = 3
