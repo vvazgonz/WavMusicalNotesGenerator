@@ -1,5 +1,6 @@
 """Reúne las voces, las reparte entre los instrumentos y las humaniza."""
 
+import math
 from dataclasses import replace
 
 from .acompanamiento import (
@@ -38,6 +39,14 @@ def suena(evento, plan, voz):
         return capas is None or voz in capas or evento.voz in capas
 
     seccion = plan.seccion_de(evento)
+    if plan.nombre_seccion(seccion) == "intro":
+        intro = plan.estilo.intros[plan.intro]
+        entrada = min(intro.get(voz, math.inf), intro.get(evento.voz, math.inf))
+        if plan.compas_de_intro(plan.compas_de(evento)) >= entrada:
+            return True
+        # Antes de su entrada, una voz solo puede sonar para llevar a la primera A.
+        return (plan.es_anacrusa(evento) and plan.nombre_seccion(seccion + 1) != "intro"
+                and incluye(seccion + 1))
     return incluye(seccion) or (plan.es_anacrusa(evento) and incluye(seccion + 1))
 
 

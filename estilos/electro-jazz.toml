@@ -73,8 +73,30 @@ forma = [
   "final", "final",
 ]
 
+[cancion.intros.pista]
+bombo = 1
+platillo = 3
+bajo = 5
+caja = 5
+acordes = 7
+
+[cancion.intros.arpegio]
+arpegio = 1
+acordes = 3
+tenidos = 8
+platillo = 5
+bajo = 5
+bombo = 7
+
+[cancion.intros.rhodes]
+acordes = 1
+tenidos = 4
+melodia = 3
+platillo = 5
+bajo = 5
+bombo = 5
+
 [cancion.capas]
-intro = ["bombo", "platillo", "acordes"]
 puente = ["melodia", "acordes", "arpegio", "coro"]
 final = ["bombo", "platillo", "bajo", "acordes", "arpegio", "coro"]
 

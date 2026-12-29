@@ -68,8 +68,29 @@ forma = [
   "intro", "A", "A", "B", "A", "solo", "solo", "solo", "B", "puente", "A", "A", "final",
 ]
 
-[cancion.capas]
-intro = ["acordes", "bajo", "platillo"]
+[cancion.intros.bateria]
+bateria = 1
+bajo = 2
+acordes = 3
+
+[cancion.intros.rhodes]
+acordes = 1
+platillo = 2
+bajo = 3
+melodia = 3
+
+[cancion.intros.bajo]
+bajo = 1
+platillo = 2
+bateria = 3
+acordes = 3
+
+[cancion.intros.coro]
+coro = 1
+acordes = 1
+tenidos = 4
+melodia = 3
+bajo = 3
 
 [voces]
 melodia = "voz"

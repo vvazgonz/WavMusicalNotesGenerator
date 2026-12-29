@@ -39,15 +39,20 @@ Cada estilo define la suya:
 forma = ["intro", "A", "A", "B", "solo", "puente", "A", "final"]
 subida = 2                # semitonos que sube en la última A
 
+[cancion.intros.bajo]     # cada canción sortea una de las intros del estilo
+bajo = 1                  # compás en que entra cada voz
+platillo = 2
+acordes = 3
+
 [cancion.capas]           # voces de cada sección; sin indicarlo, la A, la B y el solo llevan todas
-intro = ["acordes", "platillo"]
+puente = ["melodia", "acordes", "coro"]
 
 [cancion.dinamica]        # fuerza de cada sección; "climax" es la última A
 puente = 0.3
 climax = 1
 ```
 
-El instrumento de los solos se elige con `solo` en `[voces]`.
+El programa muestra qué intro ha tocado, y `--intro bajo` elige una concreta. Si un estilo define sus intros, sustituyen a las heredadas. El instrumento de los solos se elige con `solo` en `[voces]`.
 
 ## Crear un estilo
 

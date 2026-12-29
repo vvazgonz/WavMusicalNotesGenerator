@@ -6,7 +6,7 @@ from .estilos import APROXIMACION, COMPASES_POR_SECCION, PULSOS_POR_COMPAS
 BATERIA = {"bombo": 50, "caja": 180, "platillo": 7000}
 # Fuerza del coro: en las A calla la primera vez y luego crece.
 CORO_EN_A = [0, 0.6, 0.85]
-CORO_POR_SECCION = {"intro": 0, "B": 1, "solo": 0.5, "puente": 1, "final": 0.7}
+CORO_POR_SECCION = {"intro": 0.8, "B": 1, "solo": 0.5, "puente": 1, "final": 0.7}
 ACORDE_MAS_GRAVE = 130  # Hz; la nota inferior queda en la octava que empieza aquí
 BAJO_MAS_GRAVE = 55
 
@@ -56,9 +56,13 @@ def patrones_por_compas(rng, plan, patrones):
 
 def componer_acordes(rng, plan):
     patrones = patrones_por_compas(rng, plan, plan.estilo.acordes) + [[(0, PULSOS_POR_COMPAS)]]
+    tenidos = plan.estilo.intros[plan.intro].get("tenidos", 0) if plan.intro else 0
     partitura = []
     for compas, grados in enumerate(enlazar_acordes(plan)):
-        for pulso, duracion in patrones[compas]:
+        patron = patrones[compas]
+        if 1 <= plan.compas_de_intro(compas) <= tenidos:
+            patron = [(0, PULSOS_POR_COMPAS)]
+        for pulso, duracion in patron:
             for grado in grados:
                 partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
                                              plan.frecuencia(grado), 0.9))
@@ -132,13 +136,13 @@ def componer_coro(rng, plan):
 
 
 def componer_arpegio(rng, plan):
-    """Secuencia de sintetizador que entra después de la primera A."""
+    """Secuencia de sintetizador. Calla en la primera A, para que se note cuando vuelve."""
     if not plan.estilo.arpegio:
         return []
     patrones = patrones_por_compas(rng, plan, plan.estilo.arpegio)
     acordes = enlazar_acordes(plan)
-    entrada = (plan.forma.index("A") + 1) * COMPASES_POR_SECCION
+    primera_a = plan.forma.index("A")
     return [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.2,
                         plan.frecuencia(acordes[compas][nota] + 7), 0.75 if pulso % 1 else 1.0)
-            for compas in range(entrada, len(patrones))
+            for compas in range(len(patrones)) if compas // COMPASES_POR_SECCION != primera_a
             for pulso, nota in patrones[compas]]

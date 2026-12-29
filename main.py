@@ -39,6 +39,8 @@ def main():
                         help="convierte la pieza en una canción larga")
     parser.add_argument("--duracion", type=leer_duracion, metavar="M:SS",
                         help="duración aproximada de la canción; no hace falta añadir --cancion")
+    parser.add_argument("--intro", help="intro de la canción, entre las del estilo; "
+                                        "por defecto, al azar")
     parser.add_argument("--salida", default="melodia_generada.wav",
                         help="archivo de salida: .wav, .flac, .ogg o .mp3")
     args = parser.parse_args()
@@ -61,7 +63,11 @@ def main():
             parser.error(f"no se pudo usar el estilo {args.estilo}: {error}")
         if args.modo not in (None, *estilo.progresiones):
             parser.error(f"ese estilo solo admite los modos: {', '.join(estilo.progresiones)}")
-        plan = planificar(rng, estilo, args.modo, args.cancion, args.duracion)
+        if args.intro and not (args.cancion or args.duracion):
+            parser.error("--intro necesita --cancion o --duracion")
+        if args.intro and args.intro not in estilo.intros:
+            parser.error(f"ese estilo tiene las intros: {', '.join(estilo.intros)}")
+        plan = planificar(rng, estilo, args.modo, args.cancion, args.duracion, args.intro)
         voces = args.voces or list(VOCES)
         if args.coro:
             voces = voces + ["coro"]

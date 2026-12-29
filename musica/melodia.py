@@ -189,8 +189,9 @@ def componer_melodia(rng, plan):
         elif nombre == "final":  # el motivo se despide, con un compás de aire tras cada vez
             frase = [adaptar(estilo, motivo, acordes[0], previos[-1]), [],
                      adaptar(estilo, motivo, acordes[2], previos[-1]), []]
-        else:
-            frase = [[] for _ in acordes]
+        else:  # la intro anticipa el motivo en compases alternos
+            frase = [adaptar(estilo, motivo, acorde, motivo[0].grado) if i % 2 == 0 else []
+                     for i, acorde in enumerate(acordes)]
         compases += frase
 
     ultimo = (grados_de(compases) or [0])[-1]

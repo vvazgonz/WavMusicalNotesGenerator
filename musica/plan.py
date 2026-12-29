@@ -23,6 +23,7 @@ class Plan:
     forma: list  # sección de cada grupo de compases
     subida: int = 0  # semitonos que sube desde la última A
     dinamica: dict = None  # fuerza de cada sección; sin ella, todas suenan igual
+    intro: str = ""  # cuál de las del estilo
 
     def frecuencia(self, grado):
         octava, posicion = divmod(grado, 7)
@@ -47,8 +48,10 @@ class Plan:
 
     def seccion_de(self, evento):
         """Número de la sección en que empieza el evento; el compás de cierre va aparte."""
-        return int(evento.inicio * self.tempo / 60 / PULSOS_POR_COMPAS + 1e-6
-                   ) // COMPASES_POR_SECCION
+        return self.compas_de(evento) // COMPASES_POR_SECCION
+
+    def compas_de(self, evento):
+        return int(evento.inicio * self.tempo / 60 / PULSOS_POR_COMPAS + 1e-6)
 
     def nombre_seccion(self, seccion):
         """Vacío en el compás de cierre."""
@@ -63,7 +66,7 @@ class Plan:
         return max(i for i, nombre in enumerate(self.forma) if nombre == "A")
 
     def fuerza(self, evento):
-        """Fuerza de la sección. La intro y el puente crecen en su último compás."""
+        """Fuerza de la sección. La intro crece entera, y el puente en su último compás."""
         if not self.dinamica:
             return 1
 
@@ -73,11 +76,30 @@ class Plan:
             return self.dinamica[self.nombre_seccion(seccion) or self.forma[-1]]
 
         seccion = self.seccion_de(evento)
-        if self.nombre_seccion(seccion) not in ("intro", "puente"):
-            return de(seccion)
-        ultimo_compas = (seccion + 1) * COMPASES_POR_SECCION - 1
-        avance = max(0, evento.inicio * self.tempo / 60 / PULSOS_POR_COMPAS - ultimo_compas)
-        return de(seccion) + avance * (de(seccion + 1) - de(seccion))
+        compas = evento.inicio * self.tempo / 60 / PULSOS_POR_COMPAS
+        if self.nombre_seccion(seccion) == "intro":
+            inicio, fin = self.tramo_intro(self.compas_de(evento))
+            avance = (compas - inicio) / (fin - inicio)
+            return de(seccion) + avance * (de(fin // COMPASES_POR_SECCION) - de(seccion))
+        if self.nombre_seccion(seccion) == "puente":
+            avance = max(0, compas - (seccion + 1) * COMPASES_POR_SECCION + 1)
+            return de(seccion) + avance * (de(seccion + 1) - de(seccion))
+        return de(seccion)
+
+    def tramo_intro(self, compas):
+        """Primer compás de la intro que incluye el dado, y el que la sigue."""
+        inicio = fin = compas // COMPASES_POR_SECCION
+        while inicio > 0 and self.forma[inicio - 1] == "intro":
+            inicio -= 1
+        while self.nombre_seccion(fin) == "intro":
+            fin += 1
+        return inicio * COMPASES_POR_SECCION, fin * COMPASES_POR_SECCION
+
+    def compas_de_intro(self, compas):
+        """Posición del compás en la intro, desde 1; 0 si no está en ella."""
+        if self.nombre_seccion(compas // COMPASES_POR_SECCION) != "intro":
+            return 0
+        return compas - self.tramo_intro(compas)[0] + 1
 
     def acordes_de(self, seccion):
         inicio = seccion * COMPASES_POR_SECCION
@@ -89,6 +111,8 @@ class Plan:
         for letra in [nombre for nombre in ("A", "B", "puente") if nombre in self.forma]:
             acordes = self.acordes_de(self.forma.index(letra))
             partes.append(f"{letra}: " + " ".join(ROMANOS[self.modo][a] for a in acordes))
+        if self.intro:
+            partes.append(f"intro: {self.intro}")
         if self.subida:
             partes.append(f"sube {self.subida} semitonos en la última A")
         return " | ".join(partes)
@@ -114,7 +138,7 @@ def ajustar_forma(forma, tempo, duracion):
     return intro + ajustado + final
 
 
-def planificar(rng, estilo, modo=None, cancion=False, duracion=None):
+def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None):
     """Sortea el plan de una pieza corta o, con la misma semilla, el de su canción."""
     # El modo se sortea siempre, para que fijarlo no altere el resto del azar.
     sorteado = rng.choice(list(estilo.progresiones))
@@ -134,5 +158,9 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None):
     # Un compás extra de tónica para que la pieza termine resuelta.
     plan = Plan(tonica, estilo, modo, tempo, acordes + [0], forma)
     if cancion or duracion:
+        if "intro" in forma:
+            azar_intro = random.Random(repr((tempo, tonica, progresion_b, progresion_a)))
+            sorteada = azar_intro.choice(list(estilo.intros))
+            plan = replace(plan, intro=intro or sorteada)
         return replace(plan, subida=estilo.subida, dinamica=estilo.dinamica)
     return plan

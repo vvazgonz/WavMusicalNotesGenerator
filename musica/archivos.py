@@ -18,7 +18,7 @@ BIBLIOTECA = CARPETA / "instrumentos" / "biblioteca.toml"
 CARPETA_ESTILOS = CARPETA / "estilos"
 
 PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
-CANCION = ["forma", "subida", "capas", "dinamica"]
+CANCION = ["forma", "subida", "intros", "capas", "dinamica"]
 AJUSTES = [campo.name for campo in fields(Estilo)
            if campo.name not in ("progresiones", *PATRONES, *CANCION)]
 TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
@@ -206,6 +206,19 @@ def leer_patrones(datos, notas_acorde):
     return patrones
 
 
+def leer_intros(intros, voces):
+    exigir(isinstance(intros, dict) and intros, "intros", "una tabla con al menos una intro")
+    for nombre, entradas in intros.items():
+        exigir(isinstance(entradas, dict), nombre, f"una tabla: [cancion.intros.{nombre}]")
+        for clave, compas in entradas.items():
+            exigir(clave in voces or clave == "tenidos", clave,
+                   f"una voz o 'tenidos'; hay: {', '.join(voces)}")
+            exigir(type(compas) is int and 1 <= compas <= 32, f"{clave} en {nombre}",
+                   "un número de compás, desde 1")
+        exigir(1 in [compas for clave, compas in entradas.items() if clave != "tenidos"], nombre,
+               "una intro en la que alguna voz entre en el compás 1")
+
+
 def leer_cancion(datos):
     """Comprueba la forma de la canción y completa las capas que no indica."""
     cancion = dict(datos)
@@ -219,6 +232,9 @@ def leer_cancion(datos):
     capas = cancion.get("capas", {})
     exigir(isinstance(capas, dict), "capas", "una tabla: [cancion.capas]")
     voces = [*VOCES, *BATERIA]
+    if "intros" in cancion:
+        leer_intros(cancion["intros"], voces)
+    exigir("intro" not in capas, "intro", "una de [cancion.intros], no de [cancion.capas]")
     for nombre, elegidas in capas.items():
         exigir(nombre in SECCIONES, nombre, f"una sección: {', '.join(SECCIONES)}")
         exigir(es_lista(elegidas, lambda voz: voz in voces, 0), nombre,

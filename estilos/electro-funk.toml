@@ -10,6 +10,33 @@ sumar = ["progresiones", "acordes", "bajo", "bombo", "platillo", "arpegio"]
 [musica]
 tempo = [100, 114]
 
+[cancion.intros.arpegio]
+arpegio = 1
+acordes = 1
+tenidos = 4
+platillo = 2
+bajo = 3
+
+[cancion.intros.bateria]
+bateria = 1
+bajo = 2
+acordes = 3
+arpegio = 3
+
+[cancion.intros.bajo]
+bajo = 1
+bombo = 2
+platillo = 2
+acordes = 3
+arpegio = 4
+
+[cancion.intros.coro]
+coro = 1
+arpegio = 2
+acordes = 3
+bajo = 3
+melodia = 3
+
 [voces]
 contraste = ""  # sin saxofón: la voz sigue en la sección B
 solo = "rhodes"

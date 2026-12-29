@@ -49,15 +49,35 @@ platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], [0, 1, 2, 3]]
 forma = ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"]
 subida = 2  # semitonos que sube en la última A
 
+# Intros: cada canción sortea una. El número es el compás en que entra cada voz; la melodía
+# anticipa el motivo. "tenidos" es cuántos compases suenan los acordes sin ritmo.
+[cancion.intros.capas]
+acordes = 1
+platillo = 2
+bajo = 3
+melodia = 3
+
+[cancion.intros.motivo]
+melodia = 1
+acordes = 1
+tenidos = 4
+platillo = 2
+bajo = 2
+
+[cancion.intros.bajo]
+bajo = 1
+platillo = 1
+acordes = 3
+bombo = 3
+
 # Voces que suenan en cada sección; en las que no aparecen, todas.
 [cancion.capas]
-intro = ["acordes", "platillo"]
 puente = ["melodia", "acordes", "bajo", "coro"]
 final = ["melodia", "acordes", "bajo", "platillo", "arpegio", "coro"]
 
 # Fuerza de cada sección, de 0.05 a 1. El clímax es la última A.
 [cancion.dinamica]
-intro = 0.85
+intro = 0.7
 A = 0.75
 B = 0.9
 solo = 0.85
