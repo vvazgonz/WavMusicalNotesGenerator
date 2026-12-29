@@ -2,8 +2,6 @@ import argparse
 import random
 import re
 
-from scipy.io.wavfile import write
-
 from musica.archivos import cargar_estilo, estilos_disponibles
 from musica.estilos import ESCALAS
 from musica.melodia import componer_armonicos
@@ -11,6 +9,7 @@ from musica.mezcla import SAMPLERATE, a_int16, mezclar, mezclar_estereo
 from musica.orquesta import SENOIDAL
 from musica.pieza import VOCES, componer_pieza
 from musica.plan import planificar
+from musica.salida import comprobar_salida, guardar
 
 
 def leer_duracion(texto):
@@ -23,7 +22,7 @@ def leer_duracion(texto):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Genera música al azar en WAV.")
+    parser = argparse.ArgumentParser(description="Genera música al azar.")
     parser.add_argument("--semilla", type=int, help="repite una pieza anterior")
     parser.add_argument("--estilo", default="pop",
                         help=f"{', '.join(estilos_disponibles())}, o la ruta de un archivo .toml; "
@@ -40,8 +39,13 @@ def main():
                         help="convierte la pieza en una canción larga")
     parser.add_argument("--duracion", type=leer_duracion, metavar="M:SS",
                         help="duración aproximada de la canción; no hace falta añadir --cancion")
-    parser.add_argument("--salida", default="melodia_generada.wav", help="archivo WAV de salida")
+    parser.add_argument("--salida", default="melodia_generada.wav",
+                        help="archivo de salida: .wav, .flac, .ogg o .mp3")
     args = parser.parse_args()
+    try:
+        comprobar_salida(args.salida)
+    except ValueError as error:
+        parser.error(str(error))
     if args.modo == "armonicos" and (args.estilo != "pop" or args.voces or args.solista
                                      or args.coro or args.cancion or args.duracion):
         parser.error("--modo armonicos solo admite --semilla y --salida")
@@ -66,7 +70,7 @@ def main():
             parser.error("ninguna de las voces pedidas tiene instrumento en ese estilo")
         print(plan)
         pista = mezclar_estereo(partitura, orquesta.instrumentos)
-    write(args.salida, SAMPLERATE, a_int16(pista))
+    guardar(args.salida, SAMPLERATE, a_int16(pista))
     print(f"Archivo guardado como {args.salida} (semilla: {semilla})")
 
 

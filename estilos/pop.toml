@@ -55,6 +55,16 @@ intro = ["acordes", "platillo"]
 puente = ["melodia", "acordes", "bajo", "coro"]
 final = ["melodia", "acordes", "bajo", "platillo", "arpegio", "coro"]
 
+# Fuerza de cada sección, de 0.05 a 1. El clímax es la última A.
+[cancion.dinamica]
+intro = 0.85
+A = 0.75
+B = 0.9
+solo = 0.85
+puente = 0.4
+final = 0.55
+climax = 1
+
 # Qué instrumento toca cada voz; una voz ausente, o con "", calla.
 # Existen melodia, contraste (la melodía en la sección B), solo, acordes, bajo, arpegio, coro,
 # bombo, caja y platillo.

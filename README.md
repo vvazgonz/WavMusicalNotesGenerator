@@ -4,7 +4,7 @@ Me desperté un día con ganas de crear un generador de notas musicales, ya que 
 
 ## Uso
 
-Requiere Python 3.11 o posterior con `numpy` y `scipy`.
+Requiere Python 3.11 o posterior con `numpy` y `scipy`. Para guardar en FLAC, OGG o MP3, también `soundfile`.
 
 ```sh
 python main.py                              # pieza nueva; muestra su semilla
@@ -15,6 +15,7 @@ python main.py --solista piano              # melodía con otro instrumento de l
 python main.py --estilo mio.toml            # usa tu propio estilo
 python main.py --cancion --semilla 42       # canción larga con el tema de esa semilla
 python main.py --duracion 3:00              # canción de unos tres minutos
+python main.py --cancion --salida tema.ogg  # comprimida; también .flac (sin pérdida) y .mp3
 python main.py --estilo jazz-funk           # voz, saxofón, Rhodes, bajo eléctrico, batería sincopada y coro
 python main.py --estilo electro-jazz        # saxofón y Rhodes sobre sintetizadores y bombo a negras
 python main.py --estilo electro-funk        # mezcla de los dos anteriores
@@ -40,6 +41,10 @@ subida = 2                # semitonos que sube en la última A
 
 [cancion.capas]           # voces de cada sección; sin indicarlo, la A, la B y el solo llevan todas
 intro = ["acordes", "platillo"]
+
+[cancion.dinamica]        # fuerza de cada sección; "climax" es la última A
+puente = 0.3
+climax = 1
 ```
 
 El instrumento de los solos se elige con `solo` en `[voces]`.
@@ -95,4 +100,5 @@ Cambiar instrumentos no altera las notas de una semilla, salvo la octava si el i
 - `musica/partitura.py`: el evento, la nota que comparten composición y sonido.
 - `musica/ondas.py`: síntesis de cada timbre.
 - `musica/orquesta.py`: instrumentos y comprobación de sus datos.
-- `musica/mezcla.py`: efectos, estéreo y salida.
+- `musica/mezcla.py`: efectos y estéreo.
+- `musica/salida.py`: guardado en cada formato.

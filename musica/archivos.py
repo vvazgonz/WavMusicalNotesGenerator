@@ -7,7 +7,8 @@ from pathlib import Path
 
 from .acompanamiento import BATERIA
 from .estilos import (
-    APROXIMACION, CAPAS, COMPASES_POR_SECCION, ESCALAS, Estilo, PULSOS_POR_COMPAS, SECCIONES,
+    APROXIMACION, CAPAS, COMPASES_POR_SECCION, DINAMICA, ESCALAS, Estilo, PULSOS_POR_COMPAS,
+    SECCIONES,
 )
 from .orquesta import Orquesta, leer_instrumento
 from .pieza import VOCES, VOCES_ASIGNABLES
@@ -17,7 +18,7 @@ BIBLIOTECA = CARPETA / "instrumentos" / "biblioteca.toml"
 CARPETA_ESTILOS = CARPETA / "estilos"
 
 PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
-CANCION = ["forma", "subida", "capas"]
+CANCION = ["forma", "subida", "capas", "dinamica"]
 AJUSTES = [campo.name for campo in fields(Estilo)
            if campo.name not in ("progresiones", *PATRONES, *CANCION)]
 TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
@@ -111,8 +112,9 @@ def resolver(estilo, cadena=()):
         datos = {tabla: {} for tabla in TABLAS} | leer_toml(BIBLIOTECA)
     if "mezcla" in propios:
         sumar_patrones(datos, propios["mezcla"], cadena)
-    if isinstance(capas := propios.get("cancion", {}).get("capas"), dict):
-        propios["cancion"]["capas"] = datos["cancion"].get("capas", {}) | capas
+    for tabla in ("capas", "dinamica"):
+        if isinstance(propia := propios.get("cancion", {}).get(tabla), dict):
+            propios["cancion"][tabla] = datos["cancion"].get(tabla, {}) | propia
     for tabla in ("musica", "progresiones", "patrones", "cancion", "voces"):
         datos[tabla] = datos[tabla] | propios.get(tabla, {})
     datos["instrumentos"] = heredar_instrumentos(datos["instrumentos"],
@@ -221,7 +223,12 @@ def leer_cancion(datos):
         exigir(nombre in SECCIONES, nombre, f"una sección: {', '.join(SECCIONES)}")
         exigir(es_lista(elegidas, lambda voz: voz in voces, 0), nombre,
                f"una lista de voces; hay: {', '.join(voces)}")
-    return cancion | {"capas": CAPAS | capas}
+    dinamica = cancion.get("dinamica", {})
+    exigir(isinstance(dinamica, dict), "dinamica", "una tabla: [cancion.dinamica]")
+    for nombre, fuerza in dinamica.items():
+        exigir(nombre in DINAMICA, nombre, f"una sección o el clímax: {', '.join(DINAMICA)}")
+        exigir(es_numero(fuerza, 0.05, 1), nombre, "una fuerza de 0.05 a 1")
+    return cancion | {"capas": CAPAS | capas, "dinamica": DINAMICA | dinamica}
 
 
 def leer_musica(datos):

@@ -1,7 +1,7 @@
 """Plan de la pieza: tonalidad, tempo y acordes que comparten todas las voces."""
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .estilos import (
     COMPASES_POR_SECCION, ESCALAS, Estilo, FORMA, PULSOS_POR_COMPAS, ROMANOS,
@@ -22,6 +22,7 @@ class Plan:
     acordes: list  # grado del acorde de cada compás; el último es el cierre
     forma: list  # sección de cada grupo de compases
     subida: int = 0  # semitonos que sube desde la última A
+    dinamica: dict = None  # fuerza de cada sección; sin ella, todas suenan igual
 
     def frecuencia(self, grado):
         octava, posicion = divmod(grado, 7)
@@ -58,8 +59,25 @@ class Plan:
         pulsos = PULSOS_POR_COMPAS * COMPASES_POR_SECCION
         return (evento.inicio * self.tempo / 60 + 1e-6) % pulsos >= pulsos - 1
 
-    def seccion_de_subida(self):
+    def ultima_a(self):
         return max(i for i, nombre in enumerate(self.forma) if nombre == "A")
+
+    def fuerza(self, evento):
+        """Fuerza de la sección. La intro y el puente crecen en su último compás."""
+        if not self.dinamica:
+            return 1
+
+        def de(seccion):
+            if seccion == self.ultima_a():
+                return self.dinamica["climax"]
+            return self.dinamica[self.nombre_seccion(seccion) or self.forma[-1]]
+
+        seccion = self.seccion_de(evento)
+        if self.nombre_seccion(seccion) not in ("intro", "puente"):
+            return de(seccion)
+        ultimo_compas = (seccion + 1) * COMPASES_POR_SECCION - 1
+        avance = max(0, evento.inicio * self.tempo / 60 / PULSOS_POR_COMPAS - ultimo_compas)
+        return de(seccion) + avance * (de(seccion + 1) - de(seccion))
 
     def acordes_de(self, seccion):
         inicio = seccion * COMPASES_POR_SECCION
@@ -114,5 +132,7 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None):
         forma = ajustar_forma(estilo.forma, tempo, duracion)
     acordes = [acorde for nombre in forma for acorde in progresiones.get(nombre, progresion_a)]
     # Un compás extra de tónica para que la pieza termine resuelta.
-    return Plan(tonica, estilo, modo, tempo, acordes + [0], forma,
-                estilo.subida if cancion or duracion else 0)
+    plan = Plan(tonica, estilo, modo, tempo, acordes + [0], forma)
+    if cancion or duracion:
+        return replace(plan, subida=estilo.subida, dinamica=estilo.dinamica)
+    return plan

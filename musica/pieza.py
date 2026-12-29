@@ -28,7 +28,7 @@ def transportar(partitura, plan, voz):
         return partitura
     razon = 2 ** (plan.subida / 12)
     return [replace(e, frecuencia=e.frecuencia * razon)
-            if plan.seccion_de(e) >= plan.seccion_de_subida() else e for e in partitura]
+            if plan.seccion_de(e) >= plan.ultima_a() else e for e in partitura]
 
 
 def suena(evento, plan, voz):
@@ -85,7 +85,8 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES)):
     # Se componen todas aunque se pidan algunas, para que aisladas suenen igual.
     partes = {voz: componer(rng, plan) for voz, componer in VOCES.items()}
     for voz, parte in partes.items():
-        partes[voz] = [e for e in transportar(parte, plan, voz) if suena(e, plan, voz)]
+        partes[voz] = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
+                       for e in transportar(parte, plan, voz) if suena(e, plan, voz)]
 
     partes["bateria"] = [replace(golpe, instrumento=orquesta.voces.get(golpe.voz, ""))
                          for golpe in partes["bateria"]]

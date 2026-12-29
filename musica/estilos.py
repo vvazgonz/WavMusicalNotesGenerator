@@ -27,6 +27,9 @@ CAPAS = {
     "puente": ["melodia", "acordes", "bajo", "coro"],
     "final": ["melodia", "acordes", "bajo", "platillo", "arpegio", "coro"],
 }
+# Fuerza de cada sección de una canción; el clímax es la última A.
+DINAMICA = {"intro": 0.5, "A": 0.75, "B": 0.9, "solo": 0.85, "puente": 0.4, "final": 0.55,
+            "climax": 1}
 FORMA_CANCION = ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"]
 APROXIMACION = "aproximacion"  # en el bajo: nota vecina de la fundamental siguiente
 
@@ -53,4 +56,5 @@ class Estilo:
     forma: list = field(default_factory=lambda: FORMA_CANCION)  # la de una canción
     subida: int = 0  # semitonos que sube la canción en su última A
     capas: dict = field(default_factory=lambda: CAPAS)
+    dinamica: dict = field(default_factory=lambda: DINAMICA)
     swing: float = 0.5  # punto de la corchea en que cae la segunda semicorchea; 0.5 es recto
