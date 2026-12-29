@@ -20,6 +20,7 @@ PULSOS_POR_PATRON = 2 * PULSOS_POR_COMPAS  # un patrón dura uno o dos compases
 CARPETA = Path(__file__).parent.parent
 BIBLIOTECA = CARPETA / "instrumentos" / "biblioteca.toml"
 CARPETA_ESTILOS = CARPETA / "estilos"
+CARPETA_PROPIOS = CARPETA_ESTILOS / "propios"  # los que guarda la interfaz
 
 PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
 CANCION = ["forma", "subida", "intros", "capas", "dinamica"]
@@ -33,8 +34,17 @@ NUMERALES = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
 
 # --- Herencia --------------------------------------------------------------
 
-def estilos_disponibles():
+def estilos_incluidos():
     return sorted(ruta.stem for ruta in CARPETA_ESTILOS.glob("*.toml"))
+
+
+def estilos_propios():
+    """Los que ha guardado el usuario; uno incluido con el mismo nombre tiene preferencia."""
+    return sorted({ruta.stem for ruta in CARPETA_PROPIOS.glob("*.toml")} - {*estilos_incluidos()})
+
+
+def estilos_disponibles():
+    return estilos_incluidos() + estilos_propios()
 
 
 def ruta_de(estilo):
@@ -43,7 +53,8 @@ def ruta_de(estilo):
         return Path(estilo)
     if estilo not in estilos_disponibles():
         raise ValueError(f"no existe el estilo '{estilo}'; hay: {', '.join(estilos_disponibles())}")
-    return CARPETA_ESTILOS / f"{estilo}.toml"
+    carpeta = CARPETA_ESTILOS if estilo in estilos_incluidos() else CARPETA_PROPIOS
+    return carpeta / f"{estilo}.toml"
 
 
 def leer_toml(ruta, sueltas=()):
@@ -130,8 +141,11 @@ def resolver(estilo, cadena=()):
     if ruta.resolve() in cadena:
         raise ValueError(f"'{estilo}' se hereda a sí mismo")
     cadena = (*cadena, ruta.resolve())
-    propios = leer_toml(ruta, sueltas=("base", "mezcla"))
+    return completar(leer_toml(ruta, sueltas=("base", "mezcla")), ruta.parent, cadena)
 
+
+def completar(propios, carpeta, cadena=()):
+    """Añade a los datos de un estilo todo lo que hereda; las muestras están en su carpeta."""
     if "base" in propios:
         datos = resolver(propios["base"], cadena)
     else:
@@ -145,7 +159,7 @@ def resolver(estilo, cadena=()):
     for tabla in ("musica", "progresiones", "patrones", "cancion", "voces"):
         datos[tabla] = datos[tabla] | propios.get(tabla, {})
     datos["percusion"] = heredar("percusion", datos["percusion"], propios.get("percusion", {}))
-    timbres = situar_timbres(propios.get("timbres", {}), ruta.parent)
+    timbres = situar_timbres(propios.get("timbres", {}), carpeta)
     datos["timbres"] = heredar_timbres(datos["timbres"], timbres)
     datos["instrumentos"] = heredar("instrumentos", datos["instrumentos"],
                                     propios.get("instrumentos", {}))
@@ -377,5 +391,8 @@ def cargar_estilo(estilo, solista=None, coro=None):
 
     El solista sustituye al de la melodía; coro lo activa o lo quita, o None deja lo del estilo.
     """
-    datos = resolver(estilo)
+    return montar_estilo(resolver(estilo), solista, coro)
+
+
+def montar_estilo(datos, solista=None, coro=None):
     return leer_musica(datos), leer_orquesta(datos, solista, coro)

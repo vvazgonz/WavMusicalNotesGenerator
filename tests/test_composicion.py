@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from musica.album import elegir_canciones
-from musica.archivos import cargar_estilo, estilos_disponibles
+from musica.archivos import cargar_estilo, estilos_incluidos
 from musica.pieza import VOCES_PEDIBLES, componer_pieza
 from musica.plan import planificar
 
@@ -16,7 +16,7 @@ from .referencias import componer
 
 class Composicion(unittest.TestCase):
     def test_todos_los_modos_e_intros(self):
-        for nombre in estilos_disponibles():
+        for nombre in estilos_incluidos():
             estilo, orquesta = cargar_estilo(nombre)
             for modo in estilo.progresiones:
                 for intro in estilo.intros:

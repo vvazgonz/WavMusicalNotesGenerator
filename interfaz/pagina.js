@@ -44,12 +44,12 @@ function mostrarError(error) {
   if (error) $("error").scrollIntoView({ block: "nearest" });
 }
 
-async function intentar(accion) {
-  mostrarError(null);
+async function intentar(accion, mostrar = mostrarError) {
+  mostrar(null);
   try {
     await accion();
   } catch (error) {
-    mostrarError(error);
+    mostrar(error);
   }
 }
 
@@ -87,6 +87,7 @@ function leerFormulario() {
     intro: $("intro").disabled ? null : $("intro").value || null,
     duracion: duracion === "tiempo" ? Number($("segundos").value) : duracion,
     semilla: texto ? Number(texto) : null,
+    ...cambiosPendientes(),
   };
 }
 
@@ -110,15 +111,15 @@ function ocupar(si) {
   for (const boton of document.querySelectorAll("#azar, #crear, .volver")) boton.disabled = si;
 }
 
-async function crear(eleccion) {
+async function crear(eleccion, aviso = $("estado")) {
   if (ocupada) return;
   ocupar(true);
-  $("pieza").scrollIntoView({ block: "nearest" });
+  if (aviso === $("estado")) $("pieza").scrollIntoView({ block: "nearest" });
   audio.pause();
   const inicio = Date.now();
   const avisar = () => {
     const segundos = Math.floor((Date.now() - inicio) / 1000);
-    $("estado").textContent = `Creando ${eleccion.estilo}… ${segundos ? `${segundos} s` : ""}`;
+    aviso.textContent = `Creando ${eleccion.estilo}… ${segundos ? `${segundos} s` : ""}`;
   };
   avisar();
   const reloj = setInterval(avisar, 1000);
@@ -134,7 +135,7 @@ async function crear(eleccion) {
     await audio.play().catch(() => {});
   } finally {
     clearInterval(reloj);
-    $("estado").textContent = "";
+    aviso.textContent = "";
     ocupar(false);
   }
 }
@@ -150,11 +151,13 @@ function leerTintas() {
 }
 
 function mostrarPieza() {
-  const { eleccion, tonalidad, intro, segundos, secciones } = pieza;
+  const { eleccion, tonalidad, intro, segundos, secciones, modificada } = pieza;
   $("vacia").hidden = true;
   $("reproductor").hidden = false;
+  $("sonar-editor").hidden = false;
   $("nombre").textContent = `${eleccion.estilo}, semilla ${eleccion.semilla}`;
-  $("detalles").textContent = [tonalidad, intro && `intro ${intro}`].filter(Boolean).join(", ");
+  $("detalles").textContent = [modificada && "con cambios sin guardar", tonalidad,
+    intro && `intro ${intro}`].filter(Boolean).join(", ");
   $("onda").setAttribute("aria-valuemax", Math.round(segundos));
   $("secciones").replaceChildren(...secciones.map(({ nombre, inicio, fin }) => {
     const rotulo = elemento("span", { textContent: nombre });
@@ -224,7 +227,8 @@ const alternar = () => (audio.paused ? audio.play() : audio.pause());
 // --- Favoritas ---
 
 const CAMPOS = ["estilo", "modo", "intro", "duracion", "semilla"];
-const igualQuePieza = (f) => pieza && CAMPOS.every((c) => f[c] === pieza.eleccion[c]);
+const igualQuePieza = (f) => pieza && !pieza.modificada
+  && CAMPOS.every((c) => f[c] === pieza.eleccion[c]);
 
 function describirDuracion(duracion) {
   if (duracion === "corta") return "pieza corta";
@@ -235,6 +239,9 @@ function marcarFavorita() {
   const esta = favoritas.some(igualQuePieza);
   $("favorita").setAttribute("aria-pressed", esta);
   $("favorita").textContent = esta ? "En favoritas" : "Añadir a favoritas";
+  // Una favorita debe poder repetirse, y los cambios sin guardar se perderían.
+  $("favorita").disabled = pieza.modificada;
+  $("favorita").title = pieza.modificada ? "Guarda antes el estilo" : "";
 }
 
 function mostrarFavoritas(lista) {
@@ -260,6 +267,7 @@ function mostrarFavoritas(lista) {
       if (!estilos.some((e) => e.nombre === f.estilo)) {
         throw new Error(`El estilo ${f.estilo} ya no existe o tiene un error.`);
       }
+      if (!soltarCambios()) return undefined;
       ponerFormulario(f);
       return crear(Object.fromEntries(CAMPOS.map((c) => [c, f[c]])));
     }));
@@ -295,7 +303,8 @@ function prepararFormatos(formatos) {
         const respuesta = await pedir(`/piezas/${pieza.id}.${formato}`);
         const enlace = elemento("a", {
           href: URL.createObjectURL(await respuesta.blob()),
-          download: `${pieza.eleccion.estilo}-${pieza.eleccion.semilla}.${formato}`,
+          download: `${pieza.eleccion.estilo}${pieza.modificada ? "-prueba" : ""}-${
+            pieza.eleccion.semilla}.${formato}`,
         });
         enlace.click();
         setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
@@ -307,17 +316,21 @@ function prepararFormatos(formatos) {
   }));
 }
 
-function prepararEstilos(lista) {
-  $("estilos").replaceChildren(...lista.map(({ nombre, error }) => {
+function prepararEstilos(lista, elegir) {
+  const opcion = ({ nombre, error }) => {
     const radio = elemento("input", {
       type: "radio", name: "estilo", value: nombre, disabled: Boolean(error),
     });
     return elemento("label", { title: error || "" }, radio,
                     elemento("span", { textContent: nombre }));
-  }));
+  };
+  const propios = lista.filter((e) => e.propio);
+  $("estilos").replaceChildren(...lista.filter((e) => !e.propio).map(opcion));
+  $("propios").replaceChildren(elemento("b", { textContent: "Tuyos" }), ...propios.map(opcion));
+  $("propios").hidden = !propios.length;
   estilos = lista.filter((e) => !e.error);
   if (!estilos.length) throw new Error("No hay ningún estilo que se pueda usar.");
-  const inicial = estilos.find((e) => e.nombre === "pop") || estilos[0];
+  const inicial = estilos.find((e) => e.nombre === elegir) || estilos[0];
   document.querySelector(`input[name="estilo"][value="${CSS.escape(inicial.nombre)}"]`)
     .checked = true;
 }
@@ -332,9 +345,13 @@ $("azar").addEventListener("click", () => intentar(() => {
   $("semilla").value = "";
   return crear(leerFormulario());
 }));
+const rotularSonar = (texto) => {
+  $("sonar").textContent = $("sonar-editor").textContent = texto;
+};
 $("sonar").addEventListener("click", alternar);
-audio.addEventListener("play", () => { $("sonar").textContent = "Pausar"; animar(); });
-audio.addEventListener("pause", () => { $("sonar").textContent = "Escuchar"; dibujar(); });
+$("sonar-editor").addEventListener("click", alternar);
+audio.addEventListener("play", () => { rotularSonar("Pausar"); animar(); });
+audio.addEventListener("pause", () => { rotularSonar("Escuchar"); dibujar(); });
 $("volumen").addEventListener("input", () => { audio.volume = $("volumen").value; });
 audio.volume = $("volumen").value;
 $("favorita").addEventListener("click", () => intentar(() => {
@@ -366,7 +383,7 @@ intentar(async () => {
   const datos = await (await pedir("/estilos")).json();
   semillaMaxima = datos.semilla_maxima;
   prepararFormatos(datos.formatos);
-  prepararEstilos(datos.estilos);
+  prepararEstilos(datos.estilos, "pop");
   ajustarFormulario();
   mostrarFavoritas(await (await pedir("/favoritas")).json());
 });

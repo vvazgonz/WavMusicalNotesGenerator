@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from musica.archivos import cargar_estilo, estilos_disponibles
+from musica.archivos import cargar_estilo, estilos_incluidos
 from musica.mezcla import SAMPLERATE, mezclar_estereo
 from musica.pieza import componer_pieza
 from musica.plan import planificar
@@ -75,7 +75,7 @@ def leer():
 
 def actualizar(pedidos):
     guardadas = leer()
-    estilos = estilos_disponibles()
+    estilos = estilos_incluidos()
     if ajenos := [nombre for nombre in pedidos if nombre not in estilos]:
         sys.exit(f"no existe el estilo {', '.join(ajenos)}; hay: {', '.join(estilos)}")
     nombres = pedidos or [nombre for nombre in estilos if nombre not in guardadas]

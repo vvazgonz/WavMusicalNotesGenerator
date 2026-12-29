@@ -10,12 +10,14 @@ from threading import Lock
 
 import numpy as np
 
-from musica.archivos import CARPETA_ESTILOS, cargar_estilo, estilos_disponibles
+from musica.archivos import cargar_estilo, estilos_disponibles, estilos_propios, ruta_de
 from musica.estilos import COMPASES_POR_SECCION, PULSOS_POR_COMPAS
 from musica.mezcla import SAMPLERATE, a_int16, mezclar_estereo
 from musica.pieza import componer_pieza
 from musica.plan import planificar
 from musica.salida import guardar
+
+from .editor import cargar_modificado
 
 FORMATOS = ["wav", "mp3", "ogg", "flac"]
 RECORDADAS = 3  # piezas que siguen en memoria para escucharlas y guardarlas
@@ -26,7 +28,7 @@ PICOS = 480  # columnas del dibujo de la onda
 def describir(nombre):
     """El comentario con que empieza el archivo del estilo."""
     lineas = []
-    for linea in (CARPETA_ESTILOS / f"{nombre}.toml").read_text(encoding="utf-8").splitlines():
+    for linea in ruta_de(nombre).read_text(encoding="utf-8").splitlines():
         if not linea.startswith("#"):
             break
         lineas.append(linea.lstrip("# "))
@@ -35,13 +37,15 @@ def describir(nombre):
 
 def listar_estilos():
     estilos = []
+    propios = estilos_propios()
     for nombre in estilos_disponibles():
         try:
             estilo, _ = cargar_estilo(nombre)
         except (OSError, ValueError) as error:  # uno mal escrito no impide usar los demás
-            estilos.append({"nombre": nombre, "error": str(error)})
+            estilos.append({"nombre": nombre, "propio": nombre in propios, "error": str(error)})
             continue
-        estilos.append({"nombre": nombre, "descripcion": describir(nombre),
+        estilos.append({"nombre": nombre, "propio": nombre in propios,
+                        "descripcion": describir(nombre),
                         "modos": list(estilo.progresiones), "tempo": list(estilo.tempo),
                         "intros": list(estilo.intros) if "intro" in estilo.forma else []})
     return estilos
@@ -96,12 +100,16 @@ def picos_de(pista):
     return [round(int(tramo.max(initial=0)) / 32768, 3) for tramo in tramos]
 
 
-def crear_pieza(eleccion):
+def crear_pieza(eleccion, cambios=None):
+    """Con cambios, la pieza suena como quedaría el estilo si se guardaran."""
     semilla = eleccion["semilla"]
     if semilla is None:
         semilla = random.randrange(2 ** 32)
     eleccion = eleccion | {"semilla": semilla}
-    estilo, orquesta = cargar_estilo(eleccion["estilo"])
+    if cambios:
+        estilo, orquesta = cargar_modificado(eleccion["estilo"], cambios)
+    else:
+        estilo, orquesta = cargar_estilo(eleccion["estilo"])
     rng = random.Random(semilla)
     duracion = eleccion["duracion"]
     plan = planificar(rng, estilo, eleccion["modo"], duracion == "cancion",
@@ -112,7 +120,7 @@ def crear_pieza(eleccion):
     pista = a_int16(mezclar_estereo(partitura, orquesta.instrumentos))
     datos = {"eleccion": eleccion, "tonalidad": plan.tonalidad(), "intro": plan.intro,
              "segundos": len(pista) / SAMPLERATE, "secciones": secciones_de(plan),
-             "picos": picos_de(pista)}
+             "picos": picos_de(pista), "modificada": bool(cambios)}
     return Pieza(eleccion, pista, datos)
 
 
@@ -128,7 +136,7 @@ class Estudio:
     def crear(self, datos):
         eleccion = leer_eleccion(datos)
         with self.creando:
-            pieza = crear_pieza(eleccion)
+            pieza = crear_pieza(eleccion, datos.get("cambios"))
         with self.cambiando:
             numero = self.siguiente
             self.siguiente += 1
@@ -143,7 +151,8 @@ class Estudio:
             pieza = self.piezas.get(numero)
         if pieza is None:
             return None
-        nombre = f"{pieza.eleccion['estilo']}-{pieza.eleccion['semilla']}.{formato}"
+        prueba = "-prueba" if pieza.datos["modificada"] else ""
+        nombre = f"{pieza.eleccion['estilo']}{prueba}-{pieza.eleccion['semilla']}.{formato}"
         with TemporaryDirectory() as carpeta:
             ruta = Path(carpeta) / nombre
             guardar(str(ruta), SAMPLERATE, pieza.pista)

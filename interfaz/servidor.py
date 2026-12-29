@@ -6,16 +6,19 @@ import traceback
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote
 
+from .editor import describir_estilo, guardar_estilo
 from .estudio import SEMILLA_MAXIMA, Estudio, formatos_disponibles, leer_eleccion, listar_estilos
 from .favoritas import Favoritas
 
 CARPETA = Path(__file__).parent
 FAVORITAS = CARPETA.parent / "favoritas.json"
 ESTATICOS = {"/": ("pagina.html", "text/html"), "/pagina.css": ("pagina.css", "text/css"),
-             "/pagina.js": ("pagina.js", "text/javascript")}
+             "/pagina.js": ("pagina.js", "text/javascript"),
+             "/editor.js": ("editor.js", "text/javascript")}
 TIPOS = {"wav": "audio/wav", "mp3": "audio/mpeg", "ogg": "audio/ogg", "flac": "audio/flac"}
-CUERPO_MAXIMO = 10_000
+CUERPO_MAXIMO = 100_000
 
 
 class Peticion(BaseHTTPRequestHandler):
@@ -84,6 +87,8 @@ class Peticion(BaseHTTPRequestHandler):
         elif ruta == "/estilos":
             self.responder_json({"estilos": listar_estilos(), "formatos": formatos_disponibles(),
                                  "semilla_maxima": SEMILLA_MAXIMA})
+        elif pedido := re.fullmatch(r"/estilos/([\w-]+)", unquote(ruta)):
+            self.responder_json(describir_estilo(pedido[1]))
         elif ruta == "/favoritas":
             self.responder_json(self.server.favoritas.leer())
         elif pedida := re.fullmatch(r"/piezas/(\d{1,9})\.(wav|mp3|ogg|flac)", ruta):
@@ -118,6 +123,10 @@ class Peticion(BaseHTTPRequestHandler):
         favoritas = self.server.favoritas
         if self.path == "/piezas":
             self.responder_json(self.server.estudio.crear(datos))
+        elif self.path == "/estilos":
+            nombre = guardar_estilo(datos.get("estilo"), datos.get("cambios"),
+                                    datos.get("nombre"), datos.get("reemplazar") is True)
+            self.responder_json({"nombre": nombre, "estilos": listar_estilos()})
         elif self.path == "/favoritas":
             eleccion = leer_eleccion(datos)
             if eleccion["semilla"] is None:

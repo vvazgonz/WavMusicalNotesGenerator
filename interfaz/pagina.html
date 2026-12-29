@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/pagina.css">
 <script src="/pagina.js" defer></script>
+<script src="/editor.js" defer></script>
 </head>
 <body>
 <header><h1>Generador de música</h1></header>
@@ -15,7 +16,9 @@
     <fieldset class="estilos">
       <legend>Estilo</legend>
       <div id="estilos" class="opciones"></div>
+      <div id="propios" class="opciones" hidden></div>
       <p id="descripcion" class="nota"></p>
+      <button type="button" id="modificar">Modificar este estilo</button>
     </fieldset>
     <fieldset>
       <legend>Duración</legend>
@@ -73,6 +76,34 @@
           <div id="formatos" class="opciones"></div>
         </div>
         <audio id="audio"></audio>
+      </div>
+    </section>
+
+    <section id="editor" aria-labelledby="titulo-editor" hidden>
+      <div class="titulo">
+        <h2 id="titulo-editor" tabindex="-1"></h2>
+        <button type="button" id="cerrar-editor">Cerrar</button>
+      </div>
+      <p class="nota">Los cambios se oyen al pulsar «Probar» y no tocan el estilo original.</p>
+      <h3>Música</h3>
+      <div id="musica" class="ajustes"></div>
+      <h3>Quién toca cada voz</h3>
+      <div id="voces"></div>
+      <h3>Instrumentos</h3>
+      <div id="instrumentos"></div>
+      <div class="pie">
+        <p id="aviso-editor" role="status"></p>
+        <div class="botones">
+          <button type="button" id="probar" class="principal volver">Probar</button>
+          <button type="button" id="sonar-editor" hidden>Escuchar</button>
+          <button type="button" id="deshacer">Deshacer los cambios</button>
+        </div>
+        <form id="guardar-estilo">
+          <label class="campo">Nombre del estilo
+            <input id="nombre-estilo" type="text" maxlength="40" autocomplete="off">
+          </label>
+          <button type="submit">Guardar estilo</button>
+        </form>
       </div>
     </section>
 

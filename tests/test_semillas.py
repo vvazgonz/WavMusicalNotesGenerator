@@ -2,7 +2,7 @@
 
 import unittest
 
-from musica.archivos import estilos_disponibles
+from musica.archivos import estilos_incluidos
 
 from . import referencias
 
@@ -15,10 +15,10 @@ class Semillas(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.guardadas = referencias.leer()
-        cls.estilos = [nombre for nombre in estilos_disponibles() if nombre in cls.guardadas]
+        cls.estilos = [nombre for nombre in estilos_incluidos() if nombre in cls.guardadas]
 
     def test_hay_referencia_de_cada_estilo(self):
-        self.assertEqual(sorted(self.guardadas), estilos_disponibles(),
+        self.assertEqual(sorted(self.guardadas), estilos_incluidos(),
                          "actualízalas con: python -m tests.referencias")
 
     def test_mismas_notas(self):
