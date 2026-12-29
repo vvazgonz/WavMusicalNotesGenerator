@@ -1,6 +1,7 @@
 """Guardado del audio: WAV siempre; FLAC, OGG y MP3 si está instalado soundfile."""
 
 import importlib.util
+import wave
 from pathlib import Path
 
 from scipy.io.wavfile import write
@@ -30,3 +31,19 @@ def guardar(ruta, samplerate, pista):
         # Por bloques: algunas versiones fallan al comprimir pistas largas de una vez.
         for inicio in range(0, len(pista), 65536):
             archivo.write(pista[inicio:inicio + 65536])
+
+
+def guardar_por_partes(ruta, samplerate, partes):
+    """Guarda en estéreo cada parte según llega, para no tener todo el audio en memoria."""
+    if Path(ruta).suffix.lower() == ".wav":
+        with wave.open(str(ruta), "wb") as archivo:
+            archivo.setparams((2, 2, samplerate, 0, "NONE", ""))
+            for parte in partes:
+                archivo.writeframes(parte.astype("<i2").tobytes())
+        return
+    import soundfile
+
+    with soundfile.SoundFile(ruta, "w", samplerate, 2) as archivo:
+        for parte in partes:
+            for inicio in range(0, len(parte), 65536):
+                archivo.write(parte[inicio:inicio + 65536])

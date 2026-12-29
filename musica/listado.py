@@ -20,9 +20,9 @@ def describir_estilo(nombre):
     return "\n    ".join([f"  {nombre}", *lineas])
 
 
-def listar(estilo=None):
-    """Todos los estilos incluidos, o solo el indicado, y los instrumentos comunes."""
-    nombres = [estilo] if estilo else estilos_disponibles()
+def listar(estilos=None):
+    """Todos los estilos incluidos, o solo los indicados, y los instrumentos comunes."""
+    nombres = estilos or estilos_disponibles()
     instrumentos = ", ".join(leer_toml(BIBLIOTECA)["instrumentos"])
     return "\n".join(["Estilos (--estilo):", *map(describir_estilo, nombres), "",
                       "Instrumentos para cualquier estilo (--solista):", f"  {instrumentos}"])

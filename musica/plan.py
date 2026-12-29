@@ -105,8 +105,11 @@ class Plan:
         inicio = seccion * COMPASES_POR_SECCION
         return self.acordes[inicio:inicio + COMPASES_POR_SECCION]
 
+    def tonalidad(self):
+        return f"{NOTAS[self.tonica]} {self.modo}, {self.tempo} ppm"
+
     def __str__(self):
-        partes = [f"{NOTAS[self.tonica]} {self.modo}, {self.tempo} ppm, "
+        partes = [f"{self.tonalidad()}, "
                   f"forma {'-'.join(self.forma)}"]
         for letra in [nombre for nombre in ("A", "B", "puente") if nombre in self.forma]:
             acordes = self.acordes_de(self.forma.index(letra))

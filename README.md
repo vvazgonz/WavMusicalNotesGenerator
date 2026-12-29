@@ -63,6 +63,18 @@ climax = 1
 
 El programa muestra qué intro ha tocado, y `--intro bajo` elige una concreta. Si un estilo define sus intros, sustituyen a las heredadas. El instrumento de los solos se elige con `solo` en `[voces]`.
 
+## Álbumes
+
+`--album` enlaza varias canciones distintas en un solo archivo:
+
+```sh
+python main.py --album 6 --estilo jazz-funk electro-funk --salida album.ogg
+```
+
+Los estilos se alternan. Cada canción se elige entre varias para que su tonalidad y su tempo sigan bien a los de la anterior, y entra mientras esta se apaga; `--fundido` cambia los segundos que se solapan. `--duracion` es la de cada canción.
+
+El programa muestra en qué minuto empieza cada una y su semilla. Con ella puedes generarla suelta: `--semilla N --estilo jazz-funk --cancion`, junto con las mismas opciones que usaras en el álbum.
+
 ## Crear un estilo
 
 Cada estilo es un archivo de `estilos/`: música e instrumentos juntos, y se comparte pasando ese único archivo. No hace falta programar ni escribirlo entero, porque hereda de otro todo lo que no cambia:
@@ -146,6 +158,7 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 - `musica/comprobar.py`: comprobaciones comunes.
 - `musica/orquesta.py`: instrumentos y comprobación de sus datos.
 - `musica/mezcla.py`: efectos y estéreo.
+- `musica/album.py`: elección y enlace de las canciones de un álbum.
 - `musica/salida.py`: guardado en cada formato.
 - `musica/listado.py`: resumen que muestra `--listar`.
 
