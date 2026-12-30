@@ -58,26 +58,46 @@ acordes = 1
 bajo = 2
 bateria = 3
 
-[instrumentos.guitarra_limpia]
-base = "guitarra"
-volumen = 0.7
+# Las cuerdas de rock con la pastilla más lejos del puente, que da un sonido grueso y oscuro.
+[timbres.grunge_izquierda]
+cuerda = { pastilla = 0.2 }
+
+[timbres.grunge_derecha]
+cuerda = { pastilla = 0.28 }
+
+[timbres.grunge_solista]
+cuerda = { pastilla = 0.21, vibrato = 0.006 }
+
+[instrumentos.guitarra_limpia]  # la de rock, con más sala y sin catedral
+altavoz = 4500
+relajacion = 0.35
 paneo = -0.3
 reverberacion = 0.35
+catedral = 0
+soltura = 0.007
 nota_mas_aguda = 420
+volumen = 0.533
 
 [instrumentos.guitarra_izquierda]
-base = "guitarra_antigua_izquierda"
-distorsion = 0.75
-volumen = 0.159
+onda = "grunge_izquierda"
+distorsion = 0.78  # con tanta, las notas largas se sostienen
+altavoz = 3700
+relajacion = 0.08
+volumen = 0.124
 
 [instrumentos.guitarra_derecha]
-base = "guitarra_antigua_derecha"
-distorsion = 0.75
+onda = "grunge_derecha"
+distorsion = 0.78
+altavoz = 3700
+relajacion = 0.08
 volumen = 0.123
 
 [instrumentos.guitarra_solista]
-base = "guitarra_antigua_solista"
-volumen = 0.169
+onda = "grunge_solista"
+distorsion = 0.6
+altavoz = 3500
+relajacion = 0.08
+volumen = 0.204
 
 [voces]
 arpegio = "guitarra_limpia"

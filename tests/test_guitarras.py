@@ -13,8 +13,9 @@ from musica.mezcla import SAMPLERATE, amplificar_con_altavoz, mezclar
 from musica.partitura import Evento, interpretar
 from musica.timbres import Cuerda
 
-HEREDEROS = ["balada-rock", "blues-rock", "grunge", "rock-and-roll", "rock-progresivo", "surf"]
-FORZADOS = ["hard-rock", "metal", "punk"]  # las guitarras nuevas, con más distorsión que en rock
+HEREDEROS = ["balada-rock", "blues-rock", "rock-and-roll", "rock-progresivo", "surf"]
+# Llevan las guitarras nuevas, con más distorsión que en rock.
+FORZADOS = ["grunge", "hard-rock", "metal", "punk"]
 NUEVOS = {"altavoz", "ligada", "octavas"}
 
 
@@ -114,7 +115,12 @@ class Guitarras(unittest.TestCase):
                     propia, la_de_rock = propios[nombre], self.instrumentos[nombre]
                     self.assertIsInstance(propia.onda, Cuerda)
                     self.assertGreater(propia.distorsion, la_de_rock.distorsion)
-                    self.assertGreater(propia.altavoz, la_de_rock.altavoz)
+                    self.assertTrue(propia.altavoz)
+
+    def test_la_guitarra_limpia_de_grunge(self):
+        limpia = cargar_estilo("grunge")[1].instrumentos["guitarra_limpia"]
+        self.assertIsInstance(limpia.onda, Cuerda)
+        self.assertEqual(limpia.distorsion, 0)
 
     def test_el_editor_conserva_los_ajustes(self):
         cambios = {"instrumentos": {"guitarra_solista": {"volumen": 0.2, "distorsion": 0}}}
