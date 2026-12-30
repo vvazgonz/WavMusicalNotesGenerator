@@ -3,6 +3,7 @@
 base = "jazz-funk"
 
 [musica]
+cantantes = []  # sin voz
 tempo = [54, 66]
 swing = 0.5
 prob_silencio = 0.4

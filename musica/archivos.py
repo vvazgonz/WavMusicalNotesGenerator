@@ -165,10 +165,10 @@ def completar(propios, carpeta, cadena=()):
                     if isinstance(valores, dict) and "patrones" in valores]
     heredados = quitar_de_arreglos(datos["arreglos"], propios.get("voces", {}),
                                    [*propios.get("patrones", {}), *con_patrones])
-    if "tempo" in propios.get("musica", {}):
-        heredados = {nombre: {campo: valor for campo, valor in arreglo.items()
-                              if campo != "tempo"} if isinstance(arreglo, dict) else arreglo
-                     for nombre, arreglo in heredados.items()}
+    ajenos = {"tempo", "cantantes"} & set(propios.get("musica", {}))
+    heredados = {nombre: {campo: valor for campo, valor in arreglo.items() if campo not in ajenos}
+                 if isinstance(arreglo, dict) else arreglo
+                 for nombre, arreglo in heredados.items()}
     datos["arreglos"] = heredados | {
         nombre: completar_arreglo(heredados.get(nombre), arreglo)
         for nombre, arreglo in propios.get("arreglos", {}).items()}
@@ -399,7 +399,7 @@ def contar_desde_cero(golpe):
 
 def leer_arreglo(nombre, datos, instrumentos, percusion, notas_acorde):
     campos = ["voces", "patrones", "fuertes", "voces_fuertes", "callan", "novedades", "segunda",
-              "tempo"]
+              "tempo", "cantantes"]
     exigir(isinstance(datos, dict), nombre, f"una tabla: [arreglos.{nombre}]")
     if sobran := [campo for campo in datos if campo not in campos]:
         raise ValueError(f"[arreglos.{nombre}] no admite: {', '.join(sobran)}; "
@@ -431,7 +431,8 @@ def leer_arreglo(nombre, datos, instrumentos, percusion, notas_acorde):
                                             percusion, notas_acorde),
                    datos.get("fuertes", []), leer_voces(voces_fuertes, instrumentos),
                    datos.get("callan", []), datos.get("novedades", []), segunda,
-                   leer_tempo(datos["tempo"], f"tempo de {nombre}") if "tempo" in datos else None)
+                   leer_tempo(datos["tempo"], f"tempo de {nombre}") if "tempo" in datos else None,
+                   datos.get("cantantes"))
 
 
 def leer_arreglos(datos):
@@ -439,9 +440,21 @@ def leer_arreglos(datos):
     elegidos = datos["cancion"].get("arreglos", [])
     exigir(es_lista(elegidos, lambda nombre: nombre in list(datos["arreglos"]), 0), "arreglos",
            f"una lista de [arreglos]; hay: {', '.join(datos['arreglos']) or 'ninguno'}")
+    for nombre in elegidos:
+        if isinstance(arreglo := datos["arreglos"][nombre], dict) and "cantantes" in arreglo:
+            exigir_cantantes(arreglo["cantantes"], f"cantantes de {nombre}", datos)
     return [leer_arreglo(nombre, datos["arreglos"][nombre], datos["instrumentos"],
                          list(datos["percusion"]), len(datos["musica"]["voces_acorde"]))
             for nombre in elegidos]
+
+
+def exigir_cantantes(nombres, donde, datos):
+    def canta(nombre):
+        onda = isinstance(nombre, str) and datos["instrumentos"].get(nombre, {}).get("onda")
+        return "canto" in datos["timbres"].get(onda, {})
+
+    exigir(es_lista(nombres, canta, 0), donde,
+           "una lista de instrumentos con timbre de canto, como voz_mujer")
 
 
 def leer_tempo(tempo, donde):
@@ -463,10 +476,7 @@ def leer_musica(datos):
     exigir(es_numero(musica.get("caja_debil", 0), 0, 1), "caja_debil", "un número de 0 a 1")
     for clave in ("arpegio_inicial", "blues"):
         exigir(type(musica.get(clave, False)) is bool, clave, "true o false")
-    instrumentos, timbres = datos["instrumentos"], datos["timbres"]
-    exigir(es_lista(musica.get("cantantes", []), lambda nombre: isinstance(nombre, str) and "canto"
-                    in timbres.get(instrumentos.get(nombre, {}).get("onda"), {}), 0), "cantantes",
-           "una lista de instrumentos con timbre de canto, como voz_mujer")
+    exigir_cantantes(musica.get("cantantes", []), "cantantes", datos)
     exigir(es_numero(musica["prob_silencio"], 0, 0.8), "prob_silencio", "un número de 0 a 0.8")
     for clave in ("tonos", "voces_acorde"):
         exigir(es_lista(musica[clave], es_grado) and sorted(set(musica[clave])) == musica[clave],

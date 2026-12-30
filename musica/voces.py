@@ -107,9 +107,11 @@ def leer_canto(nombre, datos):
 def repartir_letra(plan, partitura, orquesta):
     """Anota en las notas cantadas la voz y la letra que elige la semilla, con su propio azar."""
     clave = (plan.tonica, plan.tempo, plan.modo)
-    elegida = None
-    if plan.estilo.cantantes:
-        elegida = random.Random(repr(("cantante", *clave))).choice(plan.estilo.cantantes)
+    elegida, cantantes = None, plan.estilo.cantantes
+    if plan.arreglo and plan.arreglo.cantantes is not None:
+        cantantes = plan.arreglo.cantantes
+    if cantantes:
+        elegida = random.Random(repr(("cantante", *clave))).choice(cantantes)
 
     def cantante(nombre):
         instrumento = orquesta.instrumentos.get(nombre)

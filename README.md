@@ -308,7 +308,7 @@ Una `cuerda` admite `pua` y `pastilla` (dónde se pulsa y dónde se recoge el so
 
 Un `canto` es una voz con sílabas inventadas: `{ tipo = "mujer", doble = true }`, con tipo `soprano`, `mujer`, `hombre` o `bajo`. Canta la melodía entera de una vez, con ligados y respiraciones, y se muda ella sola a su octava; de la envolvente no usa nada. Con `doble` suenan tres tomas repartidas en estéreo. La biblioteca trae `voz_soprano`, `voz_mujer`, `voz_hombre`, `voz_bajo` y las mismas terminadas en `_doble`, por ejemplo para `--solista voz_mujer`. El tipo `coro` son ocho cantantes. Con `coro = "coro_a_cuatro"` en `[voces]`, cantan los acordes a cuatro voces en la B, el clímax y el final de las canciones, como en `rock` y `blues-rock`; `--no-coro` lo quita.
 
-Con `cantantes = ["voz_mujer", "voz_hombre"]` en `[musica]`, la semilla elige cuál canta lo que toca el instrumento `voz`: así lo hacen `rock` y `blues-rock`.
+Con `cantantes = ["voz_mujer", "voz_hombre"]` en `[musica]`, la semilla elige cuál canta lo que toca el instrumento `voz`: así lo hacen todos los estilos con voz menos `electro-funk` y `bossa-nova`. Un arreglo puede llevar sus propios `cantantes`.
 
 Con `nota = "La4"`, una muestra se afina a cada nota; sin ella suena siempre igual, como conviene a la percusión. Al final de `instrumentos/biblioteca.toml` están todos los ajustes y tres ejemplos: `campana`, `marimba` y `cuerdas`.
 

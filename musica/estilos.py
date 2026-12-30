@@ -60,6 +60,7 @@ class Arreglo:
     novedades: list  # entre las que se sortea lo que añade la última A
     segunda: dict  # patrón e instrumentos de la segunda guitarra
     tempo: list = None  # el suyo, si no es el del estilo
+    cantantes: list = None  # los suyos, si no son los del estilo
 
 
 @dataclass(frozen=True)

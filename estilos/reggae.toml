@@ -3,6 +3,7 @@
 base = "pop"
 
 [musica]
+cantantes = ["voz_hombre", "voz_mujer"]  # la semilla elige quién canta la voz
 tempo = [70, 80]
 prob_silencio = 0.3
 swing = 0.56
@@ -77,7 +78,7 @@ paneo = 0.3
 volumen = 0.65
 
 [instrumentos.voz]
-volumen = 0.25
+volumen = 0.29
 
 [voces]
 melodia = "melodica"

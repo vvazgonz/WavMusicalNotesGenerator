@@ -50,6 +50,8 @@ CASOS = [
     (ARREGLO + 'patrones = {arpegio = [[[0, 9]], [[0, 1]]]}', "'arpegio en arreglo x'"),
     (ARREGLO + 'tempo = [90]', "'tempo de x'"),
     (ARREGLO + 'tempo = 90', "'tempo de x'"),
+    (ARREGLO + 'cantantes = ["piano"]', "'cantantes de x'"),
+    (ARREGLO + 'cantantes = 3', "'cantantes de x'"),
     (ARREGLO + 'novedades = ["gaita"]', "'novedades de x'"),
     (ARREGLO + 'novedades = ["segunda"]', "'segunda de x'"),
     (ARREGLO + 'novedades = ["octava"]', "guitarra_octava"),

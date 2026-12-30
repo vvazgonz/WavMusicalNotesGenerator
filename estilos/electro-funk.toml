@@ -8,6 +8,7 @@ con = "electro-jazz"
 sumar = ["progresiones", "acordes", "bajo", "bombo", "platillo", "arpegio"]
 
 [musica]
+cantantes = []  # la voz sin letra
 tempo = [100, 114]
 
 [cancion]

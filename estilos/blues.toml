@@ -4,6 +4,7 @@
 base = "pop"
 
 [musica]
+cantantes = ["voz_bajo", "voz_mujer"]  # la semilla elige quién canta la voz
 tempo = [51, 60]  # la mitad del que se siente, para que el swing caiga en las corcheas
 swing = 0.66
 blues = true  # séptimas de dominante, notas de blues y frases que dejan sitio a la respuesta

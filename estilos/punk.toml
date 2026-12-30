@@ -3,7 +3,7 @@
 base = "rock"
 
 [musica]
-cantantes = []  # la voz sin letra
+cantantes = ["voz_hombre_doble", "voz_mujer_doble"]  # la semilla elige quién canta la voz
 tempo = [172, 198]
 prob_silencio = 0.12
 celulas = [[0.5, 0.5, 0.5, 0.5], [1, 1], [1, 0.5, 0.5], [0.5, 0.5, 1]]
@@ -46,6 +46,7 @@ puente = 0.7
 final = 1
 
 [instrumentos.voz]
+volumen = 0.34
 ataque = 0.015
 reverberacion = 0.15
 

@@ -3,7 +3,7 @@
 base = "rock"
 
 [musica]
-cantantes = []  # la voz sin letra
+cantantes = ["voz_soprano_doble", "voz_hombre_doble"]  # la semilla elige quién canta la voz
 tempo = [138, 164]
 prob_silencio = 0.1
 celulas = [[0.5, 0.25, 0.25, 0.5, 0.5], [0.25, 0.25, 0.25, 0.25, 1], [0.5, 0.5, 1], [1.5, 0.5], [2]]
@@ -64,6 +64,9 @@ volumen = 1.1
 distorsion = 0.65
 altavoz = 3900  # lleva el tema toda la canción: con más agudos cansaría
 volumen = 0.205
+
+[instrumentos.voz]
+volumen = 0.31
 
 [voces]
 melodia = "guitarra_solista"

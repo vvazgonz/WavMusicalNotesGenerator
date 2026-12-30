@@ -3,7 +3,7 @@
 base = "rock"
 
 [musica]
-cantantes = []  # la voz sin letra
+cantantes = ["voz_hombre_doble", "voz_mujer_doble"]  # la semilla elige quién canta la voz
 tempo = [92, 112]
 voces_acorde = [1, 5, 8]
 prob_silencio = 0.25

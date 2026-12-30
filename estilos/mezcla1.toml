@@ -2,6 +2,9 @@
 
 base = "electro-funk"
 
+[musica]
+cantantes = ["voz_mujer_doble", "voz_hombre_doble"]  # la semilla elige quién canta la voz
+
 [voces]
 contraste = "saxofon"
 solo = "saxofon"

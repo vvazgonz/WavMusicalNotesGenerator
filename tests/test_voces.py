@@ -26,7 +26,17 @@ REFERENCIA = {"soprano": (0, [-42.6, -7.0, -1.7, -9.2, -24.3]),
               "bajo": (-2, [-7.0, -4.0, -4.2, -16.8, -24.4])}
 ESCALA = (440, 494, 587, 440, 392, 523, 659, 440)
 CANTANTES = {"rock": {"voz_mujer_doble", "voz_hombre_doble"},
-             "blues-rock": {"voz_mujer", "voz_bajo"}}
+             "blues-rock": {"voz_mujer", "voz_bajo"},
+             "hard-rock": {"voz_mujer_doble", "voz_hombre_doble"},
+             "grunge": {"voz_mujer_doble", "voz_hombre_doble"},
+             "punk": {"voz_mujer_doble", "voz_hombre_doble"},
+             "metal": {"voz_soprano_doble", "voz_hombre_doble"},
+             "balada-rock": {"voz_mujer", "voz_hombre"},
+             "blues": {"voz_bajo", "voz_mujer"},
+             "jazz-funk": {"voz_mujer", "voz_hombre", "voz_mujer_doble", "voz_hombre_doble"},
+             "mezcla1": {"voz_mujer_doble", "voz_hombre_doble"},
+             "reggae": {"voz_mujer", "voz_hombre"}}
+MUESTRA = ["rock", "blues-rock", "metal", "reggae"]  # para lo que hay que sintetizar o repetir
 
 
 def frase(octavas=0):
@@ -42,7 +52,7 @@ class Voces(unittest.TestCase):
         return componer_pieza(rng, plan, orquesta, **voces), orquesta
 
     def letras(self, partitura):
-        return [e.letra for e in partitura if e.instrumento == "voz"]
+        return [e.letra for e in partitura if e.instrumento in ("voz", "voz_doblada")]
 
     def test_suenan_como_la_referencia(self):
         for tipo, (octavas, niveles) in REFERENCIA.items():
@@ -65,13 +75,15 @@ class Voces(unittest.TestCase):
 
     def test_quien_canta(self):
         for estilo in estilos_incluidos():
-            elegibles = set(cargar_estilo(estilo)[0].cantantes)
+            musica = cargar_estilo(estilo)[0]
+            elegibles = {*musica.cantantes, *(voz for arreglo in musica.arreglos
+                                              for voz in arreglo.cantantes or ())}
             self.assertEqual(elegibles, CANTANTES.get(estilo, set()))
         for estilo, voces in CANTANTES.items():
             salen = Counter()
             for semilla in range(30):
                 cancion = self.letras(self.tocar(estilo, semilla)[0])
-                if not cancion:  # el trío de blues-rock no lleva voz
+                if not cancion:  # hay formaciones sin voz
                     continue
                 self.assertEqual(cancion, self.letras(self.tocar(estilo, semilla)[0]))
                 corta = self.letras(self.tocar(estilo, semilla, False)[0])
@@ -79,10 +91,18 @@ class Voces(unittest.TestCase):
                 self.assertEqual(len({e.cantante for e in cancion}), 1)
                 salen[cancion[0].cantante] += 1
             self.assertEqual(set(salen), voces)
-            self.assertGreater(min(salen.values()), 5)
+            self.assertGreater(min(salen.values()), 0 if len(voces) > 2 else 5)
+
+    def test_en_jazz_funk_se_dobla_con_la_flauta(self):
+        estilo, _ = cargar_estilo("jazz-funk")
+        for semilla in range(20):
+            letras = self.letras(self.tocar("jazz-funk", semilla)[0])
+            arreglo = planificar(random.Random(semilla), estilo).arreglo.nombre
+            for letra in letras:
+                self.assertEqual(letra.cantante.endswith("_doble"), arreglo == "flauta")
 
     def test_sola_canta_lo_mismo(self):
-        for estilo in CANTANTES:
+        for estilo in MUESTRA:
             entera, orquesta = self.tocar(estilo, 42, False)
             sola, _ = self.tocar(estilo, 42, False, voces=("melodia",))
             pistas = [mezclar_estereo([e for e in partitura if e.instrumento == "voz"],
@@ -91,7 +111,7 @@ class Voces(unittest.TestCase):
             np.testing.assert_array_equal(*pistas)
 
     def test_la_partitura_no_cambia(self):
-        for estilo in CANTANTES:
+        for estilo in MUESTRA:
             musica, orquesta = cargar_estilo(estilo)
             huellas = set()
             for elegibles in ([], musica.cantantes):
