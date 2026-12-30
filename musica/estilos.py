@@ -87,6 +87,7 @@ class Estilo:
     subida: int = 0  # semitonos que sube la canción en su última A
     transiciones: bool = False  # si prepara los cambios de sección de una canción
     arreglos: list = field(default_factory=list)  # cada canción sortea uno, si los hay
+    formaciones: bool = False  # si los arreglos solo dicen quién toca: valen en la pieza corta
     intros: dict = field(default_factory=lambda: INTROS)
     capas: dict = field(default_factory=lambda: CAPAS)
     dinamica: dict = field(default_factory=lambda: DINAMICA)

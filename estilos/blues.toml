@@ -43,7 +43,8 @@ forma = [
   ["intro", "solo", "A", "A", "final"],
 ]
 subida = 0
-arreglos = ["armonica", "guitarra", "piano", "acustica", "saxofon"]  # la formación; se sortea una
+arreglos = ["armonica", "guitarra", "piano", "acustica", "saxofon"]  # se sortea uno
+formaciones = true  # solo cambian quién toca, y valen también en la pieza corta
 
 [cancion.capas]
 final = ["melodia", "respuesta", "acordes", "bajo", "platillo"]

@@ -1,4 +1,4 @@
-"""Las formaciones de blues: quién toca cada canción, sin cambiar lo que se compone."""
+"""Las formaciones de cada estilo: quién toca cada canción, sin cambiar lo que se compone."""
 
 import random
 import unittest
@@ -9,28 +9,29 @@ from musica.archivos import CARPETA_ESTILOS, cargar_estilo, completar, montar_es
 from musica.pieza import componer_pieza
 from musica.plan import planificar
 
-FORMACIONES = {
-    "armonica": {"voz", "armonica", "guitarra_blues", "piano", "contrabajo", "caja"},
-    "guitarra": {"voz", "guitarra_solista", "guitarra_blues", "organo", "bajo_electrico", "caja"},
-    "piano": {"voz", "piano_bar_solista", "piano_bar_octava", "guitarra_blues", "piano_bar",
-              "contrabajo", "caja"},
-    "acustica": {"voz", "acustica_solista", "armonica_respuesta", "acustica", "contrabajo",
-                 "escobilla"},
-    "saxofon": {"saxofon", "guitarra_solista", "piano_respuesta", "rhodes", "bajo_electrico",
-                "caja"},
-}
-COMUNES = {"bombo", "platillo", "plato"}
 
+class Blues(unittest.TestCase):
+    nombre = "blues"
+    formaciones = {
+        "armonica": {"voz", "armonica", "guitarra_blues", "piano", "contrabajo", "caja"},
+        "guitarra": {"voz", "guitarra_solista", "guitarra_blues", "organo", "bajo_electrico",
+                     "caja"},
+        "piano": {"voz", "piano_bar_solista", "piano_bar_octava", "guitarra_blues", "piano_bar",
+                  "contrabajo", "caja"},
+        "acustica": {"voz", "acustica_solista", "armonica_respuesta", "acustica", "contrabajo",
+                     "escobilla"},
+        "saxofon": {"saxofon", "guitarra_solista", "piano_respuesta", "rhodes", "bajo_electrico",
+                    "caja"},
+    }
+    comunes = {"bombo", "platillo", "plato"}
 
-def propio(**tablas):
-    """Un estilo que hereda de blues."""
-    return montar_estilo(completar({"base": "blues"} | tablas, CARPETA_ESTILOS))
+    def propio(self, **tablas):
+        """Un estilo que hereda de este."""
+        return montar_estilo(completar({"base": self.nombre} | tablas, CARPETA_ESTILOS))
 
-
-class Formaciones(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.estilo, cls.orquesta = cargar_estilo("blues")
+        cls.estilo, cls.orquesta = cargar_estilo(cls.nombre)
 
     def tocar(self, semilla, cancion=True, formacion=None, estilo=None, orquesta=None):
         estilo = estilo or self.estilo
@@ -48,27 +49,27 @@ class Formaciones(unittest.TestCase):
                               for larga in (False, True))
             self.assertEqual(corta.arreglo, cancion.arreglo)
             salen[cancion.arreglo.nombre] += 1
-        self.assertEqual(set(salen), set(FORMACIONES))
+        self.assertEqual(set(salen), set(self.formaciones))
         self.assertGreater(min(salen.values()), 20)
 
     def test_tocan_los_suyos(self):
-        for formacion, suyos in FORMACIONES.items():
+        for formacion, suyos in self.formaciones.items():
             for semilla in range(3):
                 with self.subTest(formacion=formacion, semilla=semilla):
                     _, partitura = self.tocar(semilla, formacion=formacion)
-                    self.assertEqual({e.instrumento for e in partitura}, suyos | COMUNES)
+                    self.assertEqual({e.instrumento for e in partitura}, suyos | self.comunes)
 
     def test_no_cambian_la_melodia(self):
         """El mismo número de notas, a la vez y con la misma altura, salvo la octava."""
         def melodia(semilla, formacion):
             plan, partitura = self.tocar(semilla, formacion=formacion)
-            voces = plan.arreglo.voces
-            tocan = {voces.get(voz, self.orquesta.voces[voz])[0] for voz in ("melodia", "solo")}
+            voces = self.orquesta.voces | plan.arreglo.voces
+            tocan = {voces[voz][0] for voz in ("melodia", "contraste", "solo") if voz in voces}
             return sorted((e.inicio, e.frecuencia) for e in partitura if e.instrumento in tocan)
 
         for semilla in range(3):
-            original = melodia(semilla, "armonica")
-            for formacion in FORMACIONES:
+            original = melodia(semilla, self.estilo.arreglos[0].nombre)
+            for formacion in self.formaciones:
                 otra = melodia(semilla, formacion)
                 self.assertEqual(len(otra), len(original))
                 for (antes, nota), (despues, suya) in zip(original, otra):
@@ -76,26 +77,36 @@ class Formaciones(unittest.TestCase):
                     razon = suya / nota
                     self.assertTrue(any(abs(razon - 2 ** n) < 0.01 for n in (-1, 0, 1)), razon)
 
-    def test_en_la_primera_vuelta_no_falta_nadie(self):
-        """Crecen las vueltas, no los arreglos: la batería conserva sus golpes a contratiempo."""
-        for semilla in range(4):
-            plan, partitura = self.tocar(semilla)
-            inicio = next(p[1] for p in plan.partes() if p[0] in ("A", "solo"))
-            pulsos = [e.inicio * plan.tempo / 60 - 16 * inicio for e in partitura
-                      if e.voz == "platillo"]
-            self.assertTrue(any(16 < p < 46 and abs(p - round(p)) > 0.2 for p in pulsos))
+    def test_la_primera_es_la_de_antes(self):
+        """Suena como sin formaciones, también la primera A: solo cambian quién toca."""
+        sin = replace(self.estilo, arreglos=[])
+        for semilla in range(3):
+            for cancion in (False, True):
+                _, partitura = self.tocar(semilla, cancion, self.estilo.arreglos[0].nombre)
+                self.assertEqual(partitura, self.tocar(semilla, cancion, estilo=sin)[1])
 
     def test_un_estilo_derivado_puede_quedarse_con_una(self):
-        estilo, orquesta = propio(cancion={"arreglos": ["piano"]})
+        estilo, orquesta = self.propio(cancion={"arreglos": [list(self.formaciones)[1]]})
         for semilla in range(3):
             plan, _ = self.tocar(semilla, estilo=estilo, orquesta=orquesta)
-            self.assertEqual(plan.arreglo.nombre, "piano")
+            self.assertEqual(plan.arreglo.nombre, list(self.formaciones)[1])
 
     def test_lo_que_elige_un_estilo_derivado_manda(self):
-        estilo, orquesta = propio(voces={"solo": "flauta"})
-        for formacion in FORMACIONES:
+        estilo, orquesta = self.propio(voces={"solo": "campana"})
+        for formacion in self.formaciones:
             _, partitura = self.tocar(1, formacion=formacion, estilo=estilo, orquesta=orquesta)
-            self.assertIn("flauta", {e.instrumento for e in partitura})
+            self.assertIn("campana", {e.instrumento for e in partitura})
+
+
+class JazzFunk(Blues):
+    nombre = "jazz-funk"
+    formaciones = {
+        "saxofon": {"voz", "saxofon", "rhodes"},
+        "trompeta": {"trompeta", "saxofon", "clavinete"},
+        "flauta": {"flauta_travesera", "voz_doblada", "rhodes"},
+        "rhodes": {"voz", "rhodes_solista", "guitarra_funk"},
+    }
+    comunes = {"bajo_electrico", "bombo", "caja_seca", "platillo", "coro"}
 
 
 if __name__ == "__main__":

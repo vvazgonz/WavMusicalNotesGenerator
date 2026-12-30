@@ -50,7 +50,7 @@ python main.py --estilo mio.toml            # usa tu propio estilo
 python main.py --cancion --semilla 42       # canción larga con el tema de esa semilla
 python main.py --duracion 3:00              # canción de unos tres minutos
 python main.py --cancion --salida tema.ogg  # comprimida; también .flac (sin pérdida) y .mp3
-python main.py --estilo jazz-funk           # voz, saxofón, Rhodes, bajo eléctrico, batería sincopada y coro
+python main.py --estilo jazz-funk           # voz, saxofón, trompeta, flauta o Rhodes, bajo eléctrico, batería sincopada y coro
 python main.py --estilo electro-jazz        # saxofón y Rhodes sobre sintetizadores y bombo a negras
 python main.py --estilo electro-funk        # mezcla de los dos anteriores
 python main.py --estilo mezcla1             # como electro-funk, con la voz delante y saxofón
@@ -116,9 +116,9 @@ Otro estilo puede hacer lo mismo si todas sus progresiones tienen doce acordes. 
 mayor = ["I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7"]
 ```
 
-### Formaciones de blues
+### Formaciones
 
-En `blues`, la semilla elige también quién toca. La pieza corta y la canción de una semilla llevan la misma formación, y el programa la muestra como su arreglo:
+En `blues` y `jazz-funk`, la semilla elige también quién toca, y no cambia lo que se compone. La pieza corta y la canción de una semilla llevan la misma formación, y el programa la muestra como su arreglo. En `blues`:
 
 | Formación | Tema | Solos | Contesta | Acompañan |
 |---|---|---|---|---|
@@ -128,11 +128,20 @@ En `blues`, la semilla elige también quién toca. La pieza corta y la canción 
 | `acustica` | voz | guitarra acústica | armónica | guitarra acústica, contrabajo y escobillas |
 | `saxofon` | saxofón | guitarra | piano | Rhodes y bajo eléctrico |
 
-Para quedarse con una, basta un estilo propio con `base = "blues"` y, en `[cancion]`, `arreglos = ["piano"]`.
+Y en `jazz-funk`:
+
+| Formación | Tema | En la B | Solos | Acordes |
+|---|---|---|---|---|
+| `saxofon` | voz | saxofón | saxofón | Rhodes |
+| `trompeta` | trompeta | trompeta y saxofón | trompeta | clavinete |
+| `flauta` | flauta | flauta y voz | flauta | Rhodes |
+| `rhodes` | voz | Rhodes | Rhodes | guitarra |
+
+Para quedarse con una, basta un estilo propio con `base = "blues"` y, en `[cancion]`, `arreglos = ["piano"]`. Para dar formaciones a otro estilo, se escriben como los arreglos y se añade `formaciones = true` en `[cancion]`.
 
 ### Arreglos y transiciones
 
-`blues` usa los arreglos para sus formaciones; lo que sigue es de `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
+`blues` y `jazz-funk` usan los arreglos para sus formaciones; lo que sigue es de `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
 
 ```toml
 [cancion]

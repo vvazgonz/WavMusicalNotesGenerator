@@ -1,4 +1,5 @@
-# Inspirado en el jazz-funk francés de los 70, como el de Cortex.
+# Inspirado en el jazz-funk francés de los 70, como el de Cortex. Cada semilla elige una de cuatro
+# formaciones, con saxofón, trompeta, flauta o Rhodes.
 
 [musica]
 tempo = [86, 104]  # pulsos por minuto, mínimo y máximo
@@ -70,6 +71,8 @@ forma = [
   ["intro", "A", "B", "A", "solo", "solo", "B", "A", "solo", "puente", "A", "final"],
   ["intro", "B", "A", "A", "solo", "solo", "B", "A", "A", "final"],
 ]
+arreglos = ["saxofon", "trompeta", "flauta", "rhodes"]  # se sortea uno
+formaciones = true  # solo cambian quién toca, y valen también en la pieza corta
 
 [cancion.intros.bateria]
 bateria = 1
@@ -126,3 +129,98 @@ decaimiento = 0.045
 volumen = 0.55
 paneo = 0.3
 reverberacion = 0.05
+
+# --- Formaciones ---
+# Lo que no indican queda como arriba. Los patrones van de dos en dos: el de las A y el de la B.
+
+[timbres.trompeta]
+armonicos = [0.7, 1, 0.9, 0.65, 0.45, 0.32, 0.22, 0.15, 0.1, 0.06]
+resonancias = [[1200, 700, 1], [2400, 900, 0.4]]
+vibrato = 0.004
+soplo = 0.03
+
+[timbres.flauta_travesera]
+armonicos = [1, 0.4, 0.15, 0.06, 0.03]
+vibrato = 0.007
+soplo = 0.12
+
+[timbres.clavinete]  # una cuerda golpeada muy cerca del puente
+cuerda = { pua = 0.08, pastilla = 0.07, apagado = 2 }
+
+[timbres.guitarra_funk]
+cuerda = { pua = 0.12, pastilla = 0.24, apagado = 1.5 }
+
+[instrumentos.trompeta]
+base = "saxofon"
+onda = "trompeta"
+ataque = 0.02
+paneo = -0.12
+volumen = 0.68
+
+[instrumentos.flauta_travesera]
+base = "flauta"
+onda = "flauta_travesera"
+ataque = 0.045
+paneo = 0.1
+volumen = 0.36
+
+[instrumentos.voz_doblada]  # canta con la flauta
+base = "voz"
+volumen = 0.3
+paneo = -0.2
+
+[instrumentos.rhodes_solista]
+base = "rhodes"
+tremolo = 0.15
+paneo = 0.15
+volumen = 0.46
+
+[instrumentos.clavinete]
+onda = "clavinete"
+ataque = 0.002
+decaimiento = 0
+sostenido = 1
+relajacion = 0.03
+distorsion = 0.1
+paneo = -0.3
+reverberacion = 0.08
+soltura = 0.004
+volumen = 0.45
+
+[instrumentos.guitarra_funk]
+base = "clavinete"
+onda = "guitarra_funk"
+distorsion = 0.05
+paneo = -0.35
+volumen = 0.45
+
+[arreglos.saxofon.voces]  # la de siempre
+solo = "saxofon"
+
+[arreglos.trompeta]  # sin voz: metales a la vez en la B, sobre un clavinete
+[arreglos.trompeta.voces]
+melodia = "trompeta"
+contraste = ["trompeta", "saxofon"]
+solo = "trompeta"
+acordes = "clavinete"
+[arreglos.trompeta.patrones]
+acordes = [
+  [[0, 0.4], [0.75, 0.2], [1.5, 0.4], [2.25, 0.2], [2.75, 0.4], [3.5, 0.2]],
+  [[0, 0.2], [0.5, 0.2], [0.75, 0.4], [1.75, 0.2], [2, 0.4], [2.75, 0.2], [3.25, 0.4]],
+]
+
+[arreglos.flauta.voces]  # la flauta lleva el tema y, en la B, la voz lo canta con ella
+melodia = "flauta_travesera"
+contraste = ["flauta_travesera", "voz_doblada"]
+solo = "flauta_travesera"
+
+[arreglos.rhodes]  # la voz de siempre, solos de Rhodes y una guitarra que rasguea
+[arreglos.rhodes.voces]
+contraste = "rhodes_solista"
+solo = "rhodes_solista"
+acordes = "guitarra_funk"
+[arreglos.rhodes.patrones]
+acordes = [
+  [[0.5, 0.3], [1.25, 0.2], [1.5, 0.3], [2.5, 0.3], [3.25, 0.2], [3.5, 0.3]],
+  [[0, 0.9], [1.5, 0.3], [1.75, 0.2], [2.5, 0.9], [3.75, 0.2]],
+]

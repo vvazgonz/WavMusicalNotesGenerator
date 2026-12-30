@@ -28,7 +28,7 @@ class Plan:
     dinamica: dict = None  # fuerza de cada sección; sin ella, todas suenan igual
     intro: str = ""  # cuál de las del estilo
     numero_forma: int = 0  # cuál de las del estilo, desde 1; 0 en una pieza corta
-    arreglo: Arreglo = None  # si el estilo los tiene; sin vueltas, solo en canciones
+    arreglo: Arreglo = None  # si el estilo los tiene
     papeles: list = field(default_factory=list)  # cómo se toca cada vuelta de una canción de blues
     progresion: list = None  # la de las vueltas, sin cambiar el compás final de la última
     # Se anota al componer: posición del ritmo principal y del de contraste de cada pieza.
@@ -226,7 +226,6 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None,
         plan = planificar_vueltas(plan, cancion, duracion, forma)
         if cancion or duracion:
             return completar_cancion(plan, intro, progresion_a)
-        # Aquí el arreglo es la formación del grupo: la pieza corta lleva la de su canción.
         return elegir_arreglo(plan)
     progresion_b = rng.choice([p for p in estilo.progresiones[modo] if p != progresion_a])
     # El puente usa otra progresión si la hay. Tiene su propio azar para no alterar el del tema.
@@ -243,7 +242,7 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None,
     # Un compás extra de tónica para que la pieza termine resuelta.
     plan = Plan(tonica, estilo, modo, tempo, acordes + [0], secciones,
                 numero_forma=numero)
-    return completar_cancion(plan, intro, progresion_b, progresion_a) if numero else plan
+    return completar_cancion(plan, intro, progresion_b, progresion_a) if numero else elegir_arreglo(plan)
 
 
 def planificar_vueltas(plan, cancion, duracion, forma):
@@ -270,7 +269,8 @@ def completar_cancion(plan, intro, *progresiones):
 
 
 def elegir_arreglo(plan):
-    if not plan.estilo.arreglos:
+    """El de una canción; si es una formación, también el de su pieza corta."""
+    if not plan.estilo.arreglos or not (plan.numero_forma or plan.estilo.formaciones):
         return plan
     azar = random.Random(repr(("arreglo", plan.tonica, plan.tempo)))
     return replace(plan, arreglo=azar.choice(plan.estilo.arreglos))

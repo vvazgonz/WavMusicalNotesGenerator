@@ -10,6 +10,10 @@ sumar = ["progresiones", "acordes", "bajo", "bombo", "platillo", "arpegio"]
 [musica]
 tempo = [100, 114]
 
+[cancion]
+arreglos = []  # siempre los mismos instrumentos
+formaciones = false
+
 [cancion.intros.arpegio]
 arpegio = 1
 acordes = 1

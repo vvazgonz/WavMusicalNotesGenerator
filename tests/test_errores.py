@@ -34,6 +34,7 @@ CASOS = [
     ('[cancion]\nforma = [["A"], ["A", "estribillo"]]', "'forma 2'"),
     ('[cancion]\nforma = [["intro", "A"], ["A"]]', "todas tengan intro, o ninguna"),
     ('[cancion]\ntransiciones = 1', "'transiciones'"),
+    ('[cancion]\nformaciones = 1', "'formaciones'"),
     ('[musica]\narpegio_inicial = 1', "'arpegio_inicial'"),
     ('[musica]\nblues = "sí"', "'blues'"),
     ('[instrumentos.piano]\nestira_cada = 0.5', "'estira_cada de piano'"),

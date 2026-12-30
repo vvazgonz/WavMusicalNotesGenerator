@@ -24,7 +24,8 @@ CARPETA_ESTILOS = CARPETA / "estilos"
 CARPETA_PROPIOS = CARPETA_ESTILOS / "propios"  # los que guarda la interfaz
 
 PATRONES = ["acordes", "bajo", "bombo", "caja", "platillo", "arpegio"]
-CANCION = ["forma", "subida", "transiciones", "arreglos", "intros", "capas", "dinamica"]
+CANCION = ["forma", "subida", "transiciones", "arreglos", "formaciones", "intros", "capas",
+           "dinamica"]
 AJUSTES = [campo.name for campo in fields(Estilo)
            if campo.name not in ("progresiones", "percusion", "formas", *PATRONES, *CANCION)]
 TABLAS = {"musica": AJUSTES, "progresiones": list(ESCALAS), "patrones": PATRONES,
@@ -324,7 +325,8 @@ def leer_cancion(datos, percusion):
         cancion["formas"] = leer_formas(cancion.pop("forma"))
     subida = cancion.get("subida", 0)
     exigir(type(subida) is int and 0 <= subida <= 6, "subida", "un número entero de 0 a 6")
-    exigir(type(cancion.get("transiciones", False)) is bool, "transiciones", "true o false")
+    for clave in ("transiciones", "formaciones"):
+        exigir(type(cancion.get(clave, False)) is bool, clave, "true o false")
     capas = cancion.get("capas", {})
     exigir(isinstance(capas, dict), "capas", "una tabla: [cancion.capas]")
     voces = [*VOCES_PEDIBLES, *BATERIA, "remate", *percusion]

@@ -40,7 +40,7 @@ class Arreglos(unittest.TestCase):
 
     def test_solo_en_las_canciones_de_rock(self):
         self.assertEqual([n for n in estilos_incluidos() if cargar_estilo(n)[0].arreglos],
-                         ["blues", "rock"])  # en blues, tests/test_formaciones.py
+                         ["blues", "jazz-funk", "rock"])  # los otros, en test_formaciones.py
         self.assertEqual(self.tocar(5, cancion=False)[1], self.tocar(5, "", False)[1])
 
     def test_la_semilla_elige_y_repite(self):
