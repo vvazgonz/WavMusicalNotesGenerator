@@ -161,6 +161,10 @@ En estos estilos, la semilla elige entre cuatro ritmos. Cada uno cambia a la vez
 
 Para quedarse con uno, basta un estilo propio con `base = "salsa"` y, en `[cancion]`, `arreglos = ["bomba"]`. Se escriben como los arreglos, en `[arreglos.nombre]`, con `tempo` y, en `patrones`, el ritmo de las A y el de la B de cada pieza.
 
+### Carácter
+
+En todos los estilos, la semilla decide también si cada familia de instrumentos suena como siempre, más suave, más brillante o más rota, es decir, con más distorsión. Las guitarras de una pieza cambian juntas, y la batería también. No cambian las notas ni el volumen. Para que un estilo propio suene siempre igual, basta `caracter = false` en `[musica]`; en un instrumento, `caracter = ["suave"]` deja solo ese cambio, y `caracter = []`, ninguno.
+
 ### Arreglos y transiciones
 
 `blues`, `blues-rock` y `jazz-funk` usan los arreglos para sus formaciones, y los estilos del apartado anterior, para sus ritmos; lo que sigue es de `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
@@ -328,6 +332,7 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 - `musica/partitura.py`: el evento, la nota que comparten composición y sonido.
 - `musica/ondas.py`: síntesis de los timbres incluidos.
 - `musica/timbres.py`: timbres descritos en los TOML y muestras.
+- `musica/caracter.py`: si cada instrumento suena más suave, más brillante o más roto.
 - `musica/voces.py` y `musica/coro.py`: voces con letra, que cantan la melodía entera, y el coro a cuatro voces.
 - `musica/comprobar.py`: comprobaciones comunes.
 - `musica/orquesta.py`: instrumentos y comprobación de sus datos.

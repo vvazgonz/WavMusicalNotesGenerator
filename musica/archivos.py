@@ -466,7 +466,7 @@ def leer_tempo(tempo, donde):
 def leer_musica(datos):
     musica = datos["musica"]
     obligatorios = [campo for campo in AJUSTES
-                    if campo not in ("swing", "caja_debil", "arpegio_inicial", "blues",
+                    if campo not in ("swing", "caja_debil", "arpegio_inicial", "caracter", "blues",
                                      "cantantes")]
     if faltan := [campo for campo in obligatorios if campo not in musica]:
         raise ValueError(f"a [musica] le falta: {', '.join(faltan)}. "
@@ -474,7 +474,7 @@ def leer_musica(datos):
     leer_tempo(musica["tempo"], "tempo")
     exigir(es_numero(musica.get("swing", 0.5), 0.5, 0.75), "swing", "un número de 0.5 a 0.75")
     exigir(es_numero(musica.get("caja_debil", 0), 0, 1), "caja_debil", "un número de 0 a 1")
-    for clave in ("arpegio_inicial", "blues"):
+    for clave in ("arpegio_inicial", "blues", "caracter"):
         exigir(type(musica.get(clave, False)) is bool, clave, "true o false")
     exigir_cantantes(musica.get("cantantes", []), "cantantes", datos)
     exigir(es_numero(musica["prob_silencio"], 0, 0.8), "prob_silencio", "un número de 0 a 0.8")

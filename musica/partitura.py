@@ -21,6 +21,7 @@ class Evento:
     blue: bool = field(default=False, compare=False, repr=False)  # tercera o quinta rebajada
     gesto: object = field(default=None, compare=False, repr=False)  # se decide al sintetizar
     letra: object = field(default=None, compare=False, repr=False)  # quién la canta y con qué
+    caracter: str = field(default="", compare=False, repr=False)  # más suave, brillante o roto
 
 
 def humanizar(rng, partitura, instrumentos):

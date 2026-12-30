@@ -6,7 +6,8 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 
-from .comprobar import exigir
+from .caracter import CARACTERES
+from .comprobar import es_lista, exigir
 from .ondas import onda_senoidal, onda_voz
 from .timbres import Cuerda
 
@@ -46,6 +47,7 @@ class Instrumento:
     ligada: bool = False  # si une las notas sueltas casi seguidas
     octavas: int = 0  # las que se muda al tocar, sin cambiar la partitura
     estira_cada: int = 0  # estira una de cada tantas notas, si es de cuerda; 0 es ninguna
+    caracter: list = None  # los que puede tomar según la semilla; sin indicarlo, los suyos
 
     @property
     def de_cuerda(self):
@@ -71,7 +73,7 @@ CAMPOS_ADSR = [campo.name for campo in fields(ADSR)]
 
 CAMPOS_OPCIONALES = ["paneo", "reverberacion", "soltura", "nota_mas_aguda", "tremolo",
                       "catedral", "bombeo", "distorsion", "altavoz", "ligada", "octavas",
-                      "estira_cada"]
+                      "estira_cada", "caracter"]
 
 LIMITES = {"sostenido": (0, 1), "paneo": (-1, 1), "nota_mas_aguda": (20, math.inf),
            "tremolo": (0, 1), "bombeo": (0, 1), "distorsion": (0, 1),
@@ -91,11 +93,15 @@ def leer_instrumento(nombre, datos, ondas):
     exigir(type(ligada) is bool, f"ligada de {nombre}", "true o false")
     for campo in ("octavas", "estira_cada"):
         exigir(type(datos.get(campo, 0)) is int, f"{campo} de {nombre}", "un número entero")
-    numeros = {campo: valor for campo, valor in datos.items() if campo not in ("onda", "ligada")}
+    caracter = datos.get("caracter")
+    exigir(caracter is None or es_lista(caracter, lambda c: c in CARACTERES, 0),
+           f"caracter de {nombre}", f"una lista; hay: {', '.join(CARACTERES)}")
+    numeros = {campo: valor for campo, valor in datos.items()
+               if campo not in ("onda", "ligada", "caracter")}
     for campo, valor in numeros.items():
         minimo, maximo = LIMITES.get(campo, (0, math.inf))
         if type(valor) not in (int, float) or not minimo <= valor <= maximo:
             rango = f"entre {minimo} y {maximo}" if maximo < math.inf else f"desde {minimo}"
             raise ValueError(f"'{campo}' de '{nombre}' debe ser un número {rango}")
     adsr = ADSR(**{campo: numeros.pop(campo) for campo in CAMPOS_ADSR})
-    return Instrumento(ondas[datos["onda"]], adsr, ligada=ligada, **numeros)
+    return Instrumento(ondas[datos["onda"]], adsr, ligada=ligada, caracter=caracter, **numeros)

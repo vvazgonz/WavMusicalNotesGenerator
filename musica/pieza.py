@@ -9,6 +9,7 @@ from .acompanamiento import (
     componer_bateria, componer_coro, componer_percusion, componer_remates,
 )
 from .melodia import componer_melodia, componer_respuesta
+from .caracter import dar_caracter
 from .coro import componer_a_cuatro, es_a_cuatro
 from .arreglos import hacer_crecer, separar_fuertes, vestir
 from .partitura import asignar_instrumento, humanizar
@@ -175,4 +176,4 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES_PEDIBLES)):
     # Las voces sin instrumento se quedan en silencio.
     partitura = [evento for voz in VOCES_PEDIBLES if voz in voces for evento in completas[voz]
                  if evento.instrumento]
-    return repartir_letra(plan, partitura, orquesta)
+    return dar_caracter(plan, repartir_letra(plan, partitura, orquesta), orquesta)

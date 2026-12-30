@@ -28,6 +28,8 @@
 #   bombeo          de 0 a 1: cuánto se aparta con cada golpe de bombo
 #   distorsion      de 0 a 1: amplificador de guitarra; 0.3 cruje, 0.6 es rock y 0.9, metal
 #   altavoz         Hz a los que corta los agudos otro amplificador, más oscuro (500 a 15000)
+#   caracter        entre cuáles elige cada semilla, además del suyo: ["suave", "brillante", "roto"];
+#                   sin indicarlo, "roto" solo si tiene distorsión, y con [] no cambia nunca
 #   ligada          true une las notas sueltas casi seguidas
 #   estira_cada     estira como mucho una de cada tantas notas; solo con el timbre cuerda
 #   octavas         de -3 a 3: las que se muda al sonar
@@ -78,6 +80,7 @@ reverberacion = 0.3
 soltura = 0.007
 
 [instrumentos.rhodes]
+caracter = ["suave", "brillante", "roto"]
 onda = "rhodes"
 ataque = 0.002
 decaimiento = 0.01
@@ -101,6 +104,7 @@ reverberacion = 0.4
 soltura = 0.006
 
 [instrumentos.organo]
+caracter = ["suave", "brillante", "roto"]
 onda = "aditiva"
 ataque = 0.02
 decaimiento = 0.05
@@ -155,6 +159,7 @@ reverberacion = 0.04
 soltura = 0.004
 
 [instrumentos.bajo_electrico]
+caracter = ["suave", "brillante", "roto"]
 onda = "bajo_electrico"
 ataque = 0.003
 decaimiento = 0.01
@@ -165,6 +170,7 @@ reverberacion = 0.02
 soltura = 0.004
 
 [instrumentos.bajo_sintetico]
+caracter = ["suave", "brillante", "roto"]
 onda = "sintetizador"
 ataque = 0.003
 decaimiento = 0.15
@@ -433,6 +439,7 @@ nota_mas_aguda = 1050
 canto = { tipo = "coro" }
 
 [instrumentos.coro_a_cuatro]
+caracter = []
 onda = "canto_coro"
 ataque = 0
 decaimiento = 0

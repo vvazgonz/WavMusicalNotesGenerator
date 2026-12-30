@@ -3,6 +3,9 @@
 import numpy as np
 from scipy.signal import butter, oaconvolve, resample_poly, sosfilt
 
+from .caracter import (
+    EN_LA_VOZ, MUESTRAS, ajustar_amplificador, aplicar_caracter, igualar_nivel, romper,
+)
 from .ondas import onda_senoidal, ruido
 from .partitura import interpretar
 from .timbres import Cuerda
@@ -128,6 +131,22 @@ def pasar_por_amplificador(pista, instrumento, samplerate):
     return pista
 
 
+def colorear(pista, eventos, instrumento, samplerate, fuerza=1):
+    """El sonido del instrumento, por su amplificador y con el carácter que le dio la semilla."""
+    caracter = eventos[0].caracter
+    if not caracter:
+        return pasar_por_amplificador(pista, instrumento, samplerate)
+    suyo = ajustar_amplificador(instrumento, caracter)
+    cambiada = pasar_por_amplificador(pista, suyo, samplerate)
+    if caracter == "roto" and not instrumento.distorsion:
+        cambiada = romper(cambiada, saturar, samplerate)
+    cambiada = aplicar_caracter(cambiada, caracter, samplerate, fuerza)
+    # Para igualar el volumen basta con un tramo del original.
+    desde = round(min(e.inicio for e in eventos) * samplerate)
+    original = pasar_por_amplificador(pista[:desde + MUESTRAS], instrumento, samplerate)
+    return igualar_nivel(cambiada, original, desde)
+
+
 def quien_canta(eventos, instrumento, instrumentos):
     """El timbre que canta esas notas, o None si no son de una voz con letra."""
     if isinstance(instrumento.onda, Canto):
@@ -161,10 +180,11 @@ def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
         if cantante := quien_canta(eventos, instrumento, instrumentos):
             canales = instrumento.volumen * cantante.interpretar(eventos, samplerate).T
             estereo = lados * np.column_stack([
-                pasar_por_amplificador(canal, instrumento, samplerate) for canal in canales])
+                colorear(canal, eventos, instrumento, samplerate, EN_LA_VOZ)
+                for canal in canales])
         else:
             pista = mezclar(eventos, {nombre: instrumento}, samplerate)
-            estereo = np.outer(pasar_por_amplificador(pista, instrumento, samplerate), lados)
+            estereo = np.outer(colorear(pista, eventos, instrumento, samplerate), lados)
         if destacan and instrumento.distorsion:
             estereo *= curva_de_destacar(destacan, len(estereo), APARTE, samplerate)[:, None]
         if instrumento.tremolo:
