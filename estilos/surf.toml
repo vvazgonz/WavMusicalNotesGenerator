@@ -52,6 +52,7 @@ reverberacion = 0.4
 catedral = 0.1
 
 [voces]
+coro = ""  # el de rock no
 melodia = "guitarra_surf"
 contraste = "saxofon"
 solo = "guitarra_surf"

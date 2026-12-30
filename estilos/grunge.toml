@@ -102,5 +102,6 @@ relajacion = 0.08
 volumen = 0.204
 
 [voces]
+coro = ""  # el de rock no
 arpegio = "guitarra_limpia"
 contraste = ["voz", "guitarra_solista"]

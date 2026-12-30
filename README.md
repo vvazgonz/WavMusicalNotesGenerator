@@ -294,7 +294,9 @@ caja = "mi_caja"
 
 Una `cuerda` admite `pua` y `pastilla` (dónde se pulsa y dónde se recoge el sonido, en fracciones de la cuerda), `vibrato`, `vibrato_hz` (su velocidad), `vibrato_tarda` (los segundos hasta que entra), `brillo` y `apagado`: 1 es normal y 9 imita la púa muteada. Trae su propio ataque y su propia caída, así que de la envolvente del instrumento solo usa `relajacion`.
 
-Un `canto` es una voz con sílabas inventadas: `{ tipo = "mujer", doble = true }`, con tipo `soprano`, `mujer`, `hombre` o `bajo`. Canta la melodía entera de una vez, con ligados y respiraciones, y se muda ella sola a su octava; de la envolvente no usa nada. Con `doble` suenan tres tomas repartidas en estéreo. La biblioteca trae `voz_soprano`, `voz_mujer`, `voz_hombre`, `voz_bajo` y las mismas terminadas en `_doble`, por ejemplo para `--solista voz_mujer`. Con `cantantes = ["voz_mujer", "voz_hombre"]` en `[musica]`, la semilla elige cuál canta lo que toca el instrumento `voz`: así lo hacen `rock` y `blues-rock`.
+Un `canto` es una voz con sílabas inventadas: `{ tipo = "mujer", doble = true }`, con tipo `soprano`, `mujer`, `hombre` o `bajo`. Canta la melodía entera de una vez, con ligados y respiraciones, y se muda ella sola a su octava; de la envolvente no usa nada. Con `doble` suenan tres tomas repartidas en estéreo. La biblioteca trae `voz_soprano`, `voz_mujer`, `voz_hombre`, `voz_bajo` y las mismas terminadas en `_doble`, por ejemplo para `--solista voz_mujer`. El tipo `coro` son ocho cantantes. Con `coro = "coro_a_cuatro"` en `[voces]`, cantan los acordes a cuatro voces en la B, el clímax y el final de las canciones, como en `rock` y `blues-rock`; `--no-coro` lo quita.
+
+Con `cantantes = ["voz_mujer", "voz_hombre"]` en `[musica]`, la semilla elige cuál canta lo que toca el instrumento `voz`: así lo hacen `rock` y `blues-rock`.
 
 Con `nota = "La4"`, una muestra se afina a cada nota; sin ella suena siempre igual, como conviene a la percusión. Al final de `instrumentos/biblioteca.toml` están todos los ajustes y tres ejemplos: `campana`, `marimba` y `cuerdas`.
 
@@ -313,7 +315,7 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 - `musica/partitura.py`: el evento, la nota que comparten composición y sonido.
 - `musica/ondas.py`: síntesis de los timbres incluidos.
 - `musica/timbres.py`: timbres descritos en los TOML y muestras.
-- `musica/voces.py`: voces con letra, que cantan la melodía entera.
+- `musica/voces.py` y `musica/coro.py`: voces con letra, que cantan la melodía entera, y el coro a cuatro voces.
 - `musica/comprobar.py`: comprobaciones comunes.
 - `musica/orquesta.py`: instrumentos y comprobación de sus datos.
 - `musica/mezcla.py`: efectos y estéreo.

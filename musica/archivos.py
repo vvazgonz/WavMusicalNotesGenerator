@@ -397,7 +397,8 @@ def leer_arreglo(nombre, datos, instrumentos):
                                           f"segunda de {nombre}")["acordes"][0]
         segunda = {"patron": patron, "instrumentos": leer_voces(
             {"segunda": segunda["instrumentos"]}, instrumentos).get("segunda", [])}
-    return Arreglo(nombre, leer_voces(voces, instrumentos),
+    callan = {voz: [] for voz, valor in voces.items() if valor == ""}
+    return Arreglo(nombre, callan | leer_voces(voces, instrumentos),
                    leer_patrones_de_arreglo(datos.get("patrones", {}), f"arreglo {nombre}"),
                    datos.get("fuertes", []), leer_voces(voces_fuertes, instrumentos),
                    datos.get("callan", []), datos.get("novedades", []), segunda)

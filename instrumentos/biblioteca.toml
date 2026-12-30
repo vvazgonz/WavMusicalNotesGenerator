@@ -246,7 +246,7 @@ soltura = 0.003
 #                   caída, y apagado = 9 imita la púa muteada. vibrato_hz = 5.2 es la velocidad del
 #                   vibrato, y vibrato_tarda = 0.22, los segundos hasta que entra
 #   canto           una voz con letra: { tipo = "mujer", doble = false, aire = 0.03, tension = 1 };
-#                   tipo es soprano, mujer, hombre o bajo; aire y tension son opcionales
+#                   tipo es soprano, mujer, hombre, bajo o coro; aire y tension son opcionales
 # Con armonicos o parciales, y todos opcionales:
 #   apagado         segundos en que se extingue; 0 para que no se apague
 #   apagado_agudos  de 0 a 10: cuánto antes se apagan los agudos
@@ -426,6 +426,20 @@ volumen = 0.47
 reverberacion = 0.35
 soltura = 0.008
 nota_mas_aguda = 1050
+
+# Coro de ocho cantantes. Como voz "coro" de un estilo, canta los acordes a cuatro voces en la B, el
+# clímax y el final de las canciones.
+[timbres.canto_coro]
+canto = { tipo = "coro" }
+
+[instrumentos.coro_a_cuatro]
+onda = "canto_coro"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.3
+reverberacion = 0.4
 
 # --- Percusión para [percusion] ---
 

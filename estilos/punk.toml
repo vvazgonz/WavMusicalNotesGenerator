@@ -79,4 +79,5 @@ reverberacion = 0.15
 volumen = 0.208
 
 [voces]
+coro = ""  # el de rock no
 contraste = ["voz", "guitarra_solista"]

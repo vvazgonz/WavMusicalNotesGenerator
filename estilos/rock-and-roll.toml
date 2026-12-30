@@ -52,6 +52,7 @@ volumen = 0.35
 paneo = -0.3
 
 [voces]
+coro = ""  # el de rock no
 melodia = "saxofon"
 contraste = "guitarra_cincuenta"
 solo = ["guitarra_cincuenta", "saxofon"]

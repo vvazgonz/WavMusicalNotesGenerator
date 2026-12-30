@@ -51,6 +51,7 @@ decaimiento = 0.24
 reverberacion = 0.4
 
 [voces]
+coro = ""  # el de rock no
 contraste = ["voz", "guitarra_solista"]
 
 [cancion]

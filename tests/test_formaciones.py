@@ -102,11 +102,11 @@ class BluesRock(Blues):
     nombre = "blues-rock"
     formaciones = {
         "guitarra": {"voz", "guitarra_solista", "guitarra_respuesta", "guitarra_izquierda",
-                     "organo"},
+                     "organo", "coro_a_cuatro"},
         "organo": {"voz", "organo_solista", "guitarra_respuesta", "guitarra_izquierda",
-                   "guitarra_derecha"},
+                   "guitarra_derecha", "coro_a_cuatro"},
         "piano": {"voz", "piano_bar_solista", "piano_bar_octava", "guitarra_respuesta",
-                  "guitarra_izquierda", "piano_bar"},
+                  "guitarra_izquierda", "piano_bar", "coro_a_cuatro"},
         "trio": {"guitarra_tema", "guitarra_solista", "guitarra_respuesta", "guitarra_izquierda"},
     }
     comunes = {"bajo_electrico", "bombo", "caja", "platillo", "plato"}

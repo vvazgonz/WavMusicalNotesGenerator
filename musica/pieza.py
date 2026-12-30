@@ -9,6 +9,7 @@ from .acompanamiento import (
     componer_bateria, componer_coro, componer_percusion, componer_remates,
 )
 from .melodia import componer_melodia, componer_respuesta
+from .coro import componer_a_cuatro, es_a_cuatro
 from .arreglos import hacer_crecer, separar_fuertes, vestir
 from .partitura import asignar_instrumento, humanizar
 from .transiciones import enlazar_secciones
@@ -165,6 +166,8 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES_PEDIBLES)):
     partes["melodia"] = repartir_melodia(partes["melodia"], plan, orquesta)
     partes = {voz: humanizar(rng, parte, orquesta.instrumentos) for voz, parte in partes.items()}
     completas = {voz: partes[voz] + dobles[voz] for voz in VOCES} | {"respuesta": respuesta}
+    if es_a_cuatro(orquesta):
+        completas["coro"] = componer_a_cuatro(plan, orquesta)
     if plan.arreglo and not plan.estilo.formaciones:
         completas = hacer_crecer(plan, orquesta, completas)
     if plan.numero_forma and plan.estilo.transiciones:

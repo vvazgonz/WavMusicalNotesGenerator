@@ -7,6 +7,7 @@ import random
 from dataclasses import replace
 
 from .acompanamiento import enlazar_acordes, notas_de_golpe
+from .coro import es_a_cuatro
 from .estilos import COMPASES_POR_SECCION, PULSOS_POR_COMPAS
 from .partitura import asignar_instrumento, humanizar
 
@@ -20,7 +21,9 @@ def vestir(orquesta, plan):
     if not plan.arreglo:
         return orquesta
     fuertes = {voz + FUERTE: nombres for voz, nombres in plan.arreglo.voces_fuertes.items()}
-    return replace(orquesta, voces=orquesta.voces | plan.arreglo.voces | fuertes)
+    voces = orquesta.voces | plan.arreglo.voces | fuertes
+    # Las que el arreglo deja vacías callan.
+    return replace(orquesta, voces={voz: nombres for voz, nombres in voces.items() if nombres})
 
 
 def separar_fuertes(voz, partitura, plan):
@@ -86,8 +89,12 @@ NOVEDADES = {"octava": octava, "coro": coro, "segunda": segunda}
 def elegir_novedad(plan, orquesta):
     """Lo que añade la última A: algo que no estuviera sonando ya."""
     azar = random.Random(repr(("novedad", plan.tonica, plan.tempo)))
-    posibles = [n for n in plan.arreglo.novedades if n != "coro" or "coro" not in orquesta.voces]
-    return azar.choice(posibles) if posibles else None
+    a_cuatro = es_a_cuatro(orquesta)
+    posibles = [n for n in plan.arreglo.novedades
+                if n != "coro" or a_cuatro or "coro" not in orquesta.voces]
+    elegida = azar.choice(posibles) if posibles else None
+    # El coro a cuatro voces ya entra en la última A: es él la novedad.
+    return None if elegida == "coro" and a_cuatro else elegida
 
 
 def hacer_crecer(plan, orquesta, partes):

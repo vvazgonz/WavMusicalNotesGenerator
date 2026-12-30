@@ -172,6 +172,9 @@ decaimiento = 0.18
 [instrumentos.platillo]
 volumen = 0.35
 
+[instrumentos.coro_a_cuatro]
+volumen = 0.2  # por debajo de la voz
+
 [instrumentos.guitarra_melodia]  # lleva el tema sin taparlo todo, como la solista en los solos
 base = "guitarra_solista"
 volumen = 0.156
@@ -279,6 +282,7 @@ bombo = [[0, 2.5], [0, 1.5, 2.5]]
 platillo = [[0, 1, 2, 3], [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]]
 
 [voces]
+coro = "coro_a_cuatro"  # en la B, la última A y el final
 melodia = "voz"
 contraste = "guitarra_solista"
 solo = "guitarra_solista"

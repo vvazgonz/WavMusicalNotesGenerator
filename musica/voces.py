@@ -43,11 +43,23 @@ TIPOS = {"soprano": (0.03, 0.6), "mujer": (0.03, 1.05), "hombre": (0.025, 1.15),
 REGISTROS = {"soprano": (622, 1110), "mujer": (311, 740), "hombre": (311, 520),
              "bajo": (155, 330)}
 
+# Coro: tono más grave en Hz, paneo y nivel de cada cuerda. La canta más de uno.
+CUERDAS = {"soprano": (330, -0.35, 0.7), "mujer": (208, 0.35, 0.85), "hombre": (147, 0.15, 0.9),
+           "bajo": (82, -0.1, 1.0)}
+CANTANTES_POR_CUERDA = 2
+SILABAS_CORO = (("", "a"), ("", "o"))
+AIRE_CORO, TENSION_CORO = 0.035, 0.75
+
 LIGADO = 0.13  # segundos; con un hueco menor, las notas se unen
 RESPIRO = 0.3  # segundos; con uno mayor, empieza otra frase
 A_LA_VEZ = 0.03  # segundos; de las notas que empiezan juntas, se canta la más aguda
 NOTAS_POR_FRASE = 3  # menos no se mudan solas de octava
 POCAS = 0.25  # parte de las frases que pueden cantarse una octava por debajo del resto
+ESPERA = 1.5  # segundos; los silencios más largos de un coro no se calculan
+ENTRADA = 0.5  # segundos que se guardan antes de cada entrada, para la respiración
+HILOS = 4  # tomas que se cantan a la vez
+REALCE = 4  # dB que sube el coro donde destaca
+APARTE = -2  # dB que bajan entonces las guitarras con distorsión
 NIVEL = 0.29  # nivel medio cantando, para que el volumen valga como en los demás instrumentos
 AJUSTES_CANTO = {"aire": (0, 0.3), "tension": (0, 2)}
 
@@ -59,6 +71,7 @@ class Letra:
     semilla: int  # la de la canción: expresión y respiraciones
     seccion: int = 0
     silabas: int = 0  # semilla de la letra: las secciones con la misma empiezan igual
+    destaca: bool = False  # el coro, donde la banda toca más fuerte
 
 
 @dataclass(frozen=True)
@@ -78,14 +91,15 @@ def leer_canto(nombre, datos):
     canto, campos = datos["canto"], ["tipo", "doble", *AJUSTES_CANTO]
     exigir(isinstance(canto, dict) and set(canto) <= set(campos) and "tipo" in canto,
            f"canto de {nombre}", f"una tabla como {{ tipo = \"mujer\" }}; hay: {', '.join(campos)}")
-    exigir(canto["tipo"] in list(TIPOS), f"tipo de {nombre}", f"una voz: {', '.join(TIPOS)}")
+    tipos = TIPOS | {"coro": (AIRE_CORO, TENSION_CORO)}
+    exigir(canto["tipo"] in list(tipos), f"tipo de {nombre}", f"una voz: {', '.join(tipos)}")
     exigir(type(canto.get("doble", False)) is bool, f"doble de {nombre}", "true o false")
-    aire, tension = TIPOS[canto["tipo"]]
+    aire, tension = tipos[canto["tipo"]]
     ajustes = {"aire": aire, "tension": tension, "doble": False} | canto
     for campo, (minimo, maximo) in AJUSTES_CANTO.items():
         exigir(es_numero(ajustes[campo], minimo, maximo), f"{campo} de {nombre}",
                f"un número de {minimo} a {maximo}")
-    return Canto(**ajustes)
+    return (Coro if canto["tipo"] == "coro" else Canto)(**ajustes)
 
 
 # --- Quién canta y qué -----------------------------------------------------
@@ -109,8 +123,11 @@ def repartir_letra(plan, partitura, orquesta):
         # En una vuelta de blues, la segunda frase repite la letra de la primera.
         frase = int(vuelta[1] == FRASES - 1) if vuelta else 0
         parte = (*clave, plan.nombre_seccion(seccion), frase)
-        return Letra(cantante(evento.instrumento), zlib.crc32(repr(clave).encode()), seccion,
-                     zlib.crc32(repr(parte).encode()))
+        quien = cantante(evento.instrumento)
+        coral = isinstance(orquesta.instrumentos[quien].onda, Coro)
+        return Letra(quien, zlib.crc32(repr(clave).encode()), seccion,
+                     zlib.crc32(repr(parte).encode()),
+                     coral and plan.nombre_seccion(seccion) == "B")
 
     return [replace(e, letra=letra(e)) if cantante(e.instrumento) else e for e in partitura]
 
@@ -129,13 +146,13 @@ def elegir_silabas(notas, silabas, azar):
     return elegidas
 
 
-def escribir_letra(notas):
+def escribir_letra(notas, silabas=SILABAS):
     """Las sílabas de toda la melodía; cada sección empieza su letra desde el principio."""
     texto, inicio = [], 0
     for i in range(1, len(notas) + 1):
         if i == len(notas) or notas[i].letra.seccion != notas[inicio].letra.seccion:
             azar = np.random.default_rng(notas[inicio].letra.silabas)
-            texto += elegir_silabas(notas[inicio:i], SILABAS, azar)
+            texto += elegir_silabas(notas[inicio:i], silabas, azar)
             inicio = i
     return texto
 
@@ -201,10 +218,7 @@ class Canto:
         texto, semilla = escribir_letra(notas), notas[0].letra.semilla
         pista = self.doblar(notas, texto, semilla, samplerate) if self.doble else np.column_stack(
             [self.cantar(notas, texto, np.random.default_rng(semilla), samplerate)] * 2)
-        potencia = np.mean(pista ** 2, axis=1)
-        # Solo cuenta mientras canta: una canción con muchos silencios no debe sonar más fuerte.
-        media = np.sqrt(potencia[potencia > 1e-3 * potencia.max()].mean(dtype=float))
-        return pista * NIVEL / media
+        return igualar(pista)
 
     def cantar(self, notas, texto, azar, samplerate):
         return cantar(notas, texto, azar, self.tipo, self.aire, self.tension, samplerate)
@@ -214,15 +228,105 @@ class Canto:
         azar = np.random.default_rng(21)
         tomas = [(notas, np.random.default_rng(semilla))]
         for variante in (31, 32):
-            otra = []
-            for nota in notas:
-                inicio = max(0, nota.inicio + azar.normal(0, desfase))
-                otra.append(replace(nota, inicio=inicio, fin=inicio + nota.fin - nota.inicio))
-            tomas.append((otra, np.random.default_rng([semilla, variante])))
+            tomas.append((desplazar(notas, azar, desfase),
+                          np.random.default_rng([semilla, variante])))
         with ThreadPoolExecutor(3) as hilos:
             cantadas = list(hilos.map(
                 lambda toma: self.cantar(toma[0], texto, toma[1], samplerate), tomas))
         return unir_tomas(*cantadas)
+
+
+@dataclass(frozen=True)
+class Coro(Canto):
+    """Cuatro cuerdas, cada una con sus cantantes. El campo voz de cada nota dice de quién es."""
+
+    def interpretar(self, eventos, samplerate):
+        """El coro en estéreo; si las notas no son de ninguna cuerda, las cantan todas."""
+        originales = eventos
+        eventos, tramos = quitar_esperas(eventos)
+        azar, tomas = np.random.default_rng(40), []
+        for i, (cuerda, (_, paneo, nivel)) in enumerate(CUERDAS.items()):
+            suyas = [e for e in eventos if e.voz == cuerda]
+            if not suyas and any(e.voz in CUERDAS for e in eventos):
+                continue
+            notas = ordenar(suyas) if suyas else situar(ordenar(eventos), cuerda)
+            texto = escribir_letra(notas, SILABAS_CORO)
+            for cantante in range(CANTANTES_POR_CUERDA):
+                propias = desplazar(notas, azar, 0.022)
+                propio = np.random.default_rng([notas[0].letra.semilla, 50 + 10 * i + cantante])
+                lado = np.clip(paneo + (0.3 if cantante else -0.3), -1, 1)
+                tomas.append((cuerda, propias, texto, propio, lado, nivel))
+
+        def tomar(toma):
+            cuerda, notas, texto, propio, lado, nivel = toma
+            voz = cantar(notas, texto, propio, cuerda, self.aire, self.tension, samplerate)
+            angulo = (lado + 1) * np.pi / 4
+            return (nivel * voz / np.sqrt(np.mean(voz ** 2, dtype=float)),
+                    (np.cos(angulo), np.sin(angulo)))
+
+        fin = max(nota.fin for _, notas, *_ in tomas for nota in notas) + 0.7
+        seguida = np.zeros((int(fin * samplerate), 2), np.float32)
+        with ThreadPoolExecutor(HILOS) as hilos:
+            for voz, lados in hilos.map(tomar, tomas):
+                for canal, peso in enumerate(lados):
+                    seguida[:len(voz), canal] += peso * voz
+        pista = devolver_esperas(igualar(seguida), tramos, samplerate)
+        if not any(e.letra and e.letra.destaca for e in originales):
+            return pista
+        return pista * curva_de_destacar(originales, len(pista), REALCE, samplerate)[:, None]
+
+
+def curva_de_destacar(eventos, muestras, decibelios, samplerate):
+    """Cuánto cambia el volumen en cada instante: esos decibelios donde el coro destaca."""
+    paso = round(samplerate / CONTROL)
+    donde = np.zeros(muestras // paso + 2)
+    for e in eventos:
+        if e.letra and e.letra.destaca:
+            # El margen une las respiraciones, para que el volumen no suba y baje en ellas.
+            donde[int(e.inicio * CONTROL):int((e.inicio + e.duracion + 0.3) * CONTROL)] = 1
+    return en_muestras(10 ** (decibelios * suavizar(donde, 0.3) / 20), paso, muestras)
+
+
+def quitar_esperas(eventos):
+    """Acerca lo que canta cada sección, para no calcular los silencios largos.
+
+    Da también los tramos: cuándo empieza cada uno así, y cuánto se ha adelantado.
+    """
+    juntos, tramos, fin, adelanto = [], [], -np.inf, 0
+    for e in sorted(eventos, key=lambda e: e.inicio):
+        if e.inicio - fin > ESPERA:
+            sitio = ENTRADA if not tramos else fin - adelanto + ESPERA
+            adelanto = max(adelanto, e.inicio - sitio)
+            tramos.append((e.inicio - adelanto - ENTRADA, adelanto))
+        fin = max(fin, e.inicio + e.duracion)
+        juntos.append(replace(e, inicio=e.inicio - adelanto))
+    return juntos, tramos
+
+
+def devolver_esperas(seguida, tramos, samplerate):
+    """Lleva cada tramo a su sitio."""
+    cortes = [max(0, int(desde * samplerate)) for desde, _ in tramos] + [len(seguida)]
+    pasos = [int(adelanto * samplerate) for _, adelanto in tramos]
+    pista = np.zeros((len(seguida) + pasos[-1], 2), np.float32)
+    for desde, hasta, paso in zip(cortes, cortes[1:], pasos):
+        pista[desde + paso:hasta + paso] = seguida[desde:hasta]
+    return pista
+
+
+def igualar(pista):
+    """Le da el nivel medio de siempre. Solo cuenta mientras canta, no los silencios."""
+    potencia = np.mean(pista ** 2, axis=1)
+    media = np.sqrt(potencia[potencia > 1e-3 * potencia.max()].mean(dtype=float))
+    return pista * (NIVEL / media)
+
+
+def desplazar(notas, azar, desfase):
+    """Las mismas notas, cada una un poco antes o después."""
+    movidas = []
+    for nota in notas:
+        inicio = max(0, nota.inicio + azar.normal(0, desfase))
+        movidas.append(replace(nota, inicio=inicio, fin=inicio + nota.fin - nota.inicio))
+    return movidas
 
 
 def unir_tomas(centro, izquierda, derecha):
@@ -363,22 +467,32 @@ def sumar_armonicos(fase, paso, fundamental, nivel, resonancias, cierre, anchos,
     for inicio in range(0, len(cantan), BLOQUE):
         tramo = cantan[inicio:inicio + BLOQUE]
         extremos = np.concatenate([tramo, tramo + 1])
-        base, centros = fundamental[extremos], resonancias[extremos] ** 2
-        inclinacion, fuerza, tapa = pendiente[extremos], nivel[extremos], cierre[extremos]
+        bocas = resonar(fundamental[extremos], nivel[extremos], resonancias[extremos] ** 2,
+                        cierre[extremos], anchos, pendiente[extremos])
         giro = np.exp(1j * fase[tramo])
-        vuelta, suma = np.ones_like(giro), np.zeros(giro.shape, np.float32)
-        for k in range(1, int(8000 / base.min()) + 1):
-            f = k * base
-            vuelta *= giro
-            # Cada resonancia es F² / (F² - f² + iBf): da a la vez la ganancia y el desfase.
-            boca = np.prod(centros / (centros + (1j * anchos - f[:, None]) * f[:, None]), axis=1)
-            peso = k ** -inclinacion * fuerza * np.where(
-                f < 8000, np.clip((8500 - f) / 2500, 0, 1), 0)
-            if k > 1:
-                peso = peso * tapa ** min(k - 1, 4)
-            boca = (peso * boca).astype(np.complex64)
-            antes, despues = boca[:len(tramo), None], boca[len(tramo):, None]
-            suma += ((antes + (despues - antes) * avance) * vuelta).imag
+        vuelta, valor = np.ones_like(giro), np.empty_like(giro)
+        suma = np.zeros(giro.shape, np.float32)
+        for antes, despues in zip(bocas[:, :len(tramo), None], bocas[:, len(tramo):, None]):
+            # Sin pedir memoria en cada vuelta, los hilos no se esperan unos a otros.
+            np.multiply(vuelta, giro, out=vuelta)
+            np.multiply(despues - antes, avance, out=valor)
+            np.add(valor, antes, out=valor)
+            np.multiply(valor, vuelta, out=valor)
+            np.add(suma, valor.imag, out=suma)
         onda[tramo] = suma
     onda = onda.ravel()
     return np.pad(onda, (0, max(0, m - len(onda))))[:m]
+
+
+def resonar(fundamental, nivel, centros, cierre, anchos, pendiente):
+    """Lo que hace la boca con cada armónico (filas) en cada instante: ganancia y desfase."""
+    k = np.arange(1, int(8000 / fundamental.min()) + 1)[:, None]
+    f = k * fundamental
+    # La glotis: a más fuerza, más brillo. En las notas flojas domina la fundamental.
+    pesos = k ** -pendiente * nivel * cierre ** np.minimum(k - 1, 4) * np.where(
+        f < 8000, np.clip((8500 - f) / 2500, 0, 1), 0)
+    bocas = pesos.astype(complex)
+    for centro, ancho in zip(centros.T, anchos):
+        # Cada resonancia es F² / (F² - f² + iBf).
+        bocas *= centro / (centro - f ** 2 + 1j * ancho * f)
+    return bocas.astype(np.complex64)

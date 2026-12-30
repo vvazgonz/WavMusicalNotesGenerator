@@ -52,6 +52,9 @@ forma = [
 ]
 subida = 0
 
+[instrumentos.coro_a_cuatro]
+volumen = 0.15
+
 [instrumentos.organo]
 volumen = 0.16
 tremolo = 0.4
@@ -161,9 +164,10 @@ acordes = ["guitarra_izquierda", "guitarra_derecha"]
 solo = ["piano_bar_solista", "piano_bar_octava"]
 acordes = ["guitarra_izquierda", "piano_bar"]
 
-[arreglos.trio]  # sin voz ni órgano: guitarras, bajo y batería, con el riff de boogie
+[arreglos.trio]  # sin voces ni órgano: guitarras, bajo y batería, con el riff de boogie
 [arreglos.trio.voces]
 melodia = "guitarra_tema"
+coro = ""
 solo = "guitarra_solista"
 acordes = "guitarra_izquierda"
 [arreglos.trio.patrones]

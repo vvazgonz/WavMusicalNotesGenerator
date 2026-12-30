@@ -6,7 +6,7 @@ from scipy.signal import butter, oaconvolve, resample_poly, sosfilt
 from .ondas import onda_senoidal, ruido
 from .partitura import interpretar
 from .timbres import Cuerda
-from .voces import Canto
+from .voces import APARTE, Canto, curva_de_destacar
 
 SAMPLERATE = 44100
 
@@ -144,6 +144,7 @@ def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
     for evento in partitura:
         por_instrumento.setdefault(evento.instrumento, []).append(evento)
     golpes = [evento.inicio for evento in partitura if evento.voz == "bombo"]
+    destacan = [e for e in partitura if e.letra and e.letra.destaca]
     directo, envio, envio_catedral = (np.zeros((0, 2)) for _ in range(3))
 
     def sumar(total, estereo):
@@ -164,6 +165,8 @@ def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
         else:
             pista = mezclar(eventos, {nombre: instrumento}, samplerate)
             estereo = np.outer(pasar_por_amplificador(pista, instrumento, samplerate), lados)
+        if destacan and instrumento.distorsion:
+            estereo *= curva_de_destacar(destacan, len(estereo), APARTE, samplerate)[:, None]
         if instrumento.tremolo:
             estereo = aplicar_tremolo(estereo, instrumento.tremolo, samplerate)
         if instrumento.bombeo:
