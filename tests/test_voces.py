@@ -35,7 +35,8 @@ CANTANTES = {"rock": {"voz_mujer_doble", "voz_hombre_doble"},
              "blues": {"voz_bajo", "voz_mujer"},
              "jazz-funk": {"voz_mujer", "voz_hombre", "voz_mujer_doble", "voz_hombre_doble"},
              "mezcla1": {"voz_mujer_doble", "voz_hombre_doble"},
-             "reggae": {"voz_mujer", "voz_hombre"}}
+             "reggae": {"voz_mujer", "voz_hombre"},
+             "bossa-nova": {"voz_mujer"}}
 MUESTRA = ["rock", "blues-rock", "metal", "reggae"]  # para lo que hay que sintetizar o repetir
 
 

@@ -150,12 +150,13 @@ Para quedarse con una, basta un estilo propio con `base = "blues"` y, en `[canci
 
 ### Ritmos
 
-En estos estilos, la semilla elige entre cuatro ritmos. Cada uno cambia a la vez la batería, la percusión, el bajo y los acordes, y tiene su propio tempo; los instrumentos y la melodía son los mismos. También valen en la pieza corta, y el programa muestra el ritmo como su arreglo.
+En estos estilos, la semilla elige entre cuatro ritmos. Cada uno cambia a la vez la batería, la percusión, el bajo y los acordes, y tiene su propio tempo; la melodía es la misma, y también los instrumentos, salvo en `bossa-nova`: allí lleva el tema una flauta en `bossa`, la voz en `clave`, un piano en `samba` y un saxofón en `cancion`. También valen en la pieza corta, y el programa muestra el ritmo como su arreglo.
 
 | Estilo | Ritmos | Tempo |
 |---|---|---|
 | `salsa` | `son`, `cascara`, `guaguanco` y `bomba` | de 84 a 108 |
 | `cumbia` y `cumbia-percusion` | `clasica`, `sonidera`, `chicha` y `porro` | de 78 a 112 |
+| `bossa-nova` | `bossa`, `clave`, `samba` y `cancion` | de 52 a 86 |
 | `reggae` | `one_drop`, `steppers`, `rockers` y `dub` | de 62 a 88 |
 
 Para quedarse con uno, basta un estilo propio con `base = "salsa"` y, en `[cancion]`, `arreglos = ["bomba"]`. Se escriben como los arreglos, en `[arreglos.nombre]`, con `tempo` y, en `patrones`, el ritmo de las A y el de la B de cada pieza.
@@ -308,7 +309,7 @@ Una `cuerda` admite `pua` y `pastilla` (dónde se pulsa y dónde se recoge el so
 
 Un `canto` es una voz con sílabas inventadas: `{ tipo = "mujer", doble = true }`, con tipo `soprano`, `mujer`, `hombre` o `bajo`. Canta la melodía entera de una vez, con ligados y respiraciones, y se muda ella sola a su octava; de la envolvente no usa nada. Con `doble` suenan tres tomas repartidas en estéreo. La biblioteca trae `voz_soprano`, `voz_mujer`, `voz_hombre`, `voz_bajo` y las mismas terminadas en `_doble`, por ejemplo para `--solista voz_mujer`. El tipo `coro` son ocho cantantes. Con `coro = "coro_a_cuatro"` en `[voces]`, cantan los acordes a cuatro voces en la B, el clímax y el final de las canciones, como en `rock` y `blues-rock`; `--no-coro` lo quita.
 
-Con `cantantes = ["voz_mujer", "voz_hombre"]` en `[musica]`, la semilla elige cuál canta lo que toca el instrumento `voz`: así lo hacen todos los estilos con voz menos `electro-funk` y `bossa-nova`. Un arreglo puede llevar sus propios `cantantes`.
+Con `cantantes = ["voz_mujer", "voz_hombre"]` en `[musica]`, la semilla elige cuál canta lo que toca el instrumento `voz`: así lo hacen todos los estilos con voz menos `electro-funk`. Un arreglo puede llevar sus propios `cantantes`.
 
 Con `nota = "La4"`, una muestra se afina a cada nota; sin ella suena siempre igual, como conviene a la percusión. Al final de `instrumentos/biblioteca.toml` están todos los ajustes y tres ejemplos: `campana`, `marimba` y `cuerdas`.
 

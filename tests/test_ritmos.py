@@ -15,6 +15,7 @@ RITMOS = {
     "salsa": ["son", "cascara", "guaguanco", "bomba"],
     "cumbia": ["clasica", "sonidera", "chicha", "porro"],
     "cumbia-percusion": ["clasica", "sonidera", "chicha", "porro"],
+    "bossa-nova": ["bossa", "clave", "samba", "cancion"],
     "reggae": ["one_drop", "steppers", "rockers", "dub"],
 }
 
@@ -86,6 +87,17 @@ class Ritmos(unittest.TestCase):
                         else (a.patrones["bombo"], a.patrones["bajo"])
                         for nombre, a in zip(ritmos, estilo.arreglos, strict=True)}
             self.assertEqual(len({repr(r) for r in ritmicas.values()}), len(ritmos))
+
+    def test_bossa_nova_cambia_tambien_de_instrumentos(self):
+        estilo, orquesta = cargar_estilo("bossa-nova")
+        temas = {"bossa": "flauta_travesera", "clave": "voz", "samba": "piano_de_cola",
+                 "cancion": "saxofon_suave"}
+        for semilla in range(20):
+            plan, partitura = tocar(estilo, orquesta, semilla, False)
+            en_la_a = {e.instrumento for e in partitura if plan.seccion_de(e) == 0}
+            tema = temas[plan.arreglo.nombre]
+            self.assertIn(tema, en_la_a)
+            self.assertFalse(en_la_a & (set(temas.values()) - {tema}))
 
     def test_ningun_golpe_repetido(self):
         for _, estilo, _ in self.cada_estilo():
