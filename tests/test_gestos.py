@@ -40,11 +40,12 @@ class Gestos(unittest.TestCase):
                     yield sorted((e for e in partitura if e.instrumento == nombre),
                                  key=lambda e: e.inicio)
 
-    def test_solo_en_las_guitarras_de_blues_rock(self):
+    def test_solo_en_las_guitarras_de_blues(self):
         for estilo in estilos_incluidos():
             instrumentos = cargar_estilo(estilo)[1].instrumentos
             con = {nombre for nombre, i in instrumentos.items() if i.estira_cada}
-            self.assertEqual(con, set(GUITARRAS) if estilo == "blues-rock" else set())
+            suyas = {"blues-rock": set(GUITARRAS), "blues": {"guitarra_blues"}}
+            self.assertEqual(con, suyas.get(estilo, set()))
 
     def test_pocas_y_solo_donde_toca(self):
         faltan = 0

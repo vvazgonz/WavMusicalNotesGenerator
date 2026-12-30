@@ -34,9 +34,9 @@ class Vueltas(unittest.TestCase):
     def segundos(self, plan):
         return len(plan.acordes) * 240 / plan.tempo
 
-    def test_solo_en_blues_rock(self):
+    def test_solo_en_los_estilos_de_blues(self):
         self.assertEqual([n for n in estilos_incluidos() if cargar_estilo(n)[0].doce],
-                         ["blues-rock"])
+                         ["blues", "blues-rock"])
 
     def test_acordes(self):
         for modo, normal in NORMAL.items():

@@ -5,6 +5,7 @@ Las canciones ya no siguen todas el mismo esquema, y los estilos de rock suenan 
 - **Formas distintas:** cada estilo tiene varias, y la semilla elige una. `--forma 2` pide una concreta y `--listar` las muestra.
 - **Guitarras nuevas** en `rock` y sus nueve subgéneros: cuerdas pulsadas que pasan por un amplificador, con la distorsión propia de cada estilo.
 - **`blues-rock`, de doce compases:** séptimas y notas de blues, frases que la guitarra contesta, notas estiradas y vibrato lento. En cada canción, una vuelta va con golpes secos, en otra la banda se retira y la última es la más intensa.
+- **`blues`, un estilo nuevo,** y ya son 22: lento, con voz, armónica en los solos, una guitarra limpia que contesta, piano y contrabajo, también en vueltas de doce compases.
 - **`rock` con arreglos y transiciones:** cuatro maneras de tocar cada canción, que va creciendo, con redobles, silencios y notas de paso entre secciones.
 - **`grunge`** ya no se queda sin armonía en la primera estrofa.
 - **Para crear estilos:** timbre `cuerda`, `altavoz`, `ligada`, `octavas`, `estira_cada`, progresiones de doce acordes y arreglos. El [README](https://github.com/vvazgonz/semilla-sonora/blob/v2.0.0/README.md) los explica.
@@ -13,7 +14,7 @@ Las canciones ya no siguen todas el mismo esquema, y los estilos de rock suenan 
 
 Algunas suenan distintas, y por eso el número pasa a 2.0.0:
 
-- **Los once estilos que no son de rock:** las piezas cortas suenan igual. Las canciones también, con `--forma 1`.
+- **Los once estilos de la 1.0.0 que no son de rock:** las piezas cortas suenan igual. Las canciones también, con `--forma 1`.
 - **Los estilos de rock:** cambian todos. La mayoría conserva las notas, pero `blues-rock` y las canciones de `rock` son otras.
 - **Tus favoritas** siguen funcionando, y usan la forma 1.
 

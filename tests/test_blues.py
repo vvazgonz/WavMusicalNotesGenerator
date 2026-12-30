@@ -1,23 +1,27 @@
-"""La armonía, las notas de blues y las frases con aire de blues-rock."""
+"""La armonía, las notas de blues y las frases con aire de los estilos de blues."""
 
 import math
 import random
 import unittest
 
-from musica.archivos import cargar_estilo, estilos_incluidos
+from musica.archivos import CARPETA_ESTILOS, cargar_estilo, estilos_incluidos, leer_toml
 from musica.pieza import componer_pieza
 from musica.plan import planificar
+from musica.vueltas import LARGA
 
 SEMILLAS = range(5)
-MELODIA = ("voz", "guitarra_solista")
 NATURALES = {"mayor": {0, 2, 4, 5, 7, 9, 10, 11}, "menor": {0, 2, 3, 5, 7, 8, 10, 11},
              "dorico": {0, 2, 3, 5, 7, 9, 10}}
 
 
-class Blues(unittest.TestCase):
+class BluesRock(unittest.TestCase):
+    nombre = "blues-rock"
+    melodia = ("voz", "guitarra_solista")
+    acordes, respuesta = "guitarra_izquierda", "guitarra_respuesta"
+
     @classmethod
     def setUpClass(cls):
-        cls.estilo, cls.orquesta = cargar_estilo("blues-rock")
+        cls.estilo, cls.orquesta = cargar_estilo(cls.nombre)
 
     def canciones(self, modo):
         for semilla in SEMILLAS:
@@ -34,9 +38,9 @@ class Blues(unittest.TestCase):
         """El suyo, aunque al humanizarla se haya adelantado un poco."""
         return int(evento.inicio * plan.tempo / 240 + 0.02)
 
-    def test_solo_en_blues_rock(self):
+    def test_solo_en_los_estilos_de_blues(self):
         con = [nombre for nombre in estilos_incluidos() if cargar_estilo(nombre)[0].blues]
-        self.assertEqual(con, ["blues-rock"])
+        self.assertEqual(con, ["blues", "blues-rock"])
 
     def test_acordes_de_septima(self):
         """Cada acorde lleva tercera y séptima menor; en mayor y en el V7, la tercera es mayor."""
@@ -45,7 +49,7 @@ class Blues(unittest.TestCase):
                 for compas, acorde in enumerate(plan.acordes):
                     raiz = round(12 * math.log2(plan.frecuencia(acorde) / plan.frecuencia(0)))
                     notas = {(self.semitono(plan, e) - raiz) % 12 for e in partitura
-                             if e.instrumento == "guitarra_izquierda"
+                             if e.instrumento == self.acordes
                              and self.compas(plan, e) == compas}
                     vuelve = acorde == 4 and plan.acordes[compas + 1] == 0
                     mayor = (modo == "mayor" or modo == "menor" and (vuelve or acorde == 5)
@@ -57,7 +61,7 @@ class Blues(unittest.TestCase):
         for modo in self.estilo.progresiones:
             total = 0
             for plan, partitura in self.canciones(modo):
-                melodia = sorted((e for e in partitura if e.instrumento in MELODIA),
+                melodia = sorted((e for e in partitura if e.instrumento in self.melodia),
                                  key=lambda e: e.inicio)
                 for nota, siguiente in zip(melodia, melodia[1:]):
                     tono = self.semitono(plan, nota) % 12
@@ -87,9 +91,24 @@ class Blues(unittest.TestCase):
             contestadas = 0
             for seccion, nombre in enumerate(plan.forma):
                 if nombre == "A":
-                    self.assertFalse(suenan(MELODIA, 4 * seccion + 2, 2.6, 7.9))
-                    contestadas += suenan(["guitarra_respuesta"], 4 * seccion + 2, 2.2, 7.9)
+                    self.assertFalse(suenan(self.melodia, 4 * seccion + 2, 2.6, 7.9))
+                    contestadas += suenan([self.respuesta], 4 * seccion + 2, 2.2, 7.9)
             self.assertEqual(contestadas, plan.forma.count("A"))
+
+
+class Blues(BluesRock):
+    nombre = "blues"
+    melodia = ("voz", "armonica")
+    acordes, respuesta = "piano", "guitarra_blues"
+
+    def test_no_depende_de_blues_rock(self):
+        """Así, retocar uno no cambia las semillas del otro."""
+        self.assertEqual(leer_toml(CARPETA_ESTILOS / "blues.toml", ("base",))["base"], "pop")
+
+    def test_no_se_alarga(self):
+        for semilla in range(60):
+            plan = planificar(random.Random(semilla), self.estilo, None, True)
+            self.assertLessEqual(len(plan.acordes) * 240 / plan.tempo, LARGA)
 
 
 if __name__ == "__main__":

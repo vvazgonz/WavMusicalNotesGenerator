@@ -1,0 +1,135 @@
+# Blues lento: voz, armónica en los solos, guitarra limpia que contesta, piano y contrabajo.
+# Va en vueltas de doce compases.
+
+base = "pop"
+
+[musica]
+tempo = [51, 60]  # la mitad del que se siente, para que el swing caiga en las corcheas
+swing = 0.66
+blues = true  # séptimas de dominante, notas de blues y frases que dejan sitio a la respuesta
+voces_acorde = [1, 3, 7]  # la quinta la pone el bajo
+tonos = [1, 3, 5, 7]
+prob_silencio = 0.3
+caja_debil = 0.8
+celulas = [[0.5, 0.25, 0.25, 1], [0.75, 0.25, 1], [0.5, 1.5], [0.25, 0.75, 1], [0.5, 0.5, 1]]
+pesos_celulas = [3, 3, 2, 2, 2]
+
+# Tres frases de cuatro compases. La segunda de cada lista es el «cambio rápido».
+[progresiones]
+mayor = ["I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7", "I7 IV7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7"]
+menor = ["i7 i7 i7 i7 iv7 iv7 i7 i7 VI7 V7 i7 V7"]
+dorico = ["i7 i7 i7 i7 IV7 IV7 i7 i7 v7 IV7 i7 v7", "i7 IV7 i7 i7 IV7 IV7 i7 i7 v7 IV7 i7 v7"]
+
+# Todos tocan algo en el primer pulso, que es lo único que suena en los golpes secos.
+[patrones]
+acordes = [
+  [[0, 0.9], [1.5, 0.4], [2, 0.9], [3.5, 0.4]],
+  [[0, 0.45], [0.75, 0.2], [1.5, 0.45], [2, 0.45], [2.75, 0.2], [3.5, 0.4]],
+]
+bajo = [
+  [[0, 0.5, 1], [0.5, 0.5, 3], [1, 0.5, 5], [1.5, 0.5, 6], [2, 0.5, 7], [2.5, 0.5, 6],
+   [3, 0.5, 5], [3.5, 0.5, "aproximacion"]],
+  [[0, 0.95, 1], [1, 0.75, 5], [1.75, 0.25, 6], [2, 0.95, 8], [3, 0.5, 5],
+   [3.5, 0.5, "aproximacion"]],
+]
+bombo = [[0, 2], [0, 1.75, 2]]
+caja = [[0.5, 1.5, 2.5, 3.5]]
+platillo = [[0, 0.5, 0.75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3, 3.5, 3.75]]
+
+[cancion]
+# Cada canción sortea una forma; cada A y cada solo es una vuelta entera.
+forma = [
+  ["intro", "A", "solo", "A", "final"],
+  ["intro", "solo", "A", "A", "final"],
+]
+subida = 0
+
+[cancion.capas]
+final = ["melodia", "respuesta", "acordes", "bajo", "platillo"]
+
+[cancion.intros.piano]
+acordes = 1
+bajo = 2
+bateria = 3
+
+[cancion.intros.bajo]
+bajo = 1
+platillo = 2
+acordes = 3
+
+[cancion.intros.conversacion]  # la voz y la guitarra, sobre acordes tenidos
+melodia = 1
+respuesta = 1
+acordes = 1
+tenidos = 4
+bajo = 3
+platillo = 3
+
+[timbres.armonica]  # nasal, con aire y algo de temblor
+armonicos = [0.7, 1, 0.75, 0.85, 0.5, 0.45, 0.3, 0.25, 0.15, 0.12, 0.08, 0.05]
+resonancias = [[900, 500, 1], [2100, 700, 0.7]]
+desafinacion = 3
+vibrato = 0.007
+soplo = 0.06
+
+[timbres.guitarra_limpia]  # la pastilla del mástil; el vibrato entra tarde
+cuerda = { pastilla = 0.28, brillo = 0.95, vibrato = 0.011, vibrato_hz = 4.3, vibrato_tarda = 0.4 }
+
+[instrumentos.armonica]
+base = "saxofon"
+onda = "armonica"
+distorsion = 0.18  # un micrófono pegado a un amplificador pequeño
+altavoz = 4200
+ataque = 0.04
+relajacion = 0.1
+paneo = -0.15
+catedral = 0.1
+volumen = 0.32
+
+[instrumentos.guitarra_blues]
+onda = "guitarra_limpia"
+distorsion = 0.12
+altavoz = 4500
+estira_cada = 5  # como mucho, una de cada cinco
+ataque = 0.002
+decaimiento = 0
+sostenido = 1
+relajacion = 0.1
+paneo = 0.4
+reverberacion = 0.3
+soltura = 0.008
+volumen = 0.26
+
+[instrumentos.piano]
+volumen = 0.2  # por debajo de la voz
+paneo = -0.35
+
+[instrumentos.contrabajo]
+base = "bajo"
+relajacion = 0.12
+volumen = 0.88
+
+[instrumentos.voz]
+volumen = 0.25
+
+[instrumentos.bombo]
+volumen = 0.5
+
+[instrumentos.caja]
+volumen = 0.6
+decaimiento = 0.1
+
+[instrumentos.platillo]
+volumen = 0.28
+
+[instrumentos.plato]
+volumen = 0.25
+
+[voces]
+melodia = "voz"
+contraste = ""
+solo = "armonica"
+respuesta = "guitarra_blues"  # contesta a la voz
+acordes = "piano"
+bajo = "contrabajo"
+remate = "plato"
