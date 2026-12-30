@@ -3,6 +3,7 @@
 base = "rock"
 
 [musica]
+cantantes = []  # la voz sin letra
 tempo = [92, 112]
 voces_acorde = [1, 5, 8]
 prob_silencio = 0.25

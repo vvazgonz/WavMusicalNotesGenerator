@@ -3,6 +3,7 @@
 base = "rock"
 
 [musica]
+cantantes = []  # la voz sin letra
 tempo = [172, 198]
 prob_silencio = 0.12
 celulas = [[0.5, 0.5, 0.5, 0.5], [1, 1], [1, 0.5, 0.5], [0.5, 0.5, 1]]

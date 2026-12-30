@@ -5,6 +5,7 @@
 base = "rock"
 
 [musica]
+cantantes = ["voz_mujer", "voz_bajo"]  # la semilla elige quién canta la voz
 tempo = [56, 68]
 swing = 0.66
 blues = true  # séptimas de dominante, notas de blues y frases que dejan sitio a la respuesta

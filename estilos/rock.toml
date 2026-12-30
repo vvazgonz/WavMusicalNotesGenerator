@@ -4,6 +4,7 @@
 base = "pop"
 
 [musica]
+cantantes = ["voz_mujer_doble", "voz_hombre_doble"]  # la semilla elige quién canta la voz
 tempo = [112, 132]
 voces_acorde = [1, 5]  # quintas: con distorsión, un acorde completo suena sucio
 prob_silencio = 0.22

@@ -81,6 +81,7 @@ class Estilo:
     platillo: list
     arpegio: list  # (pulso, nota del acorde contando desde la más grave)
     arpegio_inicial: bool = False  # si el arpegio suena también en la primera A
+    cantantes: list = field(default_factory=list)  # voces entre las que elige la semilla
     blues: bool = False  # séptimas de dominante, notas de blues y frases con aire
     caja_debil: float = 0.7  # fuerza de los golpes de caja fuera del pulso
     formas: list = field(default_factory=lambda: [FORMA_CANCION])  # cada canción sortea una

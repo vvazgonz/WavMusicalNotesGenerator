@@ -20,6 +20,7 @@ class Evento:
     voz: str = ""
     blue: bool = field(default=False, compare=False, repr=False)  # tercera o quinta rebajada
     gesto: object = field(default=None, compare=False, repr=False)  # se decide al sintetizar
+    letra: object = field(default=None, compare=False, repr=False)  # quién la canta y con qué
 
 
 def humanizar(rng, partitura, instrumentos):

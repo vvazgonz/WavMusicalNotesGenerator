@@ -242,7 +242,9 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None,
     # Un compás extra de tónica para que la pieza termine resuelta.
     plan = Plan(tonica, estilo, modo, tempo, acordes + [0], secciones,
                 numero_forma=numero)
-    return completar_cancion(plan, intro, progresion_b, progresion_a) if numero else elegir_arreglo(plan)
+    if numero:
+        return completar_cancion(plan, intro, progresion_b, progresion_a)
+    return elegir_arreglo(plan)
 
 
 def planificar_vueltas(plan, cancion, duracion, forma):

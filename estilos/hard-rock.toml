@@ -3,6 +3,7 @@
 base = "rock"
 
 [musica]
+cantantes = []  # la voz sin letra
 tempo = [96, 118]
 celulas = [[0.75, 0.25, 1], [0.5, 0.5, 1], [0.75, 0.75, 0.5], [1, 0.5, 0.5], [2]]
 pesos_celulas = [3, 3, 3, 2, 1]

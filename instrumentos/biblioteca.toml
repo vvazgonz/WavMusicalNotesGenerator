@@ -245,6 +245,8 @@ soltura = 0.003
 #                   apagado = 1 }; púa y pastilla, en fracciones de la cuerda. Trae su ataque y su
 #                   caída, y apagado = 9 imita la púa muteada. vibrato_hz = 5.2 es la velocidad del
 #                   vibrato, y vibrato_tarda = 0.22, los segundos hasta que entra
+#   canto           una voz con letra: { tipo = "mujer", doble = false, aire = 0.03, tension = 1 };
+#                   tipo es soprano, mujer, hombre o bajo; aire y tension son opcionales
 # Con armonicos o parciales, y todos opcionales:
 #   apagado         segundos en que se extingue; 0 para que no se apague
 #   apagado_agudos  de 0 a 10: cuánto antes se apagan los agudos
@@ -307,6 +309,123 @@ volumen = 0.65
 paneo = -0.2
 reverberacion = 0.5
 soltura = 0.01
+
+# --- Voces con letra ---
+#
+# Cantan la melodía entera de una vez, con sílabas inventadas, y se mudan ellas solas a su octava.
+# De la envolvente del instrumento no usan nada. Las dobles son tres tomas, repartidas en estéreo.
+
+[timbres.canto_soprano]
+canto = { tipo = "soprano" }
+
+[instrumentos.voz_soprano]
+onda = "canto_soprano"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050
+
+[timbres.canto_soprano_doble]
+canto = { tipo = "soprano", doble = true }
+
+[instrumentos.voz_soprano_doble]
+onda = "canto_soprano_doble"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050
+
+[timbres.canto_mujer]
+canto = { tipo = "mujer" }
+
+[instrumentos.voz_mujer]
+onda = "canto_mujer"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050
+
+[timbres.canto_mujer_doble]
+canto = { tipo = "mujer", doble = true }
+
+[instrumentos.voz_mujer_doble]
+onda = "canto_mujer_doble"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050
+
+[timbres.canto_hombre]
+canto = { tipo = "hombre" }
+
+[instrumentos.voz_hombre]
+onda = "canto_hombre"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050
+
+[timbres.canto_hombre_doble]
+canto = { tipo = "hombre", doble = true }
+
+[instrumentos.voz_hombre_doble]
+onda = "canto_hombre_doble"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050
+
+[timbres.canto_bajo]
+canto = { tipo = "bajo" }
+
+[instrumentos.voz_bajo]
+onda = "canto_bajo"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050
+
+[timbres.canto_bajo_doble]
+canto = { tipo = "bajo", doble = true }
+
+[instrumentos.voz_bajo_doble]
+onda = "canto_bajo_doble"
+ataque = 0
+decaimiento = 0
+sostenido = 1
+relajacion = 0
+volumen = 0.47
+reverberacion = 0.35
+soltura = 0.008
+nota_mas_aguda = 1050
 
 # --- Percusión para [percusion] ---
 

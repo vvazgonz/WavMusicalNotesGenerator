@@ -11,8 +11,9 @@ from scipy.signal import butter, sosfilt
 
 from .comprobar import es_lista, es_numero, exigir
 from .ondas import cuerda_electrica, onda_senoidal, roce_de_pua, ruido
+from .voces import leer_canto
 
-FUENTES = ["armonicos", "parciales", "muestra", "cuerda"]
+FUENTES = ["armonicos", "parciales", "muestra", "cuerda", "canto"]
 # Ajustes de una cuerda de guitarra eléctrica -> mínimo, máximo y valor por defecto.
 AJUSTES_CUERDA = {
     "pua": (0.05, 0.5, 0.13),  # dónde se pulsa, en fracciones de la cuerda desde el puente
@@ -45,6 +46,8 @@ def leer_timbre(nombre, datos):
     fuente = fuentes[0]
     if fuente == "cuerda":
         return leer_cuerda(nombre, datos)
+    if fuente == "canto":
+        return leer_canto(nombre, datos)
     permitidos = (["nota", "bucle", "carpeta"] if fuente == "muestra"
                   else [*AJUSTES, "resonancias", "fm"])
     if sobran := [campo for campo in datos if campo not in (fuente, *permitidos)]:

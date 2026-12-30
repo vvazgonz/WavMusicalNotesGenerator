@@ -4,6 +4,7 @@
 base = "rock"
 
 [musica]
+cantantes = []  # la voz sin letra
 tempo = [104, 128]
 voces_acorde = [1, 5, 9]  # acordes abiertos, que aguantan bien la distorsión
 tonos = [1, 3, 5, 7]

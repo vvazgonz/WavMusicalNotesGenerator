@@ -6,6 +6,7 @@ from scipy.signal import butter, oaconvolve, resample_poly, sosfilt
 from .ondas import onda_senoidal, ruido
 from .partitura import interpretar
 from .timbres import Cuerda
+from .voces import Canto
 
 SAMPLERATE = 44100
 
@@ -117,6 +118,24 @@ def amplificar_con_altavoz(pista, distorsion, corte, samplerate):
     return filtrar(caja, "lowpass", corte, 5)
 
 
+def pasar_por_amplificador(pista, instrumento, samplerate):
+    volumen = instrumento.volumen or 1  # el volumen regula la salida, no la saturación
+    if instrumento.altavoz:
+        return volumen * amplificar_con_altavoz(
+            pista / volumen, instrumento.distorsion, instrumento.altavoz, samplerate)
+    if instrumento.distorsion:
+        return volumen * amplificar(pista / volumen, instrumento.distorsion, samplerate)
+    return pista
+
+
+def quien_canta(eventos, instrumento, instrumentos):
+    """El timbre que canta esas notas, o None si no son de una voz con letra."""
+    if isinstance(instrumento.onda, Canto):
+        return instrumento.onda
+    letra = eventos[0].letra
+    return instrumentos[letra.cantante].onda if letra else None
+
+
 def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
     """Sitúa cada instrumento entre los dos canales y añade la reverberación."""
     if not partitura:
@@ -135,15 +154,16 @@ def mezclar_estereo(partitura, instrumentos, samplerate=SAMPLERATE):
 
     for nombre in [nombre for nombre in instrumentos if nombre in por_instrumento]:
         instrumento = instrumentos[nombre]
-        pista = mezclar(por_instrumento[nombre], {nombre: instrumento}, samplerate)
-        volumen = instrumento.volumen or 1  # el volumen regula la salida, no la saturación
-        if instrumento.altavoz:
-            pista = volumen * amplificar_con_altavoz(
-                pista / volumen, instrumento.distorsion, instrumento.altavoz, samplerate)
-        elif instrumento.distorsion:
-            pista = volumen * amplificar(pista / volumen, instrumento.distorsion, samplerate)
+        eventos = por_instrumento[nombre]
         angulo = (instrumento.paneo + 1) * np.pi / 4  # conserva la potencia al panear
-        estereo = np.outer(pista, [np.cos(angulo), np.sin(angulo)])
+        lados = np.array([np.cos(angulo), np.sin(angulo)])
+        if cantante := quien_canta(eventos, instrumento, instrumentos):
+            canales = instrumento.volumen * cantante.interpretar(eventos, samplerate).T
+            estereo = lados * np.column_stack([
+                pasar_por_amplificador(canal, instrumento, samplerate) for canal in canales])
+        else:
+            pista = mezclar(eventos, {nombre: instrumento}, samplerate)
+            estereo = np.outer(pasar_por_amplificador(pista, instrumento, samplerate), lados)
         if instrumento.tremolo:
             estereo = aplicar_tremolo(estereo, instrumento.tremolo, samplerate)
         if instrumento.bombeo:

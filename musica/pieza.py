@@ -12,6 +12,7 @@ from .melodia import componer_melodia, componer_respuesta
 from .arreglos import hacer_crecer, separar_fuertes, vestir
 from .partitura import asignar_instrumento, humanizar
 from .transiciones import enlazar_secciones
+from .voces import repartir_letra
 from .vueltas import vestir_vueltas
 
 # El orden importa: cambiarlo altera la pieza que da cada semilla.
@@ -169,5 +170,6 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES_PEDIBLES)):
     if plan.numero_forma and plan.estilo.transiciones:
         completas = enlazar_secciones(plan, orquesta, completas)
     # Las voces sin instrumento se quedan en silencio.
-    return [evento for voz in VOCES_PEDIBLES if voz in voces for evento in completas[voz]
-            if evento.instrumento]
+    partitura = [evento for voz in VOCES_PEDIBLES if voz in voces for evento in completas[voz]
+                 if evento.instrumento]
+    return repartir_letra(plan, partitura, orquesta)

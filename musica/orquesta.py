@@ -7,7 +7,7 @@ from dataclasses import dataclass, fields
 import numpy as np
 
 from .comprobar import exigir
-from .ondas import onda_senoidal
+from .ondas import onda_senoidal, onda_voz
 from .timbres import Cuerda
 
 
@@ -50,6 +50,11 @@ class Instrumento:
     @property
     def de_cuerda(self):
         return isinstance(self.onda, Cuerda)
+
+    @property
+    def es_voz(self):
+        """Si es la voz sin letra, que un estilo puede dar a sus cantantes."""
+        return self.onda is onda_voz
 
 
 # El del programa original, que no depende del archivo.
