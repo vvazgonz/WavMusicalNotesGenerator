@@ -182,6 +182,7 @@ python main.py --estilo noche          # si lo guardas en estilos/
 - `distorsion`, de 0 a 1, pasa un instrumento por un amplificador de guitarra: 0.3 cruje, 0.6 es rock y 0.9, metal.
 - `altavoz`, en Hz, usa otro amplificador, más oscuro, que corta los agudos a partir de ahí: `altavoz = 4000`.
 - `ligada = true` une las notas sueltas casi seguidas, y `octavas = -1` hace sonar el instrumento una octava más abajo.
+- `estira_cada = 5` estira, como mucho, una de cada cinco notas, como al empujar la cuerda. Solo con el timbre `cuerda`.
 - Una voz puede llevar varios instrumentos, que tocan lo mismo a la vez: `melodia = ["saxofon", "flauta"]`. Añadir otro no cambia lo que toca el primero; si la voz queda muy fuerte, baja el `volumen` de cada uno.
 - Una lista que escribas sustituye a la heredada. Para sumar los patrones de otro estilo, usa `[mezcla]`, como en `estilos/electro-funk.toml`.
 - Los acordes van en números romanos. La calidad (`7`, `maj7`, mayúsculas) es solo orientativa: la decide el modo.
@@ -240,7 +241,7 @@ melodia = "cristal"
 caja = "mi_caja"
 ```
 
-Una `cuerda` admite `pua` y `pastilla` (dónde se pulsa y dónde se recoge el sonido, en fracciones de la cuerda), `vibrato`, `brillo` y `apagado`: 1 es normal y 9 imita la púa muteada. Trae su propio ataque y su propia caída, así que de la envolvente del instrumento solo usa `relajacion`.
+Una `cuerda` admite `pua` y `pastilla` (dónde se pulsa y dónde se recoge el sonido, en fracciones de la cuerda), `vibrato`, `vibrato_hz` (su velocidad), `vibrato_tarda` (los segundos hasta que entra), `brillo` y `apagado`: 1 es normal y 9 imita la púa muteada. Trae su propio ataque y su propia caída, así que de la envolvente del instrumento solo usa `relajacion`.
 
 Con `nota = "La4"`, una muestra se afina a cada nota; sin ella suena siempre igual, como conviene a la percusión. Al final de `instrumentos/biblioteca.toml` están todos los ajustes y tres ejemplos: `campana`, `marimba` y `cuerdas`.
 

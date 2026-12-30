@@ -53,11 +53,12 @@ tremolo = 0.4
 [timbres.blues_ritmica]
 cuerda = { pastilla = 0.15, brillo = 1.15 }
 
-[timbres.blues_solista]  # la pastilla del mástil, cálida, y un vibrato ancho
-cuerda = { pastilla = 0.28, vibrato = 0.008 }
+# El vibrato es lento y entra tarde: solo se oye en las notas que se sostienen.
+[timbres.blues_solista]  # la pastilla del mástil, cálida
+cuerda = { pastilla = 0.28, vibrato = 0.011, vibrato_hz = 4.3, vibrato_tarda = 0.4 }
 
 [timbres.blues_respuesta]
-cuerda = { pastilla = 0.17, vibrato = 0.008 }
+cuerda = { pastilla = 0.17, vibrato = 0.011, vibrato_hz = 4.3, vibrato_tarda = 0.4 }
 
 [instrumentos.guitarra_izquierda]
 onda = "blues_ritmica"
@@ -71,6 +72,7 @@ volumen = 0.165
 onda = "blues_solista"
 distorsion = 0.4
 altavoz = 3800
+estira_cada = 5  # como mucho, una de cada cinco: si se estiran todas, deja de emocionar
 octavas = 0  # aquí la melodía ya es grave: una octava menos chocaría con el bajo
 relajacion = 0.08
 volumen = 0.226

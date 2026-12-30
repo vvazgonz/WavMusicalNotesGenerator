@@ -1,7 +1,9 @@
 """Las notas de una pieza, sin nada de sonido."""
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+
+from .gestos import estirar
 
 HUECO_LIGADO = 0.15  # segundos entre dos notas que se pueden unir
 ACORDE = 0.03  # segundos; por debajo, dos notas van a la vez
@@ -16,6 +18,8 @@ class Evento:
     intensidad: float = 1.0  # de 0 a 1
     instrumento: str = ""  # se asigna al repartir las voces
     voz: str = ""
+    blue: bool = field(default=False, compare=False, repr=False)  # tercera o quinta rebajada
+    gesto: object = field(default=None, compare=False, repr=False)  # se decide al sintetizar
 
 
 def humanizar(rng, partitura, instrumentos):
@@ -46,16 +50,19 @@ def asignar_instrumento(partitura, nombre, orquesta, completa=()):
 
 
 def interpretar(partitura, instrumentos):
-    """Lo que un instrumento hace al tocar sin cambiar lo escrito: ligar o mudarse de octava."""
+    """Lo que un instrumento hace sin cambiar lo escrito: ligar, estirar o mudarse de octava."""
     porciones = {}
     for evento in partitura:
         porciones.setdefault(evento.instrumento, []).append(evento)
-    if not any(instrumentos[nombre].ligada or instrumentos[nombre].octavas for nombre in porciones):
+    if not any(instrumentos[nombre].ligada or instrumentos[nombre].octavas
+               or instrumentos[nombre].estira_cada for nombre in porciones):
         return partitura
     interpretada = []
     for nombre, parte in porciones.items():
         instrumento = instrumentos[nombre]
         parte = ligar(parte) if instrumento.ligada else parte
+        if instrumento.estira_cada and instrumento.de_cuerda:
+            parte = estirar(parte, instrumento.estira_cada)
         interpretada += [replace(e, frecuencia=e.frecuencia * 2 ** instrumento.octavas)
                          for e in parte] if instrumento.octavas else parte
     return interpretada

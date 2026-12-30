@@ -150,6 +150,14 @@ def de_paso(plan, numero, nota, siguiente):
     return round(distancia) + desvio
 
 
+def marcar(plan, partitura):
+    """Señala las terceras y quintas rebajadas, para quien quiera tocarlas de otra manera."""
+    def es_blue(evento):
+        return round(12 * log2(evento.frecuencia / plan.frecuencia(TONICA))) % 12 in (3, 6)
+
+    return [replace(evento, blue=es_blue(evento)) for evento in partitura]
+
+
 # --- Respuesta -------------------------------------------------------------
 
 def buscar_silencios(notas, inicio):

@@ -18,6 +18,8 @@ AJUSTES_CUERDA = {
     "pua": (0.05, 0.5, 0.13),  # dónde se pulsa, en fracciones de la cuerda desde el puente
     "pastilla": (0.05, 0.5, 0.17),  # dónde se recoge el sonido
     "vibrato": (0, 0.05, 0),
+    "vibrato_hz": (2, 9, 5.2),  # vaivenes por segundo
+    "vibrato_tarda": (0, 3, 0.22),  # segundos hasta que empieza a notarse
     "brillo": (0.3, 3, 1),
     "apagado": (0.1, 30, 1),  # cuánto más deprisa se apaga; con la mano apoyada, cerca de 9
 }
@@ -148,11 +150,17 @@ class Cuerda:
     def __call__(self, frecuencia, t):
         return self.pulsar(frecuencia, t[-1], 0.05, 0, {}, round(1 / (t[1] - t[0])))[:len(t)]
 
-    def pulsar(self, frecuencia, duracion, relajacion, momento, calculadas, samplerate):
+    def pulsar(self, frecuencia, duracion, relajacion, momento, calculadas, samplerate,
+               gesto=None):
         """La nota entera. Su azar sale de ella misma, así no depende de las demás."""
         azar = np.random.default_rng(zlib.crc32(f"{momento:.6f} {frecuencia:.4f}".encode()))
         cantidad = max(2, int((duracion + relajacion) * samplerate))
-        onda = self.vibrar(frecuencia, azar.choice(PUAS), cantidad, calculadas, samplerate)
+        desvio = azar.choice(PUAS)
+        if gesto:  # cada una es distinta: no se guarda
+            onda = cuerda_electrica(frecuencia, np.arange(cantidad) / samplerate,
+                                    self.pua + desvio, gesto=gesto, **self.ajustes)
+        else:
+            onda = self.vibrar(frecuencia, desvio, cantidad, calculadas, samplerate)
         onda = onda / np.abs(onda).max()
         roce = roce_de_pua(azar, samplerate)[:cantidad]
         onda[:len(roce)] += roce

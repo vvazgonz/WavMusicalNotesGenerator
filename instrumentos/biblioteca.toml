@@ -29,6 +29,7 @@
 #   distorsion      de 0 a 1: amplificador de guitarra; 0.3 cruje, 0.6 es rock y 0.9, metal
 #   altavoz         Hz a los que corta los agudos otro amplificador, más oscuro (500 a 15000)
 #   ligada          true une las notas sueltas casi seguidas
+#   estira_cada     estira como mucho una de cada tantas notas; solo con el timbre cuerda
 #   octavas         de -3 a 3: las que se muda al sonar
 
 [instrumentos.voz]
@@ -242,7 +243,8 @@ soltura = 0.003
 #   muestra         un .wav junto al archivo del estilo, o en una carpeta a su lado
 #   cuerda          guitarra eléctrica: { pua = 0.13, pastilla = 0.17, vibrato = 0, brillo = 1,
 #                   apagado = 1 }; púa y pastilla, en fracciones de la cuerda. Trae su ataque y su
-#                   caída, y apagado = 9 imita la púa muteada
+#                   caída, y apagado = 9 imita la púa muteada. vibrato_hz = 5.2 es la velocidad del
+#                   vibrato, y vibrato_tarda = 0.22, los segundos hasta que entra
 # Con armonicos o parciales, y todos opcionales:
 #   apagado         segundos en que se extingue; 0 para que no se apague
 #   apagado_agudos  de 0 a 10: cuánto antes se apagan los agudos

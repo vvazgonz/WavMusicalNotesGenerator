@@ -8,6 +8,7 @@ import numpy as np
 
 from .comprobar import exigir
 from .ondas import onda_senoidal
+from .timbres import Cuerda
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,11 @@ class Instrumento:
     altavoz: float = 0  # Hz a los que corta los agudos; cambia el amplificador por uno más oscuro
     ligada: bool = False  # si une las notas sueltas casi seguidas
     octavas: int = 0  # las que se muda al tocar, sin cambiar la partitura
+    estira_cada: int = 0  # estira una de cada tantas notas, si es de cuerda; 0 es ninguna
+
+    @property
+    def de_cuerda(self):
+        return isinstance(self.onda, Cuerda)
 
 
 # El del programa original, que no depende del archivo.
@@ -59,11 +65,12 @@ class Orquesta:
 CAMPOS_ADSR = [campo.name for campo in fields(ADSR)]
 
 CAMPOS_OPCIONALES = ["paneo", "reverberacion", "soltura", "nota_mas_aguda", "tremolo",
-                      "catedral", "bombeo", "distorsion", "altavoz", "ligada", "octavas"]
+                      "catedral", "bombeo", "distorsion", "altavoz", "ligada", "octavas",
+                      "estira_cada"]
 
 LIMITES = {"sostenido": (0, 1), "paneo": (-1, 1), "nota_mas_aguda": (20, math.inf),
            "tremolo": (0, 1), "bombeo": (0, 1), "distorsion": (0, 1),
-           "altavoz": (500, 15000), "octavas": (-3, 3)}
+           "altavoz": (500, 15000), "octavas": (-3, 3), "estira_cada": (0, 50)}
 
 
 def leer_instrumento(nombre, datos, ondas):
@@ -77,7 +84,8 @@ def leer_instrumento(nombre, datos, ondas):
                          f"hay: {', '.join(ondas)}")
     ligada = datos.get("ligada", False)
     exigir(type(ligada) is bool, f"ligada de {nombre}", "true o false")
-    exigir(type(datos.get("octavas", 0)) is int, f"octavas de {nombre}", "un número entero")
+    for campo in ("octavas", "estira_cada"):
+        exigir(type(datos.get(campo, 0)) is int, f"{campo} de {nombre}", "un número entero")
     numeros = {campo: valor for campo, valor in datos.items() if campo not in ("onda", "ligada")}
     for campo, valor in numeros.items():
         minimo, maximo = LIMITES.get(campo, (0, math.inf))

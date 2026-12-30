@@ -35,6 +35,8 @@ CASOS = [
     ('[cancion]\ntransiciones = 1', "'transiciones'"),
     ('[musica]\narpegio_inicial = 1', "'arpegio_inicial'"),
     ('[musica]\nblues = "sí"', "'blues'"),
+    ('[instrumentos.piano]\nestira_cada = 0.5', "'estira_cada de piano'"),
+    ('[timbres.x]\ncuerda = { vibrato_hz = 50 }', "'vibrato_hz de x'"),
     ('[cancion]\narreglos = ["x"]', "'arreglos'"),
     (ARREGLO + 'nada = 1', "no admite: nada"),
     (ARREGLO + 'voces = {melodia = "nada"}', "no existe el instrumento 'nada'"),

@@ -110,13 +110,19 @@ def bajo_electrico(frecuencia, t):
     return np.tanh(1.6 * onda)
 
 
-def cuerda_electrica(frecuencia, t, pua, pastilla, vibrato, brillo, apagado):
+def cuerda_electrica(frecuencia, t, pua, pastilla, vibrato, vibrato_hz, vibrato_tarda, brillo,
+                     apagado, gesto=None):
     """Modos de una cuerda rígida de guitarra: los agudos se apagan antes que los graves.
 
     El punto donde se pulsa y el de la pastilla, en fracciones de la cuerda, dan el timbre.
+    Con un gesto, la nota se estira al empezar, y el vibrato espera a que llegue.
     """
     rigidez = 1.2e-4  # separa los modos altos de los armónicos exactos
-    desvio = np.interp(t, [0.22, 0.55], [0, 1]) * vibrato * onda_senoidal(5.2, t)
+    tarda = vibrato_tarda + (gesto.fin if gesto else 0)
+    desvio = (np.interp(t, [tarda, tarda + 0.33], [0, 1]) * vibrato
+              * onda_senoidal(vibrato_hz, t))
+    if gesto:
+        desvio = (1 + desvio) * 2 ** (gesto.curva(t) / 12) - 1
     fase = 2 * np.pi * frecuencia * (t + np.cumsum(desvio) * (t[1] - t[0]))
     onda = np.zeros(len(t))
     for k in range(1, max(1, min(45, int(7000 / frecuencia))) + 1):

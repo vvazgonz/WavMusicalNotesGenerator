@@ -206,10 +206,11 @@ def componer_melodia(rng, plan):
     if estilo.blues:
         compases = blues.frasear(plan, compases)
     # Cada nota se suelta un poco antes para separarla de la siguiente.
-    return [plan.evento(i * PULSOS_POR_COMPAS + nota.pulso, 0.9 * nota.duracion,
-                        plan.frecuencia(nota.grado) * 2 ** (nota.alteracion / 12),
-                        nota.intensidad)
-            for i, compas in enumerate(compases) for nota in compas]
+    partitura = [plan.evento(i * PULSOS_POR_COMPAS + nota.pulso, 0.9 * nota.duracion,
+                             plan.frecuencia(nota.grado) * 2 ** (nota.alteracion / 12),
+                             nota.intensidad)
+                 for i, compas in enumerate(compases) for nota in compas]
+    return blues.marcar(plan, partitura) if estilo.blues else partitura
 
 
 def contestar(azar, plan, previas, inicio, fin, solo_acorde, tope=1):
@@ -255,6 +256,7 @@ def componer_respuesta(plan, melodia):
     Calla en los solos y, salvo en el blues, en la primera A, para que se oiga el tema solo.
     """
     azar = random.Random(repr((plan.tonica, plan.tempo, "respuesta")))
+
     def grado_de(frecuencia):  # el más cercano, porque una nota de blues no está en la escala
         return min(range(-14, 22), key=lambda g: abs(np.log(plan.frecuencia(g) / frecuencia)))
 
@@ -278,7 +280,7 @@ def componer_respuesta(plan, melodia):
                           for pulso, duracion, grado, fuerza
                           in contestar(azar, plan, previas, inicio, fin, a_la_vez,
                                        0.5 if plan.estilo.blues else 1)]
-    return partitura
+    return blues.marcar(plan, partitura) if plan.estilo.blues else partitura
 
 
 def componer_armonicos(rng, cantidad=50, duracion=0.35):

@@ -15,7 +15,8 @@ def sintetizar(evento, instrumento, ondas, samplerate=SAMPLERATE):
     adsr = instrumento.adsr
     if isinstance(instrumento.onda, Cuerda):  # ya trae su ataque, su caída y su final
         return evento.intensidad * instrumento.volumen * instrumento.onda.pulsar(
-            evento.frecuencia, evento.duracion, adsr.relajacion, evento.inicio, ondas, samplerate)
+            evento.frecuencia, evento.duracion, adsr.relajacion, evento.inicio, ondas, samplerate,
+            evento.gesto)
     total = evento.duracion + adsr.relajacion
     t = np.arange(int(np.ceil(total * samplerate)) + 1) / samplerate
     clave = (evento.frecuencia, len(t))
