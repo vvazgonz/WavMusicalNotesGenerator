@@ -5,8 +5,8 @@ import random
 from dataclasses import replace
 
 from .acompanamiento import (
-    BATERIA, componer_acordes, componer_arpegio, componer_bajo, componer_bateria, componer_coro,
-    componer_percusion, componer_remates,
+    BATERIA, componer_acordes, componer_arpegio, componer_arpegio_inicial, componer_bajo,
+    componer_bateria, componer_coro, componer_percusion, componer_remates,
 )
 from .melodia import componer_melodia, componer_respuesta
 from .arreglos import hacer_crecer, separar_fuertes, vestir
@@ -112,6 +112,20 @@ def tocar_percusion(plan, orquesta):
     return partitura
 
 
+def tocar_arpegio_inicial(arpegio, plan, orquesta):
+    """El arpegio de la primera A, si el estilo lo pide, en la octava del resto."""
+    notas = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
+             for e in transportar(componer_arpegio_inicial(plan), plan, "arpegio")
+             if suena(e, plan, "arpegio")]
+    partitura = []
+    for nombre in orquesta.voces.get("arpegio", ()):
+        # Con azar propio, el resto de la pieza queda como estaba.
+        azar = random.Random(repr((plan.tonica, plan.tempo, "arpegio inicial", nombre)))
+        partitura += humanizar(azar, asignar_instrumento(notas, nombre, orquesta, arpegio),
+                               orquesta.instrumentos)
+    return partitura
+
+
 def tocar_respuesta(melodia, plan, orquesta):
     partitura = []
     if "respuesta" in orquesta.voces:
@@ -136,6 +150,7 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES_PEDIBLES)):
 
     dobles = {voz: doblar(voz, parte, plan, orquesta) for voz, parte in partes.items()}
     dobles["bateria"] += tocar_percusion(plan, orquesta)
+    dobles["arpegio"] += tocar_arpegio_inicial(partes["arpegio"], plan, orquesta)
     partes["bateria"] = [replace(golpe, instrumento=orquesta.voces.get(golpe.voz, [""])[0])
                          for golpe in partes["bateria"]]
     for voz in ("acordes", "bajo", "coro", "arpegio"):

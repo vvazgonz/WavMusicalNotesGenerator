@@ -197,9 +197,24 @@ def componer_arpegio(rng, plan):
     if not plan.estilo.arpegio:
         return []
     patrones = patrones_por_compas(rng, plan, plan.estilo.arpegio, "arpegio")
-    acordes = enlazar_acordes(plan)
     primera_a = plan.forma.index("A")
+    return arpegiar(plan, {compas: patron for compas, patron in enumerate(patrones)
+                           if compas // COMPASES_POR_SECCION != primera_a})
+
+
+def componer_arpegio_inicial(plan):
+    """El de la primera A, para los estilos que sin él se quedarían allí sin armonía."""
+    if not (plan.estilo.arpegio and plan.estilo.arpegio_inicial):
+        return []
+    compases = partir_patron(patron_de(plan, plan.estilo.arpegio, "arpegio", "A"))
+    inicio = plan.forma.index("A") * COMPASES_POR_SECCION
+    return arpegiar(plan, {inicio + i: compases[i % len(compases)]
+                           for i in range(COMPASES_POR_SECCION)})
+
+
+def arpegiar(plan, patrones):
+    """Las notas de cada compás, con el patrón que le toca."""
+    acordes = enlazar_acordes(plan)
     return [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.2,
                         plan.frecuencia(acordes[compas][nota] + 7), 0.75 if pulso % 1 else 1.0)
-            for compas in range(len(patrones)) if compas // COMPASES_POR_SECCION != primera_a
-            for pulso, nota in patrones[compas]]
+            for compas, patron in patrones.items() for pulso, nota in patron]

@@ -6,6 +6,7 @@ base = "rock"
 tempo = [92, 112]
 voces_acorde = [1, 5, 8]
 prob_silencio = 0.25
+arpegio_inicial = true  # las A no llevan acordes: sin arpegio, la primera se quedaría vacía
 
 [progresiones]
 mayor = ["I III IV VI", "I IV VI V", "vi IV I V"]

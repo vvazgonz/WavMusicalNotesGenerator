@@ -4,6 +4,7 @@ import random
 import tempfile
 import unittest
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 from musica.album import elegir_canciones
@@ -129,6 +130,32 @@ class Composicion(unittest.TestCase):
                      for e in nuevas if e.voz == "respuesta"}
         self.assertTrue(secciones)
         self.assertNotIn("solo", secciones)
+
+    def test_arpegio_en_la_primera_estrofa_de_grunge(self):
+        """Suena la guitarra limpia, en la octava de las demás estrofas, y el resto no cambia."""
+        estilo, orquesta = cargar_estilo("grunge")
+        for semilla in range(8):
+            for cancion in (False, True):
+                with self.subTest(semilla=semilla, cancion=cancion):
+                    partituras = []
+                    for inicial in (False, True):
+                        rng = random.Random(semilla)
+                        plan = planificar(rng, replace(estilo, arpegio_inicial=inicial), None,
+                                          cancion)
+                        partituras.append(Counter(componer_pieza(rng, plan, orquesta)))
+                    antes, ahora = partituras
+                    self.assertFalse(antes - ahora)
+                    nuevas = ahora - antes
+                    self.assertEqual({e.instrumento for e in nuevas}, {"guitarra_limpia"})
+                    a, otra = [i for i, nombre in enumerate(plan.forma) if nombre == "A"][:2]
+                    pulsos = [e.inicio * plan.tempo / 60 - 16 * a for e in nuevas]
+                    self.assertTrue(all(-0.1 < pulso < 16 for pulso in pulsos))
+                    self.assertEqual({int(pulso + 0.1) // 4 for pulso in pulsos}, {0, 1, 2, 3})
+                    self.assertAlmostEqual(
+                        min(e.frecuencia for e in nuevas),
+                        min(e.frecuencia for e in ahora if e.instrumento == "guitarra_limpia"
+                            and 0.1 < e.inicio * plan.tempo / 60 - 16 * otra < 15.9),
+                        delta=60)
 
     def test_cancion_de_album_igual_que_suelta(self):
         estilos = [(nombre, *cargar_estilo(nombre)) for nombre in ("jazz-funk", "blues-rock")]

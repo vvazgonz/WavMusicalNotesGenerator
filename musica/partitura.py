@@ -31,11 +31,14 @@ def humanizar(rng, partitura, instrumentos):
     return humanizada
 
 
-def asignar_instrumento(partitura, nombre, orquesta):
-    """Da la voz a un instrumento, bajándola entera de octava si queda muy aguda."""
+def asignar_instrumento(partitura, nombre, orquesta, completa=()):
+    """Da la voz a un instrumento, bajándola entera de octava si queda muy aguda.
+
+    Si solo se asigna una parte, la octava la decide la voz completa.
+    """
     instrumento = orquesta.instrumentos[nombre]
     octavas = 0
-    mas_aguda = max((evento.frecuencia for evento in partitura), default=0)
+    mas_aguda = max((evento.frecuencia for evento in completa or partitura), default=0)
     while mas_aguda / 2 ** octavas > instrumento.nota_mas_aguda:
         octavas += 1
     return [replace(evento, instrumento=nombre, frecuencia=evento.frecuencia / 2 ** octavas)
