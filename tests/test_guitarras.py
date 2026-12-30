@@ -11,9 +11,10 @@ from interfaz import editor
 from musica.archivos import cargar_estilo, resolver
 from musica.mezcla import SAMPLERATE, amplificar_con_altavoz, mezclar
 from musica.partitura import Evento, interpretar
+from musica.timbres import Cuerda
 
-HEREDEROS = ["balada-rock", "blues-rock", "grunge", "hard-rock", "metal", "punk",
-             "rock-and-roll", "rock-progresivo", "surf"]
+HEREDEROS = ["balada-rock", "blues-rock", "grunge", "metal", "punk", "rock-and-roll",
+             "rock-progresivo", "surf"]
 NUEVOS = {"altavoz", "ligada", "octavas"}
 
 
@@ -104,6 +105,15 @@ class Guitarras(unittest.TestCase):
                     ajustes = datos["instrumentos"][instrumento]
                     self.assertFalse(NUEVOS & {*ajustes})
                     self.assertNotIn("cuerda", datos["timbres"].get(ajustes["onda"], {}))
+
+    def test_hard_rock_lleva_las_nuevas_mas_forzadas(self):
+        propios = cargar_estilo("hard-rock")[1].instrumentos
+        for nombre in ("guitarra_izquierda", "guitarra_derecha", "guitarra_solista"):
+            with self.subTest(instrumento=nombre):
+                propia, la_de_rock = propios[nombre], self.instrumentos[nombre]
+                self.assertIsInstance(propia.onda, Cuerda)
+                self.assertGreater(propia.distorsion, la_de_rock.distorsion)
+                self.assertGreater(propia.altavoz, la_de_rock.altavoz)
 
     def test_el_editor_conserva_los_ajustes(self):
         cambios = {"instrumentos": {"guitarra_solista": {"volumen": 0.2, "distorsion": 0}}}
