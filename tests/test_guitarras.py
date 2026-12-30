@@ -13,8 +13,9 @@ from musica.mezcla import SAMPLERATE, amplificar_con_altavoz, mezclar
 from musica.partitura import Evento, interpretar
 from musica.timbres import Cuerda
 
-HEREDEROS = ["balada-rock", "blues-rock", "grunge", "metal", "punk", "rock-and-roll",
-             "rock-progresivo", "surf"]
+HEREDEROS = ["balada-rock", "blues-rock", "grunge", "punk", "rock-and-roll", "rock-progresivo",
+             "surf"]
+FORZADOS = ["hard-rock", "metal"]  # las guitarras nuevas, con más distorsión que en rock
 NUEVOS = {"altavoz", "ligada", "octavas"}
 
 
@@ -106,14 +107,15 @@ class Guitarras(unittest.TestCase):
                     self.assertFalse(NUEVOS & {*ajustes})
                     self.assertNotIn("cuerda", datos["timbres"].get(ajustes["onda"], {}))
 
-    def test_hard_rock_lleva_las_nuevas_mas_forzadas(self):
-        propios = cargar_estilo("hard-rock")[1].instrumentos
-        for nombre in ("guitarra_izquierda", "guitarra_derecha", "guitarra_solista"):
-            with self.subTest(instrumento=nombre):
-                propia, la_de_rock = propios[nombre], self.instrumentos[nombre]
-                self.assertIsInstance(propia.onda, Cuerda)
-                self.assertGreater(propia.distorsion, la_de_rock.distorsion)
-                self.assertGreater(propia.altavoz, la_de_rock.altavoz)
+    def test_los_estilos_forzados_llevan_las_nuevas(self):
+        for estilo in FORZADOS:
+            propios = cargar_estilo(estilo)[1].instrumentos
+            for nombre in ("guitarra_izquierda", "guitarra_derecha", "guitarra_solista"):
+                with self.subTest(estilo=estilo, instrumento=nombre):
+                    propia, la_de_rock = propios[nombre], self.instrumentos[nombre]
+                    self.assertIsInstance(propia.onda, Cuerda)
+                    self.assertGreater(propia.distorsion, la_de_rock.distorsion)
+                    self.assertGreater(propia.altavoz, la_de_rock.altavoz)
 
     def test_el_editor_conserva_los_ajustes(self):
         cambios = {"instrumentos": {"guitarra_solista": {"volumen": 0.2, "distorsion": 0}}}

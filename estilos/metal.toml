@@ -28,19 +28,29 @@ bombo = [
 ]
 platillo = [[0, 1, 2, 3], [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]]
 
+# Las cuerdas de rock con la pastilla más cerca del puente y más brillo, para que cada golpe del
+# galope se distinga con tanta distorsión.
+[timbres.metal_izquierda]
+cuerda = { pastilla = 0.12, brillo = 1.2 }
+
+[timbres.metal_derecha]
+cuerda = { pastilla = 0.18, brillo = 1.2 }
+
 [instrumentos.guitarra_izquierda]
-base = "guitarra_antigua_izquierda"
-distorsion = 0.85
-relajacion = 0.025
-reverberacion = 0.06
-volumen = 0.175
+onda = "metal_izquierda"
+distorsion = 0.7
+altavoz = 5000
+relajacion = 0.018  # se corta en seco: entre dos golpes del galope hay unos 20 ms
+reverberacion = 0.05
+volumen = 0.15
 
 [instrumentos.guitarra_derecha]
-base = "guitarra_antigua_derecha"
-distorsion = 0.85
-relajacion = 0.025
-reverberacion = 0.06
-volumen = 0.124
+onda = "metal_derecha"
+distorsion = 0.7
+altavoz = 5000
+relajacion = 0.018
+reverberacion = 0.05
+volumen = 0.146
 
 [instrumentos.bombo]
 decaimiento = 0.09
@@ -50,9 +60,9 @@ volumen = 0.8
 volumen = 1.1
 
 [instrumentos.guitarra_solista]
-base = "guitarra_antigua_solista"
-distorsion = 0.75
-volumen = 0.151
+distorsion = 0.65
+altavoz = 3900  # lleva el tema toda la canción: con más agudos cansaría
+volumen = 0.205
 
 [voces]
 melodia = "guitarra_solista"
