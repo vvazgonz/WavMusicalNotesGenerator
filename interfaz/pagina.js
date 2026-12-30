@@ -131,6 +131,7 @@ async function crear(eleccion, aviso = $("estado")) {
   };
   avisar();
   const reloj = setInterval(avisar, 1000);
+  let final = "";
   try {
     const nueva = await (await pedir("/piezas", eleccion)).json();
     const sonido = await (await pedir(`/piezas/${nueva.id}.wav`)).blob();
@@ -138,6 +139,7 @@ async function crear(eleccion, aviso = $("estado")) {
     audio.src = URL.createObjectURL(sonido);
     pieza = nueva;
     $("semilla").value = nueva.eleccion.semilla;
+    final = nueva.aviso;
     mostrarPieza();
     marcarRitmos();
     dibujarProgresiones();
@@ -145,7 +147,7 @@ async function crear(eleccion, aviso = $("estado")) {
     await audio.play().catch(() => {});
   } finally {
     clearInterval(reloj);
-    aviso.textContent = "";
+    aviso.textContent = final;
     ocupar(false);
   }
 }

@@ -19,6 +19,8 @@ ROMANOS = {
 PULSOS_POR_COMPAS = 4
 COMPASES_POR_SECCION = 4
 FORMA = ["A", "A", "B", "A"]  # la de una pieza corta
+FRASES = 3  # secciones de una vuelta de blues, de doce compases
+VUELTAS = ("A", "solo")  # las partes de una canción que son vueltas enteras
 
 # Secciones de una canción y, en las que no suenan todas, qué voces las tocan.
 SECCIONES = ["intro", "A", "B", "solo", "puente", "final"]
@@ -62,7 +64,8 @@ class Arreglo:
 @dataclass(frozen=True)
 class Estilo:
     """Vocabulario del que sortea cada pieza. Los tiempos van en pulsos."""
-    progresiones: dict  # modo -> progresiones; un grado de la escala por compás (0 es la tónica)
+    # modo -> progresiones, de cuatro compases o de doce; un grado de la escala por compás, desde 0
+    progresiones: dict
     tempo: list  # mínimo y máximo, en pulsos por minuto
     tonos: list  # grados sobre la fundamental que la melodía trata como del acorde
     voces_acorde: list  # los que toca el acompañamiento
@@ -89,3 +92,8 @@ class Estilo:
     dinamica: dict = field(default_factory=lambda: DINAMICA)
     percusion: dict = field(default_factory=dict)  # nombre -> Percusion
     swing: float = 0.5  # punto de la corchea en que cae la segunda semicorchea; 0.5 es recto
+
+    @property
+    def doce(self):
+        """Si la música va en vueltas de doce compases."""
+        return len(next(iter(self.progresiones.values()))[0]) == FRASES * COMPASES_POR_SECCION

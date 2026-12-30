@@ -62,18 +62,19 @@ def partir_patron(patron):
 
 def patron_de(plan, patrones, pieza, nombre):
     """El que toca la pieza en esa clase de sección: el del arreglo o el que eligió la semilla."""
-    contraste = nombre in ("B", "puente")
+    contraste = nombre in ("B", "puente") or plan.estilo.doce and nombre == "solo"
     if plan.arreglo and pieza in plan.arreglo.patrones:
         return plan.arreglo.patrones[pieza][contraste or nombre in plan.arreglo.fuertes]
     return patrones[plan.ritmos[pieza][contraste]]
 
 
 def patrones_por_compas(rng, plan, patrones, pieza):
-    """Un patrón para B y el puente, y otro para el resto, repetidos en cada sección."""
+    """Un patrón para la B y el puente, o los solos de blues, y otro para el resto."""
     # Se sortea aunque el arreglo traiga los suyos, para que no altere el resto del azar.
     elegidos = rng.sample(range(len(patrones)), 2) if len(patrones) > 1 else [0, 0]
     if not (plan.arreglo and pieza in plan.arreglo.patrones):
-        plan.ritmos[pieza] = elegidos
+        hay_contraste = not plan.estilo.doce or "solo" in plan.forma
+        plan.ritmos[pieza] = elegidos if hay_contraste else elegidos[:1] * 2
     repetidos = []
     for nombre in plan.forma:
         compases = partir_patron(patron_de(plan, patrones, pieza, nombre))
@@ -139,7 +140,7 @@ def componer_bateria(rng, plan):
         inicio = compas * PULSOS_POR_COMPAS
         # Un redoble anuncia cada cambio de sección y el final.
         seccion, resto = divmod(compas + 1, COMPASES_POR_SECCION)
-        hay_cambio = resto == 0 and plan.nombre_seccion(seccion) != plan.forma[seccion - 1]
+        hay_cambio = resto == 0 and plan.empieza_parte(seccion)
         redoble = [3.25, 3.5, 3.75] if hay_cambio else []
         for pulso in bombos[compas]:
             golpear("bombo", inicio + pulso, 0.8 if pulso % 1 else 1.0)
@@ -168,9 +169,14 @@ def componer_percusion(plan):
 
 
 def componer_remates(plan):
-    """Un plato al entrar en cada sección distinta de la anterior, y otro en el cierre."""
+    """Un plato al entrar en cada sección distinta de la anterior, y otro en el cierre.
+
+    En un blues, también cuando la banda vuelve tras los golpes secos y en cada frase de la última
+    vuelta.
+    """
     cambios = [seccion for seccion in range(1, len(plan.forma))
-               if plan.forma[seccion] != plan.forma[seccion - 1]]
+               if plan.empieza_parte(seccion) or plan.papel_de(seccion) == "intensa"
+               or plan.papel_de(seccion) == "golpes" and plan.vuelta_de(seccion)[1] == 1]
     return [plan.evento(seccion * COMPASES_POR_SECCION * PULSOS_POR_COMPAS, PULSOS_POR_COMPAS,
                         PLATO, 1.0, "remate") for seccion in [*cambios, len(plan.forma)]]
 
@@ -180,7 +186,7 @@ def componer_coro(rng, plan):
     fuerzas = []
     for seccion, nombre in enumerate(plan.forma):
         if nombre == "A":
-            vez = plan.forma[:seccion].count("A")
+            vez = sum(n == "A" and fin <= seccion for n, _, fin in plan.partes())
             fuerza = CORO_EN_A[min(vez, len(CORO_EN_A) - 1)]
         else:
             fuerza = CORO_POR_SECCION[nombre]

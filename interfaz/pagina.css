@@ -164,6 +164,8 @@ h3 { font-size: 1rem; margin: 24px 0 8px; }
 .ritmo .ajuste { max-width: 320px; margin: 8px 0; }
 .modo { padding: 10px 0; border-top: 1px solid var(--borde); display: grid; gap: 8px; }
 .progresion { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.progresion i { flex-basis: 100%; height: 0; }
+.progresion:has(i) + .progresion { margin-top: 14px; }
 .progresion select { min-height: 32px; padding: 3px 8px; font-size: .92rem; }
 .progresion button, .modo > button { min-height: 32px; padding: 3px 10px; font-size: .9rem; justify-self: start; }
 .progresion span { font-size: .9rem; color: var(--accion); font-weight: 600; }

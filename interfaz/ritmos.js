@@ -10,7 +10,8 @@ const RITMOS_MAXIMOS = 8;
 const FRACCIONES = ["", " y cuarto", " y medio", " y tres cuartos"];
 
 const elegidos = {}; // ritmo a la vista de cada pieza
-let sonados = {}; // los que usa la pieza del reproductor: [en la A, en la B]
+// Los que usa la pieza del reproductor: [en la A, en la B o en los solos del blues].
+let sonados = {};
 const dobles = new Set(); // piezas con el segundo compás a la vista, aunque esté vacío
 
 const pulsoDe = (golpe) => (Array.isArray(golpe) ? golpe[0] : golpe);
@@ -135,7 +136,8 @@ function moverFoco(evento) {
 
 function dondeSuena(cual, indice) {
   const [principal, contraste] = sonados[cual] || [];
-  const partes = [principal === indice && "A", contraste === indice && "B"].filter(Boolean);
+  const partes = [principal === indice && "A", contraste === indice && pieza.contraste]
+    .filter(Boolean);
   return partes.length ? ` (${partes.join(" y ")})` : "";
 }
 

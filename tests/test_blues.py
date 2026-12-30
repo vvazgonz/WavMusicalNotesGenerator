@@ -5,7 +5,6 @@ import random
 import unittest
 
 from musica.archivos import cargar_estilo, estilos_incluidos
-from musica.blues import RESPIRAN
 from musica.pieza import componer_pieza
 from musica.plan import planificar
 
@@ -49,7 +48,7 @@ class Blues(unittest.TestCase):
                              if e.instrumento == "guitarra_izquierda"
                              and self.compas(plan, e) == compas}
                     vuelve = acorde == 4 and plan.acordes[compas + 1] == 0
-                    mayor = (modo == "mayor" or modo == "menor" and vuelve
+                    mayor = (modo == "mayor" or modo == "menor" and (vuelve or acorde == 5)
                              or modo == "dorico" and acorde == 3)
                     self.assertLessEqual(notas, {0, 4 if mayor else 3, 10})
                     self.assertEqual(plan.romano(compas).isupper(), mayor)
@@ -63,6 +62,8 @@ class Blues(unittest.TestCase):
                 for nota, siguiente in zip(melodia, melodia[1:]):
                     tono = self.semitono(plan, nota) % 12
                     acorde = plan.acordes[self.compas(plan, nota)]
+                    if modo == "menor" and acorde == 5 and tono == 6:
+                        continue  # la séptima del VI7
                     if modo == "mayor" and acorde == 3:
                         self.assertNotEqual(tono, 4)  # sobre IV7, la tercera va rebajada
                         if tono == 3:
@@ -85,11 +86,10 @@ class Blues(unittest.TestCase):
 
             contestadas = 0
             for seccion, nombre in enumerate(plan.forma):
-                if nombre in RESPIRAN and nombre != "solo":
-                    for compas in (4 * seccion + 1, 4 * seccion + 3):
-                        self.assertFalse(suenan(MELODIA, compas, 2.4, 3.9))
-                        contestadas += suenan(["guitarra_respuesta"], compas, 2.2, 3.9)
-            self.assertGreater(contestadas, 3)
+                if nombre == "A":
+                    self.assertFalse(suenan(MELODIA, 4 * seccion + 2, 2.6, 7.9))
+                    contestadas += suenan(["guitarra_respuesta"], 4 * seccion + 2, 2.2, 7.9)
+            self.assertEqual(contestadas, plan.forma.count("A"))
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ from musica.mezcla import SAMPLERATE, a_int16, mezclar_estereo
 from musica.pieza import componer_pieza
 from musica.plan import planificar
 from musica.salida import guardar
+from musica.vueltas import avisar_duracion
 
 from .editor import cargar_modificado
 
@@ -94,12 +95,14 @@ class Pieza:
 
 def secciones_de(plan):
     largo = COMPASES_POR_SECCION * PULSOS_POR_COMPAS * 60 / plan.tempo
-    return [{"nombre": nombre, "inicio": i * largo, "fin": (i + 1) * largo}
-            for i, nombre in enumerate(plan.forma)]
+    return [{"nombre": nombre, "inicio": inicio * largo, "fin": fin * largo}
+            for nombre, inicio, fin in plan.partes()]
 
 
 def acordes_de(plan):
     """Los grados de cada parte que tiene su progresión, contados desde 0."""
+    if plan.estilo.doce:
+        return {nombre: plan.progresion for nombre in ("A", "solo") if nombre in plan.forma}
     return {nombre: plan.acordes_de(plan.forma.index(nombre))
             for nombre in ("A", "B", "puente") if nombre in plan.forma}
 
@@ -130,11 +133,16 @@ def crear_pieza(eleccion, cambios=None):
     if not partitura:
         raise ValueError("ninguna voz de ese estilo tiene instrumento")
     pista = a_int16(mezclar_estereo(partitura, orquesta.instrumentos))
+    pedida = duracion if type(duracion) is int else None
     datos = {"eleccion": eleccion, "tonalidad": plan.tonalidad(), "intro": plan.intro,
              "arreglo": plan.arreglo.nombre if plan.arreglo else "",
              "segundos": len(pista) / SAMPLERATE, "secciones": secciones_de(plan),
              "picos": picos_de(pista), "modificada": bool(cambios), "ritmos": plan.ritmos,
-             "modo": plan.modo, "acordes": acordes_de(plan)}
+             "modo": plan.modo, "acordes": acordes_de(plan),
+             # Dónde suena el segundo de los ritmos que elige cada pieza.
+             "contraste": "" if plan.estilo.doce and "solo" not in plan.forma
+             else "solo" if plan.estilo.doce else "B",
+             "aviso": avisar_duracion(plan, pedida, len(pista) / SAMPLERATE)}
     return Pieza(eleccion, pista, datos)
 
 

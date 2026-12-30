@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from . import blues
-from .estilos import COMPASES_POR_SECCION, PULSOS_POR_COMPAS
+from .estilos import COMPASES_POR_SECCION, FRASES, PULSOS_POR_COMPAS
 from .partitura import Evento
 
 GRADOS_MELODIA = range(-2, 10)  # desde algo por debajo de la tónica hasta la décima
@@ -145,7 +145,9 @@ def adornar(rng, frase):
 
 
 def componer_tema(rng, plan, motivo):
-    """Las frases de la forma A-A-B-A: el material de la pieza corta y de la canción."""
+    """Las frases de la forma A-A-B-A, o la vuelta de un blues: el material de toda la pieza."""
+    if plan.estilo.doce:
+        return {"A": [componer_vuelta(rng, plan, motivo)]}
     acordes = {nombre: plan.acordes_de(plan.forma.index(nombre) if nombre in plan.forma else 0)
                for nombre in ("A", "B")}
     primera = componer_frase(rng, plan.estilo, motivo, acordes["A"], [motivo[0].grado])
@@ -153,6 +155,37 @@ def componer_tema(rng, plan, motivo):
     contraste = componer_frase(rng, plan.estilo, invertir(motivo), acordes["B"],
                                grados_de(primera + segunda))
     return {"A": [primera, segunda, adornar(rng, primera)], "B": [contraste]}
+
+
+def componer_vuelta(rng, plan, motivo, primera=None):
+    """Doce compases en tres frases: la segunda repite la primera y la tercera contesta.
+
+    Cada una deja libre su último compás, para que le respondan.
+    """
+    estilo, acordes = plan.estilo, plan.progresion
+    if not primera:
+        primera = [adaptar(estilo, motivo, acordes[0], motivo[0].grado)]
+        for acorde in acordes[1:3]:
+            primera.append(inventar_compas(rng, estilo, acorde, grados_de(primera)))
+        primera.append([])
+    vuelta = primera + repetir(estilo, primera, acordes[4:8])
+    vuelta.append(adaptar(estilo, invertir(motivo), acordes[8], grados_de(vuelta)[-1]))
+    for acorde in acordes[9:11]:
+        vuelta.append(inventar_compas(rng, estilo, acorde, grados_de(vuelta)))
+    return [*vuelta, []]
+
+
+def repetir(estilo, frase, acordes):
+    """La misma frase, movida lo justo para que encaje en otros acordes."""
+    return [compas and adaptar(estilo, compas, acorde, compas[0].grado)
+            for compas, acorde in zip(frase, acordes)]
+
+
+def improvisar_vuelta(rng, estilo, acordes, previos):
+    """Un solo de doce compases, con sus frases ordenadas como las de la voz."""
+    primera = improvisar(rng, estilo, acordes[:COMPASES_POR_SECCION], previos)
+    vuelta = primera + repetir(estilo, primera, acordes[4:8])
+    return vuelta + improvisar(rng, estilo, acordes[8:], grados_de(vuelta))
 
 
 def variar(rng, estilo, frase, vez, acorde):
@@ -180,7 +213,21 @@ def componer_melodia(rng, plan):
     for seccion, nombre in enumerate(plan.forma):
         acordes = plan.acordes_de(seccion)
         previos = grados_de(compases) or [motivo[0].grado]
-        if nombre in tema:
+        if vuelta := plan.vuelta_de(seccion):
+            if vuelta[1]:
+                continue  # la vuelta se compone entera en su primera frase
+            if nombre == "solo":
+                inicio = seccion * COMPASES_POR_SECCION
+                frase = improvisar_vuelta(
+                    azar, estilo, plan.acordes[inicio:inicio + FRASES * COMPASES_POR_SECCION],
+                    previos)
+            else:
+                frase = tema["A"][0]
+                if veces["A"]:  # las siguientes adornan la frase y la contestan de otra manera
+                    primera = frase[:COMPASES_POR_SECCION]
+                    frase = componer_vuelta(azar, plan, motivo, adornar(azar, primera))
+                veces["A"] += 1
+        elif nombre in tema:
             vez = veces[nombre]
             veces[nombre] += 1
             if vez < len(tema[nombre]):
@@ -213,18 +260,18 @@ def componer_melodia(rng, plan):
     return blues.marcar(plan, partitura) if estilo.blues else partitura
 
 
-def contestar(azar, plan, previas, inicio, fin, solo_acorde, tope=1):
+def contestar(azar, plan, previas, inicio, fin, solo_acorde, tope=1, maximo=5):
     """Imita el ritmo y el contorno de las últimas notas, o los refleja, y acaba en el acorde."""
     pulsos, grados = zip(*previas)
     ritmo = [min(tope, max(0.25, b - a)) for a, b in zip(pulsos, pulsos[1:])] or [0.5]
     pasos = [b - a for a, b in zip(grados, grados[1:])] or [-1]
     sentido = azar.choice([1, -1])
     notas, grado, pulso = [], grados[-1] - 2, inicio
-    while pulso + ritmo[len(notas) % len(ritmo)] <= fin and len(notas) < 5:
+    while pulso + ritmo[len(notas) % len(ritmo)] <= fin and len(notas) < maximo:
         i = len(notas)
         duracion = ritmo[i % len(ritmo)]
         acorde = plan.acordes[int(pulso // PULSOS_POR_COMPAS)]
-        es_ultima = pulso + duracion + ritmo[(i + 1) % len(ritmo)] > fin or i == 4
+        es_ultima = pulso + duracion + ritmo[(i + 1) % len(ritmo)] > fin or i == maximo - 1
         candidatos = [g for g in GRADOS_RESPUESTA if not notas or g != notas[-1][2]]
         if solo_acorde or pulso % 1 == 0 or i == 0 or es_ultima:
             candidatos = [g for g in candidatos if (g - acorde) % 7 in plan.estilo.tonos]
@@ -233,6 +280,15 @@ def contestar(azar, plan, previas, inicio, fin, solo_acorde, tope=1):
         notas.append((pulso, duracion, grado, 0.9 if i == 0 else 0.75))
         pulso += duracion
     return notas if len(notas) > 1 else []
+
+
+def contestar_en_vuelta(azar, plan, previas, inicio, fin):
+    """Una respuesta más larga, porque tiene compás y medio, que se sostiene al acabar."""
+    notas = contestar(azar, plan, previas, inicio, fin, False, 0.5, 8)
+    if not notas:
+        return []
+    *notas, (pulso, _, grado, fuerza) = notas
+    return [*notas, (pulso, min(1.5, fin - pulso), grado, fuerza)]
 
 
 def buscar_huecos(notas, inicio):
@@ -265,21 +321,25 @@ def componer_respuesta(plan, melodia):
               for (pulso, _), e in zip(notas, melodia)]
     primera_a = plan.forma.index("A")
     partitura = []
+    doce = plan.estilo.doce
     for seccion, nombre in enumerate(plan.forma):
-        if nombre == "solo" or seccion == primera_a and not plan.estilo.blues:
+        if nombre == "solo" or seccion == primera_a and not (plan.estilo.blues or doce):
             continue
         comienzo = seccion * COMPASES_POR_SECCION * PULSOS_POR_COMPAS
         for inicio, fin, a_la_vez in (blues.buscar_silencios(tramos, comienzo)
                                       if plan.estilo.blues else buscar_huecos(notas, comienzo)):
             previas = [nota for nota in notas if nota[0] < inicio][-4:]
-            if not previas or azar.random() > PROB_RESPUESTA:
+            if not previas or azar.random() > PROB_RESPUESTA and not doce:
                 continue
+            if doce and not a_la_vez:
+                respuesta = contestar_en_vuelta(azar, plan, previas, inicio, fin)
+            else:
+                respuesta = contestar(azar, plan, previas, inicio, fin, a_la_vez,
+                                      0.5 if plan.estilo.blues else 1)
             partitura += [plan.evento(pulso, 0.9 * duracion,
                                       plan.frecuencia(grado, int(pulso // PULSOS_POR_COMPAS)),
                                       fuerza, "respuesta")
-                          for pulso, duracion, grado, fuerza
-                          in contestar(azar, plan, previas, inicio, fin, a_la_vez,
-                                       0.5 if plan.estilo.blues else 1)]
+                          for pulso, duracion, grado, fuerza in respuesta]
     return blues.marcar(plan, partitura) if plan.estilo.blues else partitura
 
 

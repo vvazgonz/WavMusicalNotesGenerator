@@ -10,7 +10,7 @@ from .arreglos import NOVEDADES
 from .comprobar import es_lista, es_numero, exigir
 from .estilos import (
     APROXIMACION, Arreglo, CAPAS, COMPASES_POR_SECCION, DINAMICA, ESCALAS, Estilo,
-    PULSOS_POR_COMPAS, Percusion, SECCIONES,
+    FRASES, PULSOS_POR_COMPAS, Percusion, SECCIONES, VUELTAS,
 )
 from .ondas import ONDAS
 from .orquesta import Orquesta, leer_instrumento
@@ -202,8 +202,9 @@ def leer_progresion(modo, texto):
         exigir(numeral in NUMERALES, f"{acorde} en {modo}",
                "un acorde en números romanos, como IV7")
         grados.append(NUMERALES.index(numeral))
-    exigir(len(grados) == COMPASES_POR_SECCION, modo,
-           f"una lista de textos con {COMPASES_POR_SECCION} acordes, como \"i7 IV7 i7 IV7\"")
+    exigir(len(grados) in (COMPASES_POR_SECCION, FRASES * COMPASES_POR_SECCION), modo,
+           f"una lista de textos con {COMPASES_POR_SECCION} acordes, como \"i7 IV7 i7 IV7\", "
+           "o con los doce de una vuelta de blues")
     return grados
 
 
@@ -214,8 +215,12 @@ def leer_progresiones(datos):
         exigir(isinstance(textos, list), modo, "una lista de progresiones")
         progresiones[modo] = [leer_progresion(modo, texto) for texto in textos]
         # La sección B necesita una progresión distinta de la A.
-        exigir(any(p != progresiones[modo][0] for p in progresiones[modo]), modo,
-               "una lista con al menos dos progresiones distintas")
+        de_doce = [len(p) > COMPASES_POR_SECCION for p in progresiones[modo]]
+        exigir(progresiones[modo] and (all(de_doce) or any(
+            p != progresiones[modo][0] for p in progresiones[modo])), modo,
+               "una lista con al menos dos progresiones distintas, o una de doce acordes")
+    exigir(len({len(p) for lista in progresiones.values() for p in lista}) == 1, "progresiones",
+           "una tabla en la que todas tengan cuatro acordes, o todas doce")
     return progresiones
 
 
@@ -436,7 +441,7 @@ def leer_musica(datos):
            "pesos_celulas", "una lista de números mayores que 0, uno por cada ritmo de 'celulas'")
 
     percusion = leer_percusion(datos["percusion"])
-    return Estilo(
+    estilo = Estilo(
         percusion=percusion,
         progresiones=leer_progresiones(datos["progresiones"]),
         **leer_patrones(datos["patrones"], len(musica["voces_acorde"])),
@@ -444,6 +449,11 @@ def leer_musica(datos):
         **musica | {clave: [grado - 1 for grado in musica[clave]]
                     for clave in ("tonos", "voces_acorde")},
     )
+    if estilo.doce:
+        exigir(all(nombre in ("intro", *VUELTAS, "final") for forma in estilo.formas
+                   for nombre in forma), "forma",
+               "una lista de intro, A, solo y final, porque las progresiones son de doce compases")
+    return estilo
 
 
 def leer_voces(datos, instrumentos):

@@ -13,6 +13,9 @@ const DE_MUESTRA = { // para los modos que se añadan
   eolico: ["i7 VImaj7 i7 VImaj7", "i7 iv7 VII7 IIImaj7"],
 };
 
+const DE_DOCE = [[0, 0, 0, 0, 3, 3, 0, 0, 4, 3, 0, 4], [0, 3, 0, 0, 3, 3, 0, 0, 4, 3, 0, 4]];
+const COMPASES_POR_FRASE = 4;
+
 const esMelodico = (cual) => ["acordes", "bajo", "arpegio"].includes(cual);
 const elegidas = {}; // pulso de la nota elegida de cada voz, para cambiar su duración
 
@@ -157,7 +160,10 @@ function dibujarProgresion(modo, texto, indice) {
       `[data-acorde="${indice}.${compas}"]`));
     return lista;
   });
-  const fila = elemento("div", { className: "progresion" }, ...listas);
+  // Una vuelta de blues se escribe en tres líneas de cuatro compases.
+  const frases = listas.flatMap((lista, i) => (
+    i && i % COMPASES_POR_FRASE === 0 ? [elemento("i", { ariaHidden: "true" }), lista] : [lista]));
+  const fila = elemento("div", { className: "progresion" }, ...frases);
   if (progresiones.length > 2) {
     fila.append(boton("Quitar", `Quitar la progresión ${indice + 1} del modo ${modo}`,
       () => cambiarProgresiones(modo, progresiones.filter((_, i) => i !== indice), "select")));
@@ -199,5 +205,9 @@ function dibujarProgresiones() {
 
 $("nuevo-modo").addEventListener("change", (evento) => {
   const modo = evento.target.value;
-  if (modo) cambiarProgresiones(modo, DE_MUESTRA[modo], "select");
+  if (!modo) return;
+  const doce = Object.values(original.progresiones)[0][0].split(/\s+/).length > COMPASES_POR_FRASE;
+  const muestra = doce ? DE_DOCE.map((p) => p.map((g) => original.romanos[modo][g]).join(" "))
+    : DE_MUESTRA[modo];
+  cambiarProgresiones(modo, muestra, "select");
 });

@@ -22,6 +22,7 @@ CASOS = [
     ('[musica]\ncelulas = [[1]]', "'celulas'"),
     ('[progresiones]\nmayor = ["I IV"]', "'mayor'"),
     ('[progresiones]\nmayor = ["I X V I"]', "números romanos"),
+    ('[progresiones]\nmayor = ["I I I I IV IV I I V IV I V"]', "'progresiones'"),
     ('[patrones]\nbajo = 3', "'bajo'"),
     ('[patrones]\nbombo = [[8]]', "'bombo'"),
     ('[cancion]\nforma = ["B"]', "'forma'"),

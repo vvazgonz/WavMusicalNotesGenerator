@@ -3,13 +3,15 @@
 import random
 from dataclasses import dataclass, field, replace
 
-from . import blues
+from . import blues, vueltas
 from .estilos import (
-    Arreglo, COMPASES_POR_SECCION, ESCALAS, Estilo, FORMA, PULSOS_POR_COMPAS, ROMANOS,
+    Arreglo, COMPASES_POR_SECCION, ESCALAS, Estilo, FORMA, FRASES, PULSOS_POR_COMPAS, ROMANOS,
+    VUELTAS,
 )
 from .partitura import Evento
 
 NOTAS = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"]
+RETIRADA = 0.8  # fuerza de una vuelta en que la banda se retira, respecto a las demás
 DO_CENTRAL = 440 * 2 ** (-9 / 12)
 
 
@@ -27,6 +29,8 @@ class Plan:
     intro: str = ""  # cuál de las del estilo
     numero_forma: int = 0  # cuál de las del estilo, desde 1; 0 en una pieza corta
     arreglo: Arreglo = None  # el de una canción, si su estilo los tiene
+    papeles: list = field(default_factory=list)  # cómo se toca cada vuelta de una canción de blues
+    progresion: list = None  # la de las vueltas, sin cambiar el compás final de la última
     # Se anota al componer: posición del ritmo principal y del de contraste de cada pieza.
     ritmos: dict = field(default_factory=dict, compare=False)
 
@@ -70,14 +74,42 @@ class Plan:
         pulsos = PULSOS_POR_COMPAS * COMPASES_POR_SECCION
         return (evento.inicio * self.tempo / 60 + 1e-6) % pulsos >= pulsos - 1
 
+    def vuelta_de(self, seccion):
+        """Número de vuelta y de frase dentro de ella, desde 0; None si no está en ninguna."""
+        if not self.estilo.doce or self.nombre_seccion(seccion) not in VUELTAS:
+            return None
+        return divmod(sum(nombre in VUELTAS for nombre in self.forma[:seccion]), FRASES)
+
+    def papel_de(self, seccion):
+        vuelta = self.vuelta_de(seccion)
+        return self.papeles[vuelta[0]] if vuelta and self.papeles else ""
+
+    def empieza_parte(self, seccion):
+        """Si en ella empieza algo distinto de lo anterior, otra vuelta o el cierre."""
+        vuelta = self.vuelta_de(seccion)
+        return (seccion == 0 or self.nombre_seccion(seccion) != self.forma[seccion - 1]
+                or vuelta is not None and vuelta[1] == 0)
+
+    def partes(self):
+        """Nombre, primera sección y la que sigue de cada parte: una sección o una vuelta."""
+        partes, seccion = [], 0
+        while seccion < len(self.forma):
+            fin = seccion + (FRASES if self.vuelta_de(seccion) else 1)
+            partes.append((self.forma[seccion], seccion, fin))
+            seccion = fin
+        return partes
+
     def ultima_a(self):
-        return max(i for i, nombre in enumerate(self.forma) if nombre == "A")
+        """Donde empieza la última A."""
+        return max(inicio for nombre, inicio, _ in self.partes() if nombre == "A")
 
     def fuerza_de(self, seccion):
         """La que tiene la sección, sin contar cómo crece o baja dentro de ella."""
-        if seccion == self.ultima_a():
+        papel = self.papel_de(seccion)
+        if papel == "intensa" or not self.papeles and seccion == self.ultima_a():
             return self.dinamica["climax"]
-        return self.dinamica[self.nombre_seccion(seccion) or self.forma[-1]]
+        fuerza = self.dinamica[self.nombre_seccion(seccion) or self.forma[-1]]
+        return RETIRADA * fuerza if papel == "retirada" else fuerza
 
     def fuerza(self, evento):
         """Fuerza de la sección. La intro crece entera, y el puente en su último compás."""
@@ -117,6 +149,8 @@ class Plan:
 
     def acordes_del_tema(self):
         """Los de la primera A, aunque la canción empiece por otra sección."""
+        if self.estilo.doce:
+            return self.progresion
         return self.acordes_de(self.forma.index("A"))
 
     def tonalidad(self):
@@ -127,12 +161,15 @@ class Plan:
         return blues.romano(self, compas, escrito) if self.estilo.blues else escrito
 
     def __str__(self):
-        partes = [f"{self.tonalidad()}, "
-                  f"forma {self.numero_forma or ''}".rstrip() + f" {'-'.join(self.forma)}"]
+        forma = "-".join(nombre for nombre, *_ in self.partes())
+        partes = [f"{self.tonalidad()}, " + f"forma {self.numero_forma or ''}".rstrip()
+                  + f" {forma}"]
         for letra in [nombre for nombre in ("A", "B", "puente") if nombre in self.forma]:
-            inicio = self.forma.index(letra) * COMPASES_POR_SECCION
-            partes.append(f"{letra}: " + " ".join(
-                self.romano(compas) for compas in range(inicio, inicio + COMPASES_POR_SECCION)))
+            inicio, fin = next(parte[1:] for parte in self.partes() if parte[0] == letra)
+            partes.append(f"{letra}: " + " ".join(self.romano(compas) for compas in range(
+                inicio * COMPASES_POR_SECCION, fin * COMPASES_POR_SECCION)))
+        if self.papeles:
+            partes.append("vueltas: " + ", ".join(papel or "normal" for papel in self.papeles))
         if self.intro:
             partes.append(f"intro: {self.intro}")
         if self.arreglo:
@@ -168,6 +205,8 @@ def elegir_forma(estilo, tonica, tempo, numero=None):
     Su azar no depende de los acordes, para que editarlos no cambie también la forma.
     """
     azar = random.Random(repr(("forma", tonica, tempo)))
+    if estilo.doce:
+        numero = numero or azar.choice(vueltas.que_caben(estilo.formas, tempo))
     numero = numero or azar.randint(1, len(estilo.formas))
     return numero, estilo.formas[numero - 1]
 
@@ -182,6 +221,10 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None,
     modo = modo or sorteado
     progresion_a = rng.choice(estilo.progresiones[modo])
     tonica, tempo = rng.randrange(12), rng.randint(*estilo.tempo)
+    if estilo.doce:
+        plan = Plan(tonica, estilo, modo, tempo, [], [], progresion=progresion_a)
+        plan = planificar_vueltas(plan, cancion, duracion, forma)
+        return completar_cancion(plan, intro, progresion_a) if cancion or duracion else plan
     progresion_b = rng.choice([p for p in estilo.progresiones[modo] if p != progresion_a])
     # El puente usa otra progresión si la hay. Tiene su propio azar para no alterar el del tema.
     otras = [p for p in estilo.progresiones[modo] if p not in (progresion_a, progresion_b)]
@@ -197,13 +240,30 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None,
     # Un compás extra de tónica para que la pieza termine resuelta.
     plan = Plan(tonica, estilo, modo, tempo, acordes + [0], secciones,
                 numero_forma=numero)
+    return completar_cancion(plan, intro, progresion_b, progresion_a) if numero else plan
+
+
+def planificar_vueltas(plan, cancion, duracion, forma):
+    """La forma y los acordes de un blues de doce compases; la pieza corta es una sola vuelta."""
+    numero, partes = 0, ["A"]
     if cancion or duracion:
-        if "intro" in secciones:
-            azar_intro = random.Random(repr((tempo, tonica, progresion_b, progresion_a)))
-            sorteada = azar_intro.choice(list(estilo.intros))
-            plan = replace(plan, intro=intro or sorteada)
-        if estilo.arreglos:
-            azar_arreglo = random.Random(repr(("arreglo", tonica, tempo)))
-            plan = replace(plan, arreglo=azar_arreglo.choice(estilo.arreglos))
-        return replace(plan, subida=estilo.subida, dinamica=estilo.dinamica)
-    return plan
+        numero, partes = elegir_forma(plan.estilo, plan.tonica, plan.tempo, forma)
+    if duracion:
+        partes = vueltas.ajustar_vueltas(partes, plan.tempo, duracion)
+    papeles = vueltas.repartir_papeles(partes, plan.tonica, plan.tempo) if numero else []
+    acordes = vueltas.acordes_de_vueltas(partes, plan.progresion)
+    return replace(plan, forma=vueltas.desplegar(partes), acordes=acordes + [0],
+                   numero_forma=numero, papeles=papeles)
+
+
+def completar_cancion(plan, intro, *progresiones):
+    """Lo que una canción añade a su forma: intro, arreglo, subida y dinámica."""
+    estilo, tonica, tempo = plan.estilo, plan.tonica, plan.tempo
+    if "intro" in plan.forma:
+        azar_intro = random.Random(repr((tempo, tonica, *progresiones)))
+        sorteada = azar_intro.choice(list(estilo.intros))
+        plan = replace(plan, intro=intro or sorteada)
+    if estilo.arreglos:
+        azar_arreglo = random.Random(repr(("arreglo", tonica, tempo)))
+        plan = replace(plan, arreglo=azar_arreglo.choice(estilo.arreglos))
+    return replace(plan, subida=estilo.subida, dinamica=estilo.dinamica)

@@ -1,4 +1,5 @@
 # Blues rock: ritmo arrastrado de tresillos, órgano y guitarra que contesta a la voz.
+# Va en vueltas de doce compases.
 # El tempo es la mitad del que se siente, para que el swing caiga en las corcheas.
 
 base = "rock"
@@ -13,10 +14,13 @@ prob_silencio = 0.3
 celulas = [[0.5, 0.25, 0.25, 1], [0.25, 0.25, 0.5, 1], [0.75, 0.25, 1], [0.5, 0.5, 0.75, 0.25]]
 pesos_celulas = [3, 3, 3, 2]
 
+# Vueltas de doce compases: tres frases de cuatro. La semilla elige en cada modo una de su lista; la
+# segunda es el «cambio rápido», con el IV7 en el segundo compás. La última vuelta de una pieza acaba
+# en la tónica, y el v menor que vuelve al i suena como V7.
 [progresiones]
-mayor = ["I7 IV7 I7 V7", "I7 I7 IV7 I7", "V7 IV7 I7 V7"]
-menor = ["i7 iv7 i7 V7", "i7 i7 iv7 i7", "v7 iv7 i7 i7"]  # el v que vuelve al i suena como V7
-dorico = ["i7 IV7 i7 IV7", "i7 i7 IV7 i7", "v7 IV7 i7 i7"]
+mayor = ["I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7", "I7 IV7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7"]
+menor = ["i7 i7 i7 i7 iv7 iv7 i7 i7 VI7 V7 i7 V7"]
+dorico = ["i7 i7 i7 i7 IV7 IV7 i7 i7 v7 IV7 i7 v7", "i7 IV7 i7 i7 IV7 IV7 i7 i7 v7 IV7 i7 v7"]
 
 [patrones]
 acordes = [
@@ -36,11 +40,13 @@ platillo = [[0, 0.5, 0.75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3, 3.5, 3.75]]
 [cancion]
 transiciones = false  # de momento, solo en rock
 arreglos = []
-# Cada canción sortea una forma. La primera es la original: no la muevas.
+# Cada A y cada solo es una vuelta entera. Las canciones de cuatro solo salen si el tempo es rápido,
+# para que no se alarguen demasiado.
 forma = [
-  ["intro", "A", "A", "B", "solo", "solo", "A", "final"],
-  ["intro", "solo", "A", "A", "B", "A", "solo", "A", "final"],
-  ["intro", "A", "B", "A", "solo", "solo", "B", "puente", "A", "final"],
+  ["intro", "A", "solo", "A", "final"],
+  ["intro", "solo", "A", "A", "final"],
+  ["intro", "A", "A", "solo", "A", "final"],
+  ["intro", "A", "solo", "A", "A", "final"],
 ]
 subida = 0
 

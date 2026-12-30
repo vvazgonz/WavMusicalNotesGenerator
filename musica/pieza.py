@@ -12,6 +12,7 @@ from .melodia import componer_melodia, componer_respuesta
 from .arreglos import hacer_crecer, separar_fuertes, vestir
 from .partitura import asignar_instrumento, humanizar
 from .transiciones import enlazar_secciones
+from .vueltas import vestir_vueltas
 
 # El orden importa: cambiarlo altera la pieza que da cada semilla.
 VOCES = {
@@ -104,7 +105,7 @@ def tocar_percusion(plan, orquesta):
     partitura = []
     for pieza, golpes in (componer_percusion(plan) | {"remate": componer_remates(plan)}).items():
         golpes = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
-                  for e in golpes if suena(e, plan, "bateria")]
+                  for e in vestir_vueltas(plan, pieza, golpes) if suena(e, plan, "bateria")]
         for nombre in orquesta.voces.get(pieza, ()):
             azar = random.Random(repr((plan.tonica, plan.tempo, pieza, nombre)))
             propia = [replace(golpe, instrumento=nombre) for golpe in golpes]
@@ -146,7 +147,8 @@ def componer_pieza(rng, plan, orquesta, voces=tuple(VOCES_PEDIBLES)):
     respuesta = tocar_respuesta(partes["melodia"], plan, orquesta)
     for voz, parte in partes.items():
         partes[voz] = [replace(e, intensidad=e.intensidad * plan.fuerza(e))
-                       for e in transportar(parte, plan, voz) if suena(e, plan, voz)]
+                       for e in vestir_vueltas(plan, voz, transportar(parte, plan, voz))
+                       if suena(e, plan, voz)]
 
     dobles = {voz: doblar(voz, parte, plan, orquesta) for voz, parte in partes.items()}
     dobles["bateria"] += tocar_percusion(plan, orquesta)

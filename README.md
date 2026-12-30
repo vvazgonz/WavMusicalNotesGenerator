@@ -102,6 +102,19 @@ El programa muestra el número de la forma que ha tocado, `--forma 2` elige una 
 
 También muestra qué intro ha tocado, y `--intro bajo` elige una concreta. Si un estilo define sus intros, sustituyen a las heredadas. El instrumento de los solos se elige con `solo` en `[voces]`.
 
+### Blues de doce compases
+
+`blues-rock` va en vueltas de doce compases: tres frases de cuatro, en las que la segunda repite la primera y la tercera contesta. Cada `A` y cada `solo` de su `forma` es una vuelta entera, y su pieza corta es una sola. Una canción tiene tres o cuatro vueltas y dura unos tres minutos: en una la banda se retira, en otra da golpes secos y calla durante los cuatro primeros compases, y la última es la más intensa.
+
+`--duracion` añade o quita vueltas enteras, así que la canción puede durar algo más o menos de lo pedido; el programa avisa si la diferencia pasa de cinco segundos.
+
+Otro estilo puede hacer lo mismo si todas sus progresiones tienen doce acordes. Entonces su forma solo puede llevar `intro`, `A`, `solo` y `final`:
+
+```toml
+[progresiones]
+mayor = ["I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7"]
+```
+
 ### Arreglos y transiciones
 
 De momento solo los usa `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
@@ -118,8 +131,9 @@ arreglos = ["clasico", "tenso"]  # los que se sortean, de los definidos en [arre
 
 Desde la 2.0.0, una misma semilla puede sonar distinta:
 
-- **Canciones:** cada una sortea su forma. En todos los estilos menos `rock`, con `--forma 1` suenan como en la 1.0.0.
+- **Canciones:** cada una sortea su forma. En todos los estilos menos `rock` y `blues-rock`, con `--forma 1` suenan como en la 1.0.0.
 - **Canciones de `rock`:** suenan distintas también con `--forma 1`, porque tienen guitarras, transiciones y arreglos nuevos.
+- **`blues-rock`:** cambia entero, también las piezas cortas: ahora va en vueltas de doce compases.
 - **Piezas cortas:** no cambian, salvo en `rock`, que conserva las notas pero cambia de guitarras.
 - **Álbumes:** la misma semilla elige las mismas canciones, pero cada una sortea su forma.
 

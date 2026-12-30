@@ -12,6 +12,7 @@ from musica.orquesta import SENOIDAL
 from musica.pieza import VOCES_PEDIBLES, componer_pieza
 from musica.plan import planificar
 from musica.salida import comprobar_salida, guardar, guardar_por_partes
+from musica.vueltas import avisar_duracion
 
 
 def leer_duracion(texto):
@@ -60,6 +61,8 @@ def crear_album(args, semilla, estilos, voces):
                   + (f", arreglo {cancion.plan.arreglo.nombre}" if cancion.plan.arreglo else ""),
                   flush=True)
             muestras += len(audio)
+            if aviso := avisar_duracion(cancion.plan, args.duracion, len(audio) / SAMPLERATE):
+                print(f"    {aviso}", flush=True)
             yield audio
 
     guardar_por_partes(args.salida, SAMPLERATE, partes())
@@ -166,6 +169,8 @@ def main():
             parser.error("ninguna de las voces pedidas tiene instrumento en ese estilo")
         print(plan)
         pista = mezclar_estereo(partitura, orquesta.instrumentos)
+        if aviso := avisar_duracion(plan, args.duracion, len(pista) / SAMPLERATE):
+            print(aviso)
     guardar(args.salida, SAMPLERATE, a_int16(pista))
     print(f"Archivo guardado como {args.salida} (semilla: {semilla})")
 

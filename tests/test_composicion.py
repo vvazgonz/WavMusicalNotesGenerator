@@ -44,7 +44,8 @@ class Composicion(unittest.TestCase):
                 estilo, _ = cargar_estilo(nombre)
                 numeros = range(1, len(estilo.formas) + 1)
                 planes = [componer(nombre, 5, True, forma=numero)[0] for numero in numeros]
-                self.assertEqual([plan.forma for plan in planes], estilo.formas)
+                self.assertEqual([[nombre for nombre, *_ in plan.partes()] for plan in planes],
+                                 estilo.formas)
                 for semilla in range(5):
                     self.assertTrue(all(tema(estilo, semilla, None) == tema(estilo, semilla, n)
                                         for n in numeros))

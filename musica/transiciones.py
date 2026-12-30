@@ -40,7 +40,9 @@ def clase_de_cambio(plan, seccion):
     """Qué clase de cambio lleva a la sección; manda el más señalado."""
     antes, despues = plan.forma[seccion - 1], plan.forma[seccion]
     if antes == despues:
-        return "igual" if seccion != plan.ultima_a() else "climax"
+        if seccion != plan.ultima_a():
+            return "otro" if plan.vuelta_de(seccion) else "igual"
+        return "climax"
     if antes == "puente":
         return "salida"
     if seccion == plan.ultima_a():
@@ -53,6 +55,8 @@ def elegir_recursos(plan):
     azar = random.Random(repr(("transiciones", plan.tonica, plan.tempo)))
     mazos, elegidos = {}, {}
     for seccion in range(1, len(plan.forma)):
+        if (plan.vuelta_de(seccion) or [0, 0])[1]:
+            continue  # dentro de una vuelta de blues no hay cambio
         clase = clase_de_cambio(plan, seccion)
         if not mazos.get(clase):
             mazos[clase] = azar.sample(RECURSOS[clase], len(RECURSOS[clase]))
@@ -117,7 +121,7 @@ class Enlace:
 
     def quitar_redoble_fijo(self):
         """El que lleva la batería en todos los cambios; vuelve la caja del ritmo, si la había."""
-        if self.plan.forma[self.seccion] != self.plan.forma[self.seccion - 1]:
+        if self.plan.empieza_parte(self.seccion):
             suyos = self.ultimo_compas("caja", self.seccion - 1)
             redoble = [p for p in (3.25, 3.5, 3.75) if (p,) not in suyos and p not in suyos]
             self.quitar("bateria", [

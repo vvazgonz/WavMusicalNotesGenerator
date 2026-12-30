@@ -6,7 +6,7 @@ Solo actúa con `blues = true` en [musica]. No sortea nada: la misma frase se ti
 from dataclasses import replace
 from math import log2
 
-from .estilos import COMPASES_POR_SECCION, PULSOS_POR_COMPAS
+from .estilos import COMPASES_POR_SECCION, FRASES, PULSOS_POR_COMPAS
 
 TONICA, SEGUNDA, TERCERA, CUARTA, QUINTA, SEXTA, SEPTIMA = range(7)  # grados de la escala
 CERCA = 1  # pulsos; una nota de blues solo suena si la que la resuelve llega antes
@@ -32,12 +32,15 @@ def es_dominante(plan, compas):
 def alteracion(plan, grado, compas):
     """Semitonos que se mueve un grado de la escala para que cada acorde sea de blues.
 
-    En mayor, I7 e IV7 rebajan su séptima; la del IV es la tercera de la tonalidad.
+    En mayor, I7 e IV7 rebajan su séptima; la del IV es la tercera de la tonalidad. En menor, la
+    del VI7 es la quinta rebajada.
     """
     acorde, grado = plan.acordes[compas], grado % 7
     if plan.modo == "mayor":
         rebajados = {TONICA: (SEPTIMA,), CUARTA: (TERCERA, SEPTIMA)}.get(acorde, ())
         return -1 if grado in rebajados else 0
+    if plan.modo == "menor" and acorde == SEXTA and grado == QUINTA:
+        return -1
     return 1 if grado == SEPTIMA and es_dominante(plan, compas) else 0
 
 
@@ -56,6 +59,10 @@ def frasear(plan, compases):
         if nombre not in RESPIRAN:
             continue
         inicio = seccion * COMPASES_POR_SECCION
+        if plan.estilo.doce and nombre == "A":  # canta dos compases y descansa en el tercero
+            cierra = plan.vuelta_de(seccion)[1] == FRASES - 1
+            reposar(plan, compases, inicio + 2, 1, 2.5, CIERRE if cierra else PREGUNTA)
+            continue
         # La primera mitad pregunta y la segunda cierra; en los solos, la pregunta es más larga.
         limite, fin = (2, 3.5) if nombre == "solo" else (1, 2.5)
         reposar(plan, compases, inicio + 1, limite, fin, PREGUNTA)
