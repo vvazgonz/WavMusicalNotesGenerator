@@ -44,7 +44,8 @@ class Gestos(unittest.TestCase):
         for estilo in estilos_incluidos():
             instrumentos = cargar_estilo(estilo)[1].instrumentos
             con = {nombre for nombre, i in instrumentos.items() if i.estira_cada}
-            suyas = {"blues-rock": set(GUITARRAS), "blues": {"guitarra_blues"}}
+            suyas = {"blues-rock": set(GUITARRAS), "blues": {"guitarra_blues", "guitarra_solista",
+                               "acustica_solista"}}
             self.assertEqual(con, suyas.get(estilo, set()))
 
     def test_pocas_y_solo_donde_toca(self):

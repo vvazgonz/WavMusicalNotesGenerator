@@ -16,8 +16,8 @@ NATURALES = {"mayor": {0, 2, 4, 5, 7, 9, 10, 11}, "menor": {0, 2, 3, 5, 7, 8, 10
 
 class BluesRock(unittest.TestCase):
     nombre = "blues-rock"
-    melodia = ("voz", "guitarra_solista")
-    acordes, respuesta = "guitarra_izquierda", "guitarra_respuesta"
+    melodia = {"voz", "guitarra_solista"}
+    acordes, respuesta = {"guitarra_izquierda"}, {"guitarra_respuesta"}
 
     @classmethod
     def setUpClass(cls):
@@ -49,7 +49,7 @@ class BluesRock(unittest.TestCase):
                 for compas, acorde in enumerate(plan.acordes):
                     raiz = round(12 * math.log2(plan.frecuencia(acorde) / plan.frecuencia(0)))
                     notas = {(self.semitono(plan, e) - raiz) % 12 for e in partitura
-                             if e.instrumento == self.acordes
+                             if e.instrumento in self.acordes
                              and self.compas(plan, e) == compas}
                     vuelve = acorde == 4 and plan.acordes[compas + 1] == 0
                     mayor = (modo == "mayor" or modo == "menor" and (vuelve or acorde == 5)
@@ -92,14 +92,17 @@ class BluesRock(unittest.TestCase):
             for seccion, nombre in enumerate(plan.forma):
                 if nombre == "A":
                     self.assertFalse(suenan(self.melodia, 4 * seccion + 2, 2.6, 7.9))
-                    contestadas += suenan([self.respuesta], 4 * seccion + 2, 2.2, 7.9)
+                    contestadas += suenan(self.respuesta, 4 * seccion + 2, 2.2, 7.9)
             self.assertEqual(contestadas, plan.forma.count("A"))
 
 
 class Blues(BluesRock):
     nombre = "blues"
-    melodia = ("voz", "armonica")
-    acordes, respuesta = "piano", "guitarra_blues"
+    # Entre todas sus formaciones; ningún instrumento hace dos papeles.
+    melodia = {"voz", "saxofon", "armonica", "guitarra_solista", "piano_bar_solista",
+               "acustica_solista"}
+    acordes = {"piano", "organo", "piano_bar", "acustica", "rhodes"}
+    respuesta = {"guitarra_blues", "armonica_respuesta", "piano_respuesta"}
 
     def test_no_depende_de_blues_rock(self):
         """Así, retocar uno no cambia las semillas del otro."""

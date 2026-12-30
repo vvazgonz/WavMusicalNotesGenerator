@@ -59,7 +59,7 @@ python main.py --estilo cumbia-percusion    # la misma con güira y congas
 python main.py --estilo salsa               # metales, montuno de piano, clave y congas
 python main.py --estilo bossa-nova          # flauta, voz y guitarra sincopada
 python main.py --estilo reggae              # melódica, acordes a contratiempo y bajo delante
-python main.py --estilo blues               # blues lento: voz, armónica, guitarra limpia, piano y contrabajo
+python main.py --estilo blues               # blues lento, con cinco formaciones: de armónica, guitarra, piano, acústica o saxofón
 python main.py --estilo ambiental           # campana, cuerdas y coro, sin batería
 python main.py --estilo rock                # y rock-and-roll, surf, blues-rock, hard-rock, punk, metal, grunge, balada-rock y rock-progresivo
 python main.py --coro                       # coro celestial en cualquier estilo (--no-coro lo quita)
@@ -116,9 +116,23 @@ Otro estilo puede hacer lo mismo si todas sus progresiones tienen doce acordes. 
 mayor = ["I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7"]
 ```
 
+### Formaciones de blues
+
+En `blues`, la semilla elige también quién toca. La pieza corta y la canción de una semilla llevan la misma formación, y el programa la muestra como su arreglo:
+
+| Formación | Tema | Solos | Contesta | Acompañan |
+|---|---|---|---|---|
+| `armonica` | voz | armónica | guitarra | piano y contrabajo |
+| `guitarra` | voz | guitarra | guitarra | órgano y bajo eléctrico |
+| `piano` | voz | piano de bar, en octavas | guitarra | piano de bar y contrabajo |
+| `acustica` | voz | guitarra acústica | armónica | guitarra acústica, contrabajo y escobillas |
+| `saxofon` | saxofón | guitarra | piano | Rhodes y bajo eléctrico |
+
+Para quedarse con una, basta un estilo propio con `base = "blues"` y, en `[cancion]`, `arreglos = ["piano"]`.
+
 ### Arreglos y transiciones
 
-De momento solo los usa `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
+`blues` usa los arreglos para sus formaciones; lo que sigue es de `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
 
 ```toml
 [cancion]

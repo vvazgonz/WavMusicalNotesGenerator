@@ -1,5 +1,5 @@
-# Blues lento: voz, armónica en los solos, guitarra limpia que contesta, piano y contrabajo.
-# Va en vueltas de doce compases.
+# Blues lento, en vueltas de doce compases. Cada semilla elige una de cinco formaciones, con
+# armónica, guitarra eléctrica o acústica, piano o saxofón.
 
 base = "pop"
 
@@ -43,6 +43,7 @@ forma = [
   ["intro", "solo", "A", "A", "final"],
 ]
 subida = 0
+arreglos = ["armonica", "guitarra", "piano", "acustica", "saxofon"]  # la formación; se sortea una
 
 [cancion.capas]
 final = ["melodia", "respuesta", "acordes", "bajo", "platillo"]
@@ -75,6 +76,15 @@ soplo = 0.06
 [timbres.guitarra_limpia]  # la pastilla del mástil; el vibrato entra tarde
 cuerda = { pastilla = 0.28, brillo = 0.95, vibrato = 0.011, vibrato_hz = 4.3, vibrato_tarda = 0.4 }
 
+[timbres.piano_vertical]  # de bar, algo desafinado
+armonicos = [1, 0.62, 0.42, 0.3, 0.2, 0.16, 0.08, 0.09, 0.06, 0.04, 0.03, 0.02]
+apagado = 2.6
+apagado_agudos = 1.2
+desafinacion = 5
+
+[timbres.guitarra_acustica]
+cuerda = { pua = 0.2, pastilla = 0.12, vibrato = 0.012, vibrato_hz = 4.6, vibrato_tarda = 0.35 }
+
 [instrumentos.armonica]
 base = "saxofon"
 onda = "armonica"
@@ -103,6 +113,75 @@ volumen = 0.26
 [instrumentos.piano]
 volumen = 0.2  # por debajo de la voz
 paneo = -0.35
+
+[instrumentos.piano_bar]
+onda = "piano_vertical"
+ataque = 0.003
+decaimiento = 0.01
+sostenido = 1
+relajacion = 0.12
+paneo = -0.2
+reverberacion = 0.2
+soltura = 0.008
+volumen = 0.19
+
+[instrumentos.piano_bar_solista]
+base = "piano_bar"
+paneo = 0.1
+volumen = 0.42
+
+[instrumentos.piano_bar_octava]  # la misma mano, una octava más arriba
+base = "piano_bar_solista"
+octavas = 1
+volumen = 0.34
+
+[instrumentos.piano_respuesta]  # las respuestas, por debajo de quien canta
+base = "piano"
+paneo = 0.35
+volumen = 0.24
+
+[instrumentos.armonica_respuesta]
+base = "armonica"
+paneo = 0.35
+volumen = 0.23
+
+[instrumentos.guitarra_solista]  # la misma, delante y algo más sucia
+base = "guitarra_blues"
+distorsion = 0.22
+estira_cada = 4
+paneo = 0.15
+volumen = 0.26
+
+[instrumentos.acustica]
+base = "guitarra"
+onda = "guitarra_acustica"
+paneo = -0.25
+reverberacion = 0.2
+volumen = 0.3
+
+[instrumentos.acustica_solista]
+base = "acustica"
+estira_cada = 3
+paneo = 0.15
+volumen = 0.72
+
+[instrumentos.organo]
+tremolo = 0.35  # el altavoz que gira
+volumen = 0.13
+
+[instrumentos.rhodes]
+paneo = -0.3
+volumen = 0.16
+
+[instrumentos.saxofon]
+paneo = 0
+volumen = 0.32
+
+[instrumentos.escobilla]
+base = "caja"
+ataque = 0.02
+decaimiento = 0.16
+volumen = 0.4
 
 [instrumentos.contrabajo]
 base = "bajo"
@@ -133,3 +212,41 @@ respuesta = "guitarra_blues"  # contesta a la voz
 acordes = "piano"
 bajo = "contrabajo"
 remate = "plato"
+
+# --- Formaciones ---
+# Lo que no indican queda como arriba. Los patrones van de dos en dos: el de las A y el de los solos.
+
+[arreglos.armonica.voces]  # la de siempre
+solo = "armonica"
+
+[arreglos.guitarra]  # guitarra solista sobre órgano y bajo eléctrico
+[arreglos.guitarra.voces]
+solo = "guitarra_solista"
+acordes = "organo"
+bajo = "bajo_electrico"
+[arreglos.guitarra.patrones]
+acordes = [[[0, 4]], [[0, 2.5], [2.5, 1.5]]]
+bajo = [
+  [[0, 1.4, 1], [1.5, 0.5, 5], [2, 1.4, 8], [3.5, 0.5, "aproximacion"]],
+  [[0, 0.95, 1], [1, 0.95, 3], [2, 0.95, 5], [3, 0.5, 6], [3.5, 0.5, "aproximacion"]],
+]
+
+[arreglos.piano.voces]  # piano de bar, con los solos en octavas
+solo = ["piano_bar_solista", "piano_bar_octava"]
+acordes = "piano_bar"
+
+[arreglos.acustica.voces]  # rural: guitarra acústica y escobillas, y la armónica contesta
+solo = "acustica_solista"
+respuesta = "armonica_respuesta"
+acordes = "acustica"
+caja = "escobilla"
+
+[arreglos.saxofon]  # sin voz: el saxofón lleva el tema y el piano le contesta
+[arreglos.saxofon.voces]
+melodia = "saxofon"
+solo = "guitarra_solista"
+respuesta = "piano_respuesta"
+acordes = "rhodes"
+bajo = "bajo_electrico"
+[arreglos.saxofon.patrones]
+acordes = [[[0, 1.4], [1.5, 2.4]], [[0, 0.9], [1.5, 0.4], [2, 1.9]]]

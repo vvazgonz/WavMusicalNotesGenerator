@@ -28,7 +28,7 @@ class Plan:
     dinamica: dict = None  # fuerza de cada sección; sin ella, todas suenan igual
     intro: str = ""  # cuál de las del estilo
     numero_forma: int = 0  # cuál de las del estilo, desde 1; 0 en una pieza corta
-    arreglo: Arreglo = None  # el de una canción, si su estilo los tiene
+    arreglo: Arreglo = None  # si el estilo los tiene; sin vueltas, solo en canciones
     papeles: list = field(default_factory=list)  # cómo se toca cada vuelta de una canción de blues
     progresion: list = None  # la de las vueltas, sin cambiar el compás final de la última
     # Se anota al componer: posición del ritmo principal y del de contraste de cada pieza.
@@ -224,7 +224,10 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None,
     if estilo.doce:
         plan = Plan(tonica, estilo, modo, tempo, [], [], progresion=progresion_a)
         plan = planificar_vueltas(plan, cancion, duracion, forma)
-        return completar_cancion(plan, intro, progresion_a) if cancion or duracion else plan
+        if cancion or duracion:
+            return completar_cancion(plan, intro, progresion_a)
+        # Aquí el arreglo es la formación del grupo: la pieza corta lleva la de su canción.
+        return elegir_arreglo(plan)
     progresion_b = rng.choice([p for p in estilo.progresiones[modo] if p != progresion_a])
     # El puente usa otra progresión si la hay. Tiene su propio azar para no alterar el del tema.
     otras = [p for p in estilo.progresiones[modo] if p not in (progresion_a, progresion_b)]
@@ -263,7 +266,11 @@ def completar_cancion(plan, intro, *progresiones):
         azar_intro = random.Random(repr((tempo, tonica, *progresiones)))
         sorteada = azar_intro.choice(list(estilo.intros))
         plan = replace(plan, intro=intro or sorteada)
-    if estilo.arreglos:
-        azar_arreglo = random.Random(repr(("arreglo", tonica, tempo)))
-        plan = replace(plan, arreglo=azar_arreglo.choice(estilo.arreglos))
-    return replace(plan, subida=estilo.subida, dinamica=estilo.dinamica)
+    return replace(elegir_arreglo(plan), subida=estilo.subida, dinamica=estilo.dinamica)
+
+
+def elegir_arreglo(plan):
+    if not plan.estilo.arreglos:
+        return plan
+    azar = random.Random(repr(("arreglo", plan.tonica, plan.tempo)))
+    return replace(plan, arreglo=azar.choice(plan.estilo.arreglos))
