@@ -22,34 +22,30 @@ bajo = [
 bombo = [[0, 2], [0, 1.5, 2]]
 caja = [[1, 1.5, 3]]  # el golpe doble del surf
 
-[timbres.puente]
-armonicos = [1, 0.8, 0.7, 0.55, 0.4, 0.35, 0.25, 0.2, 0.12, 0.1]
-resonancias = [[1100, 700, 1], [3200, 900, 0.8]]
-apagado = 1.8
-apagado_agudos = 0.35
+# Cuerdas muy brillantes, con la pastilla pegada al puente.
+[timbres.surf]
+cuerda = { pastilla = 0.1, brillo = 1.35 }
 
-[instrumentos.guitarra_izquierda]
-base = "guitarra_antigua_izquierda"
-
-[instrumentos.guitarra_derecha]
-base = "guitarra_antigua_derecha"
-
-[instrumentos.guitarra_solista]
-base = "guitarra_antigua_solista"
+[timbres.surf_ritmo]
+cuerda = { pastilla = 0.15, brillo = 1.2 }
 
 [instrumentos.guitarra_surf]
-distorsion = 0.08
 base = "guitarra_solista"
-onda = "puente"
-ataque = 0.002
+onda = "surf"
+distorsion = 0
+altavoz = 6500
+ligada = false  # cada nota, con su golpe de púa
 reverberacion = 0.6
 catedral = 0.3
 tremolo = 0.25
-volumen = 0.574
+volumen = 0.833
 
 [instrumentos.guitarra_ritmo]
 base = "guitarra_surf"
-volumen = 0.4
+onda = "surf_ritmo"
+altavoz = 6000
+octavas = 0
+volumen = 0.402
 paneo = -0.5
 reverberacion = 0.4
 catedral = 0.1

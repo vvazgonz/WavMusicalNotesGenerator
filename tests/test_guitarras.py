@@ -13,7 +13,7 @@ from musica.mezcla import SAMPLERATE, amplificar_con_altavoz, mezclar
 from musica.partitura import Evento, interpretar
 from musica.timbres import Cuerda
 
-HEREDEROS = ["rock-progresivo", "surf"]
+HEREDEROS = ["rock-progresivo"]
 # Llevan las guitarras nuevas, con más distorsión que en rock.
 FORZADOS = ["grunge", "hard-rock", "metal", "punk"]
 NUEVOS = {"altavoz", "ligada", "octavas"}
