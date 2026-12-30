@@ -48,19 +48,34 @@ final = 1
 ataque = 0.015
 reverberacion = 0.15
 
+# Las cuerdas de rock con la pastilla pegada al puente, para un sonido crudo y raspado.
+[timbres.punk_izquierda]
+cuerda = { pastilla = 0.1, brillo = 1.3 }
+
+[timbres.punk_derecha]
+cuerda = { pastilla = 0.16, brillo = 1.3 }
+
 [instrumentos.guitarra_izquierda]
-base = "guitarra_antigua_izquierda"
-distorsion = 0.72
-volumen = 0.163
+onda = "punk_izquierda"
+distorsion = 0.6
+altavoz = 5000
+relajacion = 0.045  # las cuerdas no se tapan: una corchea casi se une a la siguiente
+reverberacion = 0.06
+volumen = 0.143
 
 [instrumentos.guitarra_derecha]
-base = "guitarra_antigua_derecha"
-distorsion = 0.72
-volumen = 0.115
+onda = "punk_derecha"
+distorsion = 0.6
+altavoz = 5000
+relajacion = 0.045
+reverberacion = 0.06
+volumen = 0.138
 
 [instrumentos.guitarra_solista]
-base = "guitarra_antigua_solista"
-volumen = 0.154
+distorsion = 0.55
+altavoz = 3900
+reverberacion = 0.15
+volumen = 0.208
 
 [voces]
 contraste = ["voz", "guitarra_solista"]
