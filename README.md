@@ -57,7 +57,7 @@ python main.py --estilo mezcla1             # como electro-funk, con la voz dela
 python main.py --estilo cumbia              # acordeón, marimba y guitarra a ritmo de cumbia
 python main.py --estilo cumbia-percusion    # la misma con güira y congas
 python main.py --estilo salsa               # metales, montuno de piano, clave y congas
-python main.py --estilo bossa-nova          # flauta, voz y guitarra sincopada
+python main.py --estilo bossa-nova          # guitarra de nailon y contrabajo, con flauta, voz, piano o saxofón
 python main.py --estilo reggae              # melódica, acordes a contratiempo y bajo delante
 python main.py --estilo blues               # blues lento, con cinco formaciones: de armónica, guitarra, piano, acústica o saxofón
 python main.py --estilo ambiental           # campana, cuerdas y coro, sin batería
@@ -177,29 +177,32 @@ arreglos = ["clasico", "tenso"]  # los que se sortean, de los definidos en [arre
 
 `estilos/rock.toml` muestra cómo se escribe un arreglo. Lo que un estilo derivado ponga en `[voces]` o `[patrones]` manda sobre los arreglos que hereda.
 
-### Semillas de la versión 1.0.0
+### Semillas de versiones anteriores
 
-Desde la 2.0.0, una misma semilla puede sonar distinta. `blues` no aparece porque es nuevo:
+Las semillas suenan igual en todas las versiones que empiezan por el mismo número. De la 2.0.0 a la 3.0.0, cada una conserva su tonalidad, su forma y su melodía, pero cambia cómo se toca:
 
-| Estilos | Piezas cortas | Canciones |
-|---|---|---|
-| Los otros once, que no son de rock | iguales | iguales con `--forma 1`; sin ella, cada una sortea su forma |
-| `balada-rock`, `hard-rock`, `metal`, `punk`, `rock-and-roll`, `rock-progresivo` y `surf` | las mismas notas, con guitarras nuevas | las mismas notas con `--forma 1`, con guitarras nuevas |
-| `grunge` | igual que los anteriores, y con guitarra limpia en la primera estrofa | lo mismo, con `--forma 1` |
-| `rock` | las mismas notas, con guitarras nuevas | distintas, porque tienen además transiciones y arreglos |
-| `blues-rock` | distintas: ahora va en vueltas de doce compases | distintas |
+| Estilos | Qué cambia, además del [carácter](#carácter) |
+|---|---|
+| `ambiental`, `electro-funk`, `electro-jazz`, `pop`, `rock-and-roll`, `rock-progresivo` y `surf` | nada más |
+| `balada-rock`, `grunge`, `hard-rock`, `metal`, `mezcla1` y `punk` | la voz |
+| `rock` | la voz y, en las canciones, el coro |
+| `cumbia`, `cumbia-percusion` y `salsa` | el [ritmo](#ritmos) y el tempo |
+| `reggae` | la voz, el ritmo y el tempo |
+| `blues` y `jazz-funk` | la voz y la [formación](#formaciones) |
+| `blues-rock` | la voz, la formación y, en las canciones, el coro |
+| `bossa-nova` | la voz, los instrumentos, el ritmo y el tempo |
 
-Las favoritas guardadas con la 1.0.0 usan la forma 1. Los álbumes eligen las mismas canciones, salvo con `blues-rock`, pero cada una sortea su forma.
+En los estilos con ritmos o formaciones, algunas semillas conservan los de antes, menos en `bossa-nova`. Las favoritas siguen funcionando, con el sonido nuevo. Un álbum puede elegir otras canciones si lleva estilos con ritmos, porque busca tempos parecidos.
 
-Para recuperar el sonido antiguo, usa la versión 1.0.0. Puedes tenerla en otra carpeta sin tocar esta:
+Para recuperar el sonido antiguo, usa la versión 2.0.0. Puedes tenerla en otra carpeta sin tocar esta:
 
 ```sh
-git worktree add ../semilla-sonora-1.0.0 v1.0.0
-cd ../semilla-sonora-1.0.0
+git worktree add ../semilla-sonora-2.0.0 v2.0.0
+cd ../semilla-sonora-2.0.0
 python main.py --estilo rock --cancion --semilla 42
 ```
 
-Si no usas git, descárgala desde [su página](https://github.com/vvazgonz/semilla-sonora/releases/tag/v1.0.0).
+Si no usas git, descárgala desde [su página](https://github.com/vvazgonz/semilla-sonora/releases/tag/v2.0.0). Para las semillas de la 1.0.0, haz lo mismo con [esa versión](https://github.com/vvazgonz/semilla-sonora/releases/tag/v1.0.0); lo que cambió entre las dos está en [el README de la 2.0.0](https://github.com/vvazgonz/semilla-sonora/blob/v2.0.0/README.md#semillas-de-la-versión-100).
 
 ## Álbumes
 
