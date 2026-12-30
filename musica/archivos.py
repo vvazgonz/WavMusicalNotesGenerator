@@ -408,7 +408,7 @@ def leer_arreglos(datos):
 def leer_musica(datos):
     musica = datos["musica"]
     obligatorios = [campo for campo in AJUSTES
-                    if campo not in ("swing", "caja_debil", "arpegio_inicial")]
+                    if campo not in ("swing", "caja_debil", "arpegio_inicial", "blues")]
     if faltan := [campo for campo in obligatorios if campo not in musica]:
         raise ValueError(f"a [musica] le falta: {', '.join(faltan)}. "
                          "Puedes heredarlo con base = \"pop\"")
@@ -417,7 +417,8 @@ def leer_musica(datos):
            and tempo[0] <= tempo[1], "tempo", "[mínimo, máximo], enteros de 30 a 300")
     exigir(es_numero(musica.get("swing", 0.5), 0.5, 0.75), "swing", "un número de 0.5 a 0.75")
     exigir(es_numero(musica.get("caja_debil", 0), 0, 1), "caja_debil", "un número de 0 a 1")
-    exigir(type(musica.get("arpegio_inicial", False)) is bool, "arpegio_inicial", "true o false")
+    for clave in ("arpegio_inicial", "blues"):
+        exigir(type(musica.get(clave, False)) is bool, clave, "true o false")
     exigir(es_numero(musica["prob_silencio"], 0, 0.8), "prob_silencio", "un número de 0 a 0.8")
     for clave in ("tonos", "voces_acorde"):
         exigir(es_lista(musica[clave], es_grado) and sorted(set(musica[clave])) == musica[clave],

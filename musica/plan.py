@@ -3,6 +3,7 @@
 import random
 from dataclasses import dataclass, field, replace
 
+from . import blues
 from .estilos import (
     Arreglo, COMPASES_POR_SECCION, ESCALAS, Estilo, FORMA, PULSOS_POR_COMPAS, ROMANOS,
 )
@@ -29,9 +30,12 @@ class Plan:
     # Se anota al componer: posición del ritmo principal y del de contraste de cada pieza.
     ritmos: dict = field(default_factory=dict, compare=False)
 
-    def frecuencia(self, grado):
+    def frecuencia(self, grado, compas=None):
+        """La de un grado de la escala; con el compás, alterado como pida su acorde de blues."""
         octava, posicion = divmod(grado, 7)
         semitonos = self.tonica + 12 * octava + ESCALAS[self.modo][posicion]
+        if compas is not None and self.estilo.blues:
+            semitonos += blues.alteracion(self, grado, compas)
         return DO_CENTRAL * 2 ** (semitonos / 12)
 
     def con_swing(self, pulso):
@@ -118,12 +122,17 @@ class Plan:
     def tonalidad(self):
         return f"{NOTAS[self.tonica]} {self.modo}, {self.tempo} ppm"
 
+    def romano(self, compas):
+        escrito = ROMANOS[self.modo][self.acordes[compas]]
+        return blues.romano(self, compas, escrito) if self.estilo.blues else escrito
+
     def __str__(self):
         partes = [f"{self.tonalidad()}, "
                   f"forma {self.numero_forma or ''}".rstrip() + f" {'-'.join(self.forma)}"]
         for letra in [nombre for nombre in ("A", "B", "puente") if nombre in self.forma]:
-            acordes = self.acordes_de(self.forma.index(letra))
-            partes.append(f"{letra}: " + " ".join(ROMANOS[self.modo][a] for a in acordes))
+            inicio = self.forma.index(letra) * COMPASES_POR_SECCION
+            partes.append(f"{letra}: " + " ".join(
+                self.romano(compas) for compas in range(inicio, inicio + COMPASES_POR_SECCION)))
         if self.intro:
             partes.append(f"intro: {self.intro}")
         if self.arreglo:

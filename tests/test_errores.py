@@ -34,6 +34,7 @@ CASOS = [
     ('[cancion]\nforma = [["intro", "A"], ["A"]]', "todas tengan intro, o ninguna"),
     ('[cancion]\ntransiciones = 1', "'transiciones'"),
     ('[musica]\narpegio_inicial = 1', "'arpegio_inicial'"),
+    ('[musica]\nblues = "sí"', "'blues'"),
     ('[cancion]\narreglos = ["x"]', "'arreglos'"),
     (ARREGLO + 'nada = 1', "no admite: nada"),
     (ARREGLO + 'voces = {melodia = "nada"}', "no existe el instrumento 'nada'"),

@@ -1,10 +1,11 @@
 """Composición de la melodía a partir de un motivo."""
 
 import random
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from . import blues
 from .estilos import COMPASES_POR_SECCION, PULSOS_POR_COMPAS
 from .partitura import Evento
 
@@ -39,6 +40,8 @@ class Nota:
     duracion: float
     grado: int
     intensidad: float
+    # Semitonos que la aparta de su grado. Fuera del repr, que es la semilla de otros sorteos.
+    alteracion: int = field(default=0, repr=False)
 
     @property
     def fuerte(self):
@@ -200,16 +203,19 @@ def componer_melodia(rng, plan):
     ultimo = (grados_de(compases) or [0])[-1]
     tonica = min((0, 7), key=lambda g: abs(g - ultimo))
     compases.append([Nota(0, PULSOS_POR_COMPAS, tonica, 1.0)])
+    if estilo.blues:
+        compases = blues.frasear(plan, compases)
     # Cada nota se suelta un poco antes para separarla de la siguiente.
     return [plan.evento(i * PULSOS_POR_COMPAS + nota.pulso, 0.9 * nota.duracion,
-                        plan.frecuencia(nota.grado), nota.intensidad)
+                        plan.frecuencia(nota.grado) * 2 ** (nota.alteracion / 12),
+                        nota.intensidad)
             for i, compas in enumerate(compases) for nota in compas]
 
 
-def contestar(azar, plan, previas, inicio, fin, solo_acorde):
+def contestar(azar, plan, previas, inicio, fin, solo_acorde, tope=1):
     """Imita el ritmo y el contorno de las últimas notas, o los refleja, y acaba en el acorde."""
     pulsos, grados = zip(*previas)
-    ritmo = [min(1, max(0.25, b - a)) for a, b in zip(pulsos, pulsos[1:])] or [0.5]
+    ritmo = [min(tope, max(0.25, b - a)) for a, b in zip(pulsos, pulsos[1:])] or [0.5]
     pasos = [b - a for a, b in zip(grados, grados[1:])] or [-1]
     sentido = azar.choice([1, -1])
     notas, grado, pulso = [], grados[-1] - 2, inicio
@@ -246,26 +252,32 @@ def buscar_huecos(notas, inicio):
 def componer_respuesta(plan, melodia):
     """Segunda melodía, que contesta en los huecos de la primera.
 
-    Calla en la primera A, para que se oiga el tema solo, y en los solos.
+    Calla en los solos y, salvo en el blues, en la primera A, para que se oiga el tema solo.
     """
     azar = random.Random(repr((plan.tonica, plan.tempo, "respuesta")))
-    grado_de = {round(plan.frecuencia(g), 4): g for g in range(-14, 22)}
-    notas = [(round(4 * e.inicio * plan.tempo / 60) / 4, grado_de[round(e.frecuencia, 4)])
-             for e in melodia]
+    def grado_de(frecuencia):  # el más cercano, porque una nota de blues no está en la escala
+        return min(range(-14, 22), key=lambda g: abs(np.log(plan.frecuencia(g) / frecuencia)))
+
+    notas = [(round(4 * e.inicio * plan.tempo / 60) / 4, grado_de(e.frecuencia)) for e in melodia]
+    tramos = [(pulso, pulso + round(4 * e.duracion / 0.9 * plan.tempo / 60) / 4)
+              for (pulso, _), e in zip(notas, melodia)]
     primera_a = plan.forma.index("A")
     partitura = []
     for seccion, nombre in enumerate(plan.forma):
-        if seccion == primera_a or nombre == "solo":
+        if nombre == "solo" or seccion == primera_a and not plan.estilo.blues:
             continue
-        for inicio, fin, a_la_vez in buscar_huecos(
-                notas, seccion * COMPASES_POR_SECCION * PULSOS_POR_COMPAS):
+        comienzo = seccion * COMPASES_POR_SECCION * PULSOS_POR_COMPAS
+        for inicio, fin, a_la_vez in (blues.buscar_silencios(tramos, comienzo)
+                                      if plan.estilo.blues else buscar_huecos(notas, comienzo)):
             previas = [nota for nota in notas if nota[0] < inicio][-4:]
             if not previas or azar.random() > PROB_RESPUESTA:
                 continue
-            partitura += [plan.evento(pulso, 0.9 * duracion, plan.frecuencia(grado), fuerza,
-                                      "respuesta")
+            partitura += [plan.evento(pulso, 0.9 * duracion,
+                                      plan.frecuencia(grado, int(pulso // PULSOS_POR_COMPAS)),
+                                      fuerza, "respuesta")
                           for pulso, duracion, grado, fuerza
-                          in contestar(azar, plan, previas, inicio, fin, a_la_vez)]
+                          in contestar(azar, plan, previas, inicio, fin, a_la_vez,
+                                       0.5 if plan.estilo.blues else 1)]
     return partitura
 
 

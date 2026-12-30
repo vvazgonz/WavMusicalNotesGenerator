@@ -88,7 +88,7 @@ def notas_de_golpe(plan, compas, grados, golpe):
         raiz = llevar_a_octava(plan, plan.acordes[compas], ACORDE_MAS_GRAVE)
         grados = [raiz + nota[0]]
     return [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
-                        plan.frecuencia(grado), 0.9) for grado in grados]
+                        plan.frecuencia(grado, compas), 0.9) for grado in grados]
 
 
 def componer_acordes(rng, plan):
@@ -120,7 +120,7 @@ def componer_bajo(rng, plan):
                 grado = fundamental + intervalo
             anterior = grado
             partitura.append(plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.95 * duracion,
-                                         plan.frecuencia(grado),
+                                         plan.frecuencia(grado, compas),
                                          0.85 if pulso else 1.0))
     return partitura
 
@@ -187,7 +187,7 @@ def componer_coro(rng, plan):
         fuerzas += [fuerza] * COMPASES_POR_SECCION
     fuerzas.append(1)
     return [plan.evento(compas * PULSOS_POR_COMPAS, PULSOS_POR_COMPAS,
-                        plan.frecuencia(grado + 7), fuerza)
+                        plan.frecuencia(grado + 7, compas), fuerza)
             for compas, (grados, fuerza) in enumerate(zip(enlazar_acordes(plan), fuerzas))
             for grado in grados if fuerza]
 
@@ -216,5 +216,6 @@ def arpegiar(plan, patrones):
     """Las notas de cada compás, con el patrón que le toca."""
     acordes = enlazar_acordes(plan)
     return [plan.evento(compas * PULSOS_POR_COMPAS + pulso, 0.2,
-                        plan.frecuencia(acordes[compas][nota] + 7), 0.75 if pulso % 1 else 1.0)
+                        plan.frecuencia(acordes[compas][nota] + 7, compas),
+                        0.75 if pulso % 1 else 1.0)
             for compas, patron in patrones.items() for pulso, nota in patron]
