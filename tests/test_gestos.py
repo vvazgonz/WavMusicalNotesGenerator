@@ -28,6 +28,7 @@ class Gestos(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.estilo, cls.orquesta = cargar_estilo("blues-rock")
+        cls.estilo = replace(cls.estilo, arreglos=cls.estilo.arreglos[:1])  # la de guitarra
         cls.instrumentos = cls.orquesta.instrumentos
 
     def partituras(self):
@@ -44,7 +45,8 @@ class Gestos(unittest.TestCase):
         for estilo in estilos_incluidos():
             instrumentos = cargar_estilo(estilo)[1].instrumentos
             con = {nombre for nombre, i in instrumentos.items() if i.estira_cada}
-            suyas = {"blues-rock": set(GUITARRAS), "blues": {"guitarra_blues", "guitarra_solista",
+            suyas = {"blues-rock": {*GUITARRAS, "guitarra_tema"},
+                     "blues": {"guitarra_blues", "guitarra_solista",
                                "acustica_solista"}}
             self.assertEqual(con, suyas.get(estilo, set()))
 

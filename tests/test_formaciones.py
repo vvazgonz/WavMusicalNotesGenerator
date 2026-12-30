@@ -98,6 +98,20 @@ class Blues(unittest.TestCase):
             self.assertIn("campana", {e.instrumento for e in partitura})
 
 
+class BluesRock(Blues):
+    nombre = "blues-rock"
+    formaciones = {
+        "guitarra": {"voz", "guitarra_solista", "guitarra_respuesta", "guitarra_izquierda",
+                     "organo"},
+        "organo": {"voz", "organo_solista", "guitarra_respuesta", "guitarra_izquierda",
+                   "guitarra_derecha"},
+        "piano": {"voz", "piano_bar_solista", "piano_bar_octava", "guitarra_respuesta",
+                  "guitarra_izquierda", "piano_bar"},
+        "trio": {"guitarra_tema", "guitarra_solista", "guitarra_respuesta", "guitarra_izquierda"},
+    }
+    comunes = {"bajo_electrico", "bombo", "caja", "platillo", "plato"}
+
+
 class JazzFunk(Blues):
     nombre = "jazz-funk"
     formaciones = {

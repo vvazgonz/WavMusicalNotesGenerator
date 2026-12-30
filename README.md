@@ -118,7 +118,7 @@ mayor = ["I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7"]
 
 ### Formaciones
 
-En `blues` y `jazz-funk`, la semilla elige también quién toca, y no cambia lo que se compone. La pieza corta y la canción de una semilla llevan la misma formación, y el programa la muestra como su arreglo. En `blues`:
+En `blues`, `blues-rock` y `jazz-funk`, la semilla elige también quién toca, y no cambia lo que se compone. La pieza corta y la canción de una semilla llevan la misma formación, y el programa la muestra como su arreglo. En `blues`:
 
 | Formación | Tema | Solos | Contesta | Acompañan |
 |---|---|---|---|---|
@@ -127,6 +127,15 @@ En `blues` y `jazz-funk`, la semilla elige también quién toca, y no cambia lo 
 | `piano` | voz | piano de bar, en octavas | guitarra | piano de bar y contrabajo |
 | `acustica` | voz | guitarra acústica | armónica | guitarra acústica, contrabajo y escobillas |
 | `saxofon` | saxofón | guitarra | piano | Rhodes y bajo eléctrico |
+
+En `blues-rock`:
+
+| Formación | Tema | Solos | Contesta | Acordes |
+|---|---|---|---|---|
+| `guitarra` | voz | guitarra | guitarra | guitarra y órgano |
+| `organo` | voz | órgano | guitarra | dos guitarras |
+| `piano` | voz | piano de bar, en octavas | guitarra | guitarra y piano de bar |
+| `trio` | guitarra | guitarra | guitarra | guitarra, con un riff de boogie |
 
 Y en `jazz-funk`:
 
@@ -141,7 +150,7 @@ Para quedarse con una, basta un estilo propio con `base = "blues"` y, en `[canci
 
 ### Arreglos y transiciones
 
-`blues` y `jazz-funk` usan los arreglos para sus formaciones; lo que sigue es de `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
+`blues`, `blues-rock` y `jazz-funk` usan los arreglos para sus formaciones; lo que sigue es de `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
 
 ```toml
 [cancion]

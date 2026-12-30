@@ -19,7 +19,8 @@ from musica.vueltas import LARGA, avisar_duracion
 NORMAL = {"mayor": [0, 0, 0, 0, 3, 3, 0, 0, 4, 3, 0, 4],
           "menor": [0, 0, 0, 0, 3, 3, 0, 0, 5, 4, 0, 4],
           "dorico": [0, 0, 0, 0, 3, 3, 0, 0, 4, 3, 0, 4]}
-BANDA = {"guitarra_izquierda", "organo", "bajo_electrico", "bombo", "caja", "platillo", "plato"}
+BANDA = {"guitarra_izquierda", "guitarra_derecha", "organo", "piano_bar", "bajo_electrico", "bombo",
+         "caja", "platillo", "plato"}
 
 
 class Vueltas(unittest.TestCase):

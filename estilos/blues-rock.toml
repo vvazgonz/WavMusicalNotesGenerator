@@ -1,5 +1,5 @@
-# Blues rock: ritmo arrastrado de tresillos, órgano y guitarra que contesta a la voz.
-# Va en vueltas de doce compases.
+# Blues rock: ritmo arrastrado de tresillos, en vueltas de doce compases. Cada semilla elige una de
+# cuatro formaciones, con guitarra, órgano, piano o un trío sin voz.
 # El tempo es la mitad del que se siente, para que el swing caiga en las corcheas.
 
 base = "rock"
@@ -39,7 +39,8 @@ platillo = [[0, 0.5, 0.75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3, 3.5, 3.75]]
 
 [cancion]
 transiciones = false  # de momento, solo en rock
-arreglos = []
+arreglos = ["guitarra", "organo", "piano", "trio"]  # se sortea uno
+formaciones = true  # solo cambian quién toca, y valen también en la pieza corta
 # Cada A y cada solo es una vuelta entera. Las canciones de cuatro solo salen si el tempo es rápido,
 # para que no se alarguen demasiado.
 forma = [
@@ -93,3 +94,82 @@ volumen = 0.167
 [voces]
 acordes = ["guitarra_izquierda", "organo"]
 respuesta = "guitarra_respuesta"  # contesta a la voz
+
+# --- Formaciones ---
+# Lo que no indican queda como arriba. Los patrones van de dos en dos: el de las A y el de los solos.
+
+[timbres.organo_rotor]  # con los tiradores graves sacados
+parciales = [[0.5, 0.6], [1, 1], [1.5, 0.7], [2, 0.6], [3, 0.3], [4, 0.25], [6, 0.1]]
+vibrato = 0.004
+
+[timbres.piano_vertical]  # de bar, algo desafinado
+armonicos = [1, 0.62, 0.42, 0.3, 0.2, 0.16, 0.08, 0.09, 0.06, 0.04, 0.03, 0.02]
+apagado = 2.6
+apagado_agudos = 1.2
+desafinacion = 5
+
+[instrumentos.guitarra_derecha]
+distorsion = 0.28
+altavoz = 3800
+volumen = 0.13
+
+[instrumentos.organo_solista]
+base = "organo"
+onda = "organo_rotor"
+distorsion = 0.3  # el altavoz que gira, forzado
+altavoz = 4200
+paneo = -0.1
+reverberacion = 0.25
+volumen = 0.23
+
+[instrumentos.piano_bar]
+onda = "piano_vertical"
+ataque = 0.003
+decaimiento = 0.01
+sostenido = 1
+relajacion = 0.12
+paneo = 0.4
+reverberacion = 0.2
+soltura = 0.008
+volumen = 0.17
+
+[instrumentos.piano_bar_solista]
+base = "piano_bar"
+paneo = 0.1
+volumen = 0.45
+
+[instrumentos.piano_bar_octava]  # la misma mano, una octava más arriba
+base = "piano_bar_solista"
+octavas = 1
+volumen = 0.32
+
+[instrumentos.guitarra_tema]  # canta en lugar de la voz
+base = "guitarra_solista"
+distorsion = 0.34
+paneo = 0
+volumen = 0.19
+
+[arreglos.guitarra.voces]  # la de siempre
+solo = "guitarra_solista"
+
+[arreglos.organo.voces]  # solos de órgano, y las dos guitarras de acompañamiento
+solo = "organo_solista"
+acordes = ["guitarra_izquierda", "guitarra_derecha"]
+
+[arreglos.piano.voces]  # piano de bar en lugar del órgano, con los solos en octavas
+solo = ["piano_bar_solista", "piano_bar_octava"]
+acordes = ["guitarra_izquierda", "piano_bar"]
+
+[arreglos.trio]  # sin voz ni órgano: guitarras, bajo y batería, con el riff de boogie
+[arreglos.trio.voces]
+melodia = "guitarra_tema"
+solo = "guitarra_solista"
+acordes = "guitarra_izquierda"
+[arreglos.trio.patrones]
+acordes = [
+  [[0, 0.45, 1], [0, 0.45, 5], [0.5, 0.2, 1], [0.5, 0.2, 5], [0.75, 0.2, 1], [0.75, 0.2, 5],
+   [1, 0.45, 1], [1, 0.45, 7], [1.5, 0.45, 1], [1.5, 0.45, 5],
+   [2, 0.45, 1], [2, 0.45, 5], [2.5, 0.2, 1], [2.5, 0.2, 5], [2.75, 0.2, 1], [2.75, 0.2, 5],
+   [3, 0.45, 1], [3, 0.45, 7], [3.5, 0.45, 1], [3.5, 0.45, 5]],
+  [[0, 0.9], [1.5, 0.2], [1.75, 0.2], [2, 0.9], [3.5, 0.4]],
+]

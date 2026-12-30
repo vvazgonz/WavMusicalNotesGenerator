@@ -16,8 +16,11 @@ NATURALES = {"mayor": {0, 2, 4, 5, 7, 9, 10, 11}, "menor": {0, 2, 3, 5, 7, 8, 10
 
 class BluesRock(unittest.TestCase):
     nombre = "blues-rock"
-    melodia = {"voz", "guitarra_solista"}
-    acordes, respuesta = {"guitarra_izquierda"}, {"guitarra_respuesta"}
+    # Entre todas sus formaciones; ningún instrumento hace dos papeles.
+    melodia = {"voz", "guitarra_solista", "organo_solista", "piano_bar_solista",
+               "guitarra_tema"}
+    acordes = {"guitarra_izquierda", "guitarra_derecha", "organo", "piano_bar"}
+    respuesta = {"guitarra_respuesta"}
 
     @classmethod
     def setUpClass(cls):
@@ -54,7 +57,8 @@ class BluesRock(unittest.TestCase):
                     vuelve = acorde == 4 and plan.acordes[compas + 1] == 0
                     mayor = (modo == "mayor" or modo == "menor" and (vuelve or acorde == 5)
                              or modo == "dorico" and acorde == 3)
-                    self.assertLessEqual(notas, {0, 4 if mayor else 3, 10})
+                    quinta = {7} if plan.arreglo.nombre == "trio" else set()  # la del riff
+                    self.assertLessEqual(notas, {0, 4 if mayor else 3, 10} | quinta)
                     self.assertEqual(plan.romano(compas).isupper(), mayor)
 
     def test_las_notas_de_blues_resuelven(self):
@@ -98,7 +102,6 @@ class BluesRock(unittest.TestCase):
 
 class Blues(BluesRock):
     nombre = "blues"
-    # Entre todas sus formaciones; ningún instrumento hace dos papeles.
     melodia = {"voz", "saxofon", "armonica", "guitarra_solista", "piano_bar_solista",
                "acustica_solista"}
     acordes = {"piano", "organo", "piano_bar", "acustica", "rhodes"}
