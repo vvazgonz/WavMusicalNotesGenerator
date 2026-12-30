@@ -55,9 +55,6 @@ arpegio = 2
 bajo = 3
 platillo = 3
 
-[instrumentos.guitarra_derecha]
-base = "guitarra_antigua_derecha"
-
 [instrumentos.piano]
 volumen = 0.45
 paneo = -0.2
@@ -66,18 +63,32 @@ nota_mas_aguda = 600
 [instrumentos.cuerdas]
 volumen = 0.3
 
+# Las cuerdas de rock con la pastilla lejos del puente, cálidas.
+[timbres.balada_ritmica]
+cuerda = { pastilla = 0.2 }
+
+[timbres.balada_solista]
+cuerda = { pastilla = 0.24, vibrato = 0.008 }
+
 [instrumentos.guitarra_solista]
-base = "guitarra_antigua_solista"
+onda = "balada_solista"
+distorsion = 0.52  # sostiene las notas largas del solo
+altavoz = 3700
+relajacion = 0.12
+reverberacion = 0.3
 catedral = 0.35
-volumen = 0.174
+volumen = 0.234
 
 [instrumentos.caja]
 reverberacion = 0.5
 
 [instrumentos.guitarra_izquierda]
-base = "guitarra_antigua_izquierda"
-distorsion = 0.45
-volumen = 0.238
+onda = "balada_ritmica"
+distorsion = 0.25  # poca: sus acordes llevan tercera, y con más sonarían sucios
+altavoz = 3800
+relajacion = 0.15
+reverberacion = 0.2
+volumen = 0.208
 
 [voces]
 acordes = ["cuerdas", "guitarra_izquierda"]
