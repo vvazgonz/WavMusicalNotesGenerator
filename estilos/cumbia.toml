@@ -33,9 +33,63 @@ contraste = "marimba"
 acordes = "guitarra"
 
 [cancion]
+# La semilla elige uno de estos ritmos; el primero es el de siempre.
+arreglos = ["clasica", "sonidera", "chicha", "porro"]
+formaciones = true  # valen también en la pieza corta
 # Cada canción sortea una forma. La primera es la original: no la muevas.
 forma = [
   ["intro", "A", "A", "B", "A", "solo", "solo", "puente", "A", "B", "A", "final"],
   ["intro", "B", "A", "A", "B", "solo", "B", "A", "final"],
   ["intro", "A", "B", "A", "solo", "puente", "B", "solo", "A", "A", "final"],
 ]
+
+# --- Ritmos ---
+# Cada pieza lleva dos patrones: el de las A y el de la B. Lo que un ritmo no indica no cambia.
+
+[arreglos.clasica]  # el de siempre
+tempo = [88, 100]
+
+[arreglos.sonidera]  # la mexicana, más lenta y con el bajo en octavas
+tempo = [78, 88]
+[arreglos.sonidera.patrones]
+bajo = [
+  [[0, 0.9, 1], [1, 0.45, 5], [1.5, 0.45, 8], [2, 0.9, 1], [3, 0.45, 5],
+   [3.5, 0.45, "aproximacion"]],
+  [[0, 0.7, 1], [0.75, 0.2, 1], [1, 0.45, 5], [1.5, 0.45, 8], [2, 0.7, 1], [2.75, 0.2, 1],
+   [3, 0.45, 5], [3.5, 0.45, "aproximacion"]],
+]
+acordes = [[[0.5, 0.45], [1.5, 0.45], [2.5, 0.45], [3.5, 0.45]],
+           [[0.5, 0.2], [0.75, 0.2], [1.5, 0.45], [2.5, 0.2], [2.75, 0.2], [3.5, 0.45]]]
+bombo = [[0, 2], [0, 1.5, 2, 3.5]]
+caja = [[1, 3], [1, 3, 3.75]]
+platillo = [[0, 0.5, 0.75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3, 3.5, 3.75],
+            [0, 0.5, 0.75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3, 3.5, 3.75]]
+
+[arreglos.chicha]  # la peruana, más rápida y con la guitarra en semicorcheas
+tempo = [100, 112]
+[arreglos.chicha.patrones]
+bajo = [
+  [[0, 0.7, 1], [1, 0.45, 1], [1.5, 0.45, 5], [2, 0.7, 8], [3, 0.45, 5], [3.5, 0.45, 3]],
+  [[0, 0.45, 1], [0.5, 0.45, 8], [1, 0.45, 5], [1.5, 0.45, 8], [2, 0.45, 1], [2.5, 0.45, 8],
+   [3, 0.45, 5], [3.5, 0.45, "aproximacion"]],
+]
+acordes = [[[0.5, 0.2], [0.75, 0.2], [1.5, 0.2], [1.75, 0.2], [2.5, 0.2], [2.75, 0.2], [3.5, 0.2],
+            [3.75, 0.2]],
+           [[0.5, 0.2], [0.75, 0.2], [1.5, 0.4], [2.5, 0.2], [2.75, 0.2], [3.5, 0.4]]]
+bombo = [[0, 1, 2, 3], [0, 1, 2, 3, 3.5]]
+caja = [[1.5, 3.5], [1.5, 3.5, 3.75]]
+platillo = [[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
+            [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75]]
+
+[arreglos.porro]  # el de las bandas de la costa: bombo a contratiempo y bajo más largo
+tempo = [86, 98]
+[arreglos.porro.patrones]
+bajo = [
+  [[0, 1.4, 1], [1.5, 0.45, 5], [2, 1.4, 8], [3.5, 0.45, 5]],
+  [[0, 0.9, 1], [1, 0.45, 3], [1.5, 0.45, 5], [2, 1.4, 8], [3.5, 0.45, "aproximacion"]],
+]
+acordes = [[[0.5, 0.4], [1, 0.4], [2.5, 0.4], [3, 0.4]],
+           [[0.5, 0.4], [1, 0.4], [1.5, 0.4], [2.5, 0.4], [3, 0.4], [3.5, 0.4]]]
+bombo = [[0, 1.5, 3.5], [0, 1.5, 2, 3.5]]
+caja = [[1, 1.75, 3, 3.75], [0.75, 1, 1.75, 2.75, 3, 3.75]]
+platillo = [[0.5, 1, 1.5, 2.5, 3, 3.5], [0.5, 0.75, 1, 1.5, 1.75, 2.5, 2.75, 3, 3.5, 3.75]]

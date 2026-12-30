@@ -39,8 +39,10 @@ class Arreglos(unittest.TestCase):
                 if 16 * seccion <= e.inicio * plan.tempo / 60 + 0.06 < 16 * seccion + 12]
 
     def test_solo_en_las_canciones_de_rock(self):
+        # Los otros se prueban en test_formaciones.py y test_ritmos.py.
         self.assertEqual([n for n in estilos_incluidos() if cargar_estilo(n)[0].arreglos],
-                         ["blues", "blues-rock", "jazz-funk", "rock"])  # los otros, en test_formaciones.py
+                         ["blues", "blues-rock", "cumbia", "cumbia-percusion", "jazz-funk",
+                          "reggae", "rock", "salsa"])
         self.assertEqual(self.tocar(5, cancion=False)[1], self.tocar(5, "", False)[1])
 
     def test_la_semilla_elige_y_repite(self):

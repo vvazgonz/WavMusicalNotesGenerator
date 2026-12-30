@@ -161,15 +161,32 @@ def completar(propios, carpeta, cadena=()):
     for tabla in ("musica", "progresiones", "patrones", "cancion", "voces"):
         datos[tabla] = datos[tabla] | propios.get(tabla, {})
     # Lo que el estilo define por su cuenta manda sobre los arreglos que hereda.
-    datos["arreglos"] = quitar_de_arreglos(
-        datos["arreglos"], propios.get("voces", {}), propios.get("patrones", {})
-    ) | propios.get("arreglos", {})
+    con_patrones = [pieza for pieza, valores in propios.get("percusion", {}).items()
+                    if isinstance(valores, dict) and "patrones" in valores]
+    heredados = quitar_de_arreglos(datos["arreglos"], propios.get("voces", {}),
+                                   [*propios.get("patrones", {}), *con_patrones])
+    if "tempo" in propios.get("musica", {}):
+        heredados = {nombre: {campo: valor for campo, valor in arreglo.items()
+                              if campo != "tempo"} if isinstance(arreglo, dict) else arreglo
+                     for nombre, arreglo in heredados.items()}
+    datos["arreglos"] = heredados | {
+        nombre: completar_arreglo(heredados.get(nombre), arreglo)
+        for nombre, arreglo in propios.get("arreglos", {}).items()}
     datos["percusion"] = heredar("percusion", datos["percusion"], propios.get("percusion", {}))
     timbres = situar_timbres(propios.get("timbres", {}), carpeta)
     datos["timbres"] = heredar_timbres(datos["timbres"], timbres)
     datos["instrumentos"] = heredar("instrumentos", datos["instrumentos"],
                                     propios.get("instrumentos", {}))
     return datos
+
+
+def completar_arreglo(heredado, propio):
+    """Lo que un estilo cambia de un arreglo que hereda, con lo demás como estaba."""
+    if not isinstance(heredado, dict) or not isinstance(propio, dict):
+        return propio
+    tablas = {tabla: heredado[tabla] | propio[tabla] for tabla in ("voces", "patrones")
+              if isinstance(heredado.get(tabla), dict) and isinstance(propio.get(tabla), dict)}
+    return heredado | propio | tablas
 
 
 def quitar_de_arreglos(arreglos, voces, patrones):
@@ -265,10 +282,6 @@ def leer_golpe(golpe):
 
 
 def leer_percusion(datos):
-    def es_golpe(golpe):
-        return es_pulso(golpe) or (isinstance(golpe, list) and len(golpe) == 2
-                                   and es_pulso(golpe[0]) and es_numero(golpe[1], 0.05, 1))
-
     reservados = [*VOCES, *VOCES_ASIGNABLES, "tenidos"]
     campos = ["instrumento", "patrones", "frecuencia"]
     percusion = {}
@@ -345,22 +358,36 @@ def leer_cancion(datos, percusion):
     return cancion | {"capas": CAPAS | capas, "dinamica": DINAMICA | dinamica}
 
 
-def leer_patrones_de_arreglo(datos, donde):
+def es_golpe(golpe):
+    """De percusión: un pulso, o un pulso y su fuerza."""
+    return es_pulso(golpe) or (isinstance(golpe, list) and len(golpe) == 2
+                               and es_pulso(golpe[0]) and es_numero(golpe[1], 0.05, 1))
+
+
+def leer_patrones_de_arreglo(datos, donde, percusion=(), notas_acorde=0):
     """Cada pieza lleva dos: el de las A y el de la B. Los acordes pueden dar notas sueltas."""
     exigir(isinstance(datos, dict), donde, "una tabla de patrones")
     comprobadores = {
         "acordes": lambda g: (isinstance(g, list) and len(g) in (2, 3) and es_pulso(g[0])
                               and es_duracion(g[1]) and (len(g) == 2 or es_grado(g[2]))),
         "bajo": lambda g: (isinstance(g, list) and len(g) == 3 and es_pulso(g[0])
-                           and es_duracion(g[1]) and (g[2] == APROXIMACION or es_grado(g[2])))}
+                           and es_duracion(g[1]) and (g[2] == APROXIMACION or es_grado(g[2]))),
+        "arpegio": lambda g: (isinstance(g, list) and len(g) == 2 and es_pulso(g[0])
+                              and es_grado(g[1], notas_acorde)),
+    } | {pieza: es_golpe for pieza in percusion}
+    piezas = [*PATRONES, *percusion]
     patrones = {}
     for pieza, pareja in datos.items():
-        exigir(pieza in PATRONES and pieza != "arpegio", f"{pieza} en {donde}",
-               "una pieza: acordes, bajo, bombo, caja o platillo")
+        exigir(pieza in piezas, f"{pieza} en {donde}", f"una pieza: {', '.join(piezas)}")
         exigir(es_lista(pareja, lambda patron: es_lista(
                    patron, comprobadores.get(pieza, es_pulso), 0)) and len(pareja) == 2,
                f"{pieza} en {donde}", "una lista con dos patrones, el de las A y el de la B")
-        patrones[pieza] = [[contar_desde_cero(golpe) for golpe in patron] for patron in pareja]
+        if pieza in percusion:
+            patrones[pieza] = [[leer_golpe(golpe) for golpe in patron] for patron in pareja]
+        elif pieza == "arpegio":
+            patrones[pieza] = [[(pulso, nota - 1) for pulso, nota in patron] for patron in pareja]
+        else:
+            patrones[pieza] = [[contar_desde_cero(g) for g in patron] for patron in pareja]
     return patrones
 
 
@@ -370,8 +397,9 @@ def contar_desde_cero(golpe):
     return golpe
 
 
-def leer_arreglo(nombre, datos, instrumentos):
-    campos = ["voces", "patrones", "fuertes", "voces_fuertes", "callan", "novedades", "segunda"]
+def leer_arreglo(nombre, datos, instrumentos, percusion, notas_acorde):
+    campos = ["voces", "patrones", "fuertes", "voces_fuertes", "callan", "novedades", "segunda",
+              "tempo"]
     exigir(isinstance(datos, dict), nombre, f"una tabla: [arreglos.{nombre}]")
     if sobran := [campo for campo in datos if campo not in campos]:
         raise ValueError(f"[arreglos.{nombre}] no admite: {', '.join(sobran)}; "
@@ -399,9 +427,11 @@ def leer_arreglo(nombre, datos, instrumentos):
             {"segunda": segunda["instrumentos"]}, instrumentos).get("segunda", [])}
     callan = {voz: [] for voz, valor in voces.items() if valor == ""}
     return Arreglo(nombre, callan | leer_voces(voces, instrumentos),
-                   leer_patrones_de_arreglo(datos.get("patrones", {}), f"arreglo {nombre}"),
+                   leer_patrones_de_arreglo(datos.get("patrones", {}), f"arreglo {nombre}",
+                                            percusion, notas_acorde),
                    datos.get("fuertes", []), leer_voces(voces_fuertes, instrumentos),
-                   datos.get("callan", []), datos.get("novedades", []), segunda)
+                   datos.get("callan", []), datos.get("novedades", []), segunda,
+                   leer_tempo(datos["tempo"], f"tempo de {nombre}") if "tempo" in datos else None)
 
 
 def leer_arreglos(datos):
@@ -409,8 +439,15 @@ def leer_arreglos(datos):
     elegidos = datos["cancion"].get("arreglos", [])
     exigir(es_lista(elegidos, lambda nombre: nombre in list(datos["arreglos"]), 0), "arreglos",
            f"una lista de [arreglos]; hay: {', '.join(datos['arreglos']) or 'ninguno'}")
-    return [leer_arreglo(nombre, datos["arreglos"][nombre], datos["instrumentos"])
+    return [leer_arreglo(nombre, datos["arreglos"][nombre], datos["instrumentos"],
+                         list(datos["percusion"]), len(datos["musica"]["voces_acorde"]))
             for nombre in elegidos]
+
+
+def leer_tempo(tempo, donde):
+    exigir(es_lista(tempo, lambda t: type(t) is int and 30 <= t <= 300) and len(tempo) == 2
+           and tempo[0] <= tempo[1], donde, "[mínimo, máximo], enteros de 30 a 300")
+    return tempo
 
 
 def leer_musica(datos):
@@ -421,9 +458,7 @@ def leer_musica(datos):
     if faltan := [campo for campo in obligatorios if campo not in musica]:
         raise ValueError(f"a [musica] le falta: {', '.join(faltan)}. "
                          "Puedes heredarlo con base = \"pop\"")
-    tempo = musica["tempo"]
-    exigir(es_lista(tempo, lambda t: type(t) is int and 30 <= t <= 300) and len(tempo) == 2
-           and tempo[0] <= tempo[1], "tempo", "[mínimo, máximo], enteros de 30 a 300")
+    leer_tempo(musica["tempo"], "tempo")
     exigir(es_numero(musica.get("swing", 0.5), 0.5, 0.75), "swing", "un número de 0.5 a 0.75")
     exigir(es_numero(musica.get("caja_debil", 0), 0, 1), "caja_debil", "un número de 0 a 1")
     for clave in ("arpegio_inicial", "blues"):

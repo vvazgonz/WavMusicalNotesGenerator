@@ -237,7 +237,8 @@ def planificar(rng, estilo, modo=None, cancion=False, duracion=None, intro=None,
     if cancion or duracion:
         numero, secciones = elegir_forma(estilo, tonica, tempo, forma)
     if duracion:
-        secciones = ajustar_forma(secciones, tempo, duracion)
+        secciones = ajustar_forma(secciones, elegir_arreglo(
+            Plan(tonica, estilo, modo, tempo, [], secciones, numero_forma=numero)).tempo, duracion)
     acordes = [acorde for nombre in secciones for acorde in progresiones.get(nombre, progresion_a)]
     # Un compás extra de tónica para que la pieza termine resuelta.
     plan = Plan(tonica, estilo, modo, tempo, acordes + [0], secciones,
@@ -275,4 +276,14 @@ def elegir_arreglo(plan):
     if not plan.estilo.arreglos or not (plan.numero_forma or plan.estilo.formaciones):
         return plan
     azar = random.Random(repr(("arreglo", plan.tonica, plan.tempo)))
-    return replace(plan, arreglo=azar.choice(plan.estilo.arreglos))
+    arreglo = azar.choice(plan.estilo.arreglos)
+    return replace(plan, arreglo=arreglo, tempo=tempo_del_arreglo(plan, arreglo))
+
+
+def tempo_del_arreglo(plan, arreglo):
+    """El sorteado, llevado al mismo punto del tempo del arreglo; así no hay que sortear otro."""
+    if not arreglo.tempo:
+        return plan.tempo
+    (minimo, maximo), (lento, rapido) = plan.estilo.tempo, arreglo.tempo
+    avance = (plan.tempo - minimo) / (maximo - minimo) if maximo > minimo else 0.5
+    return round(lento + avance * (rapido - lento))

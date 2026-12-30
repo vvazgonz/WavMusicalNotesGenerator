@@ -148,9 +148,21 @@ Y en `jazz-funk`:
 
 Para quedarse con una, basta un estilo propio con `base = "blues"` y, en `[cancion]`, `arreglos = ["piano"]`. Para dar formaciones a otro estilo, se escriben como los arreglos y se añade `formaciones = true` en `[cancion]`.
 
+### Ritmos
+
+En estos estilos, la semilla elige entre cuatro ritmos. Cada uno cambia a la vez la batería, la percusión, el bajo y los acordes, y tiene su propio tempo; los instrumentos y la melodía son los mismos. También valen en la pieza corta, y el programa muestra el ritmo como su arreglo.
+
+| Estilo | Ritmos | Tempo |
+|---|---|---|
+| `salsa` | `son`, `cascara`, `guaguanco` y `bomba` | de 84 a 108 |
+| `cumbia` y `cumbia-percusion` | `clasica`, `sonidera`, `chicha` y `porro` | de 78 a 112 |
+| `reggae` | `one_drop`, `steppers`, `rockers` y `dub` | de 62 a 88 |
+
+Para quedarse con uno, basta un estilo propio con `base = "salsa"` y, en `[cancion]`, `arreglos = ["bomba"]`. Se escriben como los arreglos, en `[arreglos.nombre]`, con `tempo` y, en `patrones`, el ritmo de las A y el de la B de cada pieza.
+
 ### Arreglos y transiciones
 
-`blues`, `blues-rock` y `jazz-funk` usan los arreglos para sus formaciones; lo que sigue es de `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
+`blues`, `blues-rock` y `jazz-funk` usan los arreglos para sus formaciones, y los estilos del apartado anterior, para sus ritmos; lo que sigue es de `rock`. En sus canciones, la semilla elige también un arreglo, es decir, otra manera de tocar lo mismo: `clasico`, `himno`, `tenso` o `abierto`. Cambian los instrumentos y los ritmos, pero no la tonalidad, el tempo, los acordes ni el tema. Además, la primera A suena con menos instrumentos, las siguientes completas y la última añade algo nuevo. El programa muestra qué arreglo ha tocado.
 
 ```toml
 [cancion]
