@@ -8,15 +8,15 @@ from pathlib import Path
 import numpy as np
 
 from interfaz import editor
-from musica.archivos import cargar_estilo, resolver
+from musica.archivos import cargar_estilo
 from musica.mezcla import SAMPLERATE, amplificar_con_altavoz, mezclar
 from musica.partitura import Evento, interpretar
 from musica.timbres import Cuerda
 
-HEREDEROS = ["rock-progresivo"]
+HEREDEROS = ["balada-rock", "blues-rock", "grunge", "hard-rock", "metal", "punk",
+             "rock-and-roll", "rock-progresivo", "surf"]
 # Llevan las guitarras nuevas, con más distorsión que en rock.
 FORZADOS = ["grunge", "hard-rock", "metal", "punk"]
-NUEVOS = {"altavoz", "ligada", "octavas"}
 
 
 def nivel(pista, desde, hasta):
@@ -96,16 +96,15 @@ class Guitarras(unittest.TestCase):
         notas = [Evento(0, 0.5, 440, 1, "guitarra_antigua_solista")]
         self.assertIs(interpretar(notas, self.instrumentos), notas)
 
-    def test_los_herederos_conservan_su_guitarra(self):
-        for nombre in HEREDEROS:
-            datos = resolver(nombre)
-            usados = {i for voz in datos["voces"].values()
-                      for i in (voz if isinstance(voz, list) else [voz]) if i}
-            for instrumento in usados:
-                with self.subTest(estilo=nombre, instrumento=instrumento):
-                    ajustes = datos["instrumentos"][instrumento]
-                    self.assertFalse(NUEVOS & {*ajustes})
-                    self.assertNotIn("cuerda", datos["timbres"].get(ajustes["onda"], {}))
+    def test_todos_los_herederos_llevan_las_nuevas(self):
+        for estilo in HEREDEROS:
+            orquesta = cargar_estilo(estilo)[1]
+            guitarras = {i for voz in orquesta.voces.values() for i in voz if "guitarra" in i}
+            self.assertTrue(guitarras)
+            for nombre in guitarras:
+                with self.subTest(estilo=estilo, instrumento=nombre):
+                    self.assertIsInstance(orquesta.instrumentos[nombre].onda, Cuerda)
+                    self.assertTrue(orquesta.instrumentos[nombre].altavoz)
 
     def test_los_estilos_forzados_llevan_las_nuevas(self):
         for estilo in FORZADOS:

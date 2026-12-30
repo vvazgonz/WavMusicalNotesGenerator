@@ -122,18 +122,33 @@ reverberacion = 0.3
 catedral = 0.2
 soltura = 0.006
 
+# Las cuerdas de rock con más brillo, para que se entiendan los acordes graves entre el órgano y
+# el melotrón.
+[timbres.progresiva_izquierda]
+cuerda = { pastilla = 0.12, brillo = 1.2 }
+
+[timbres.progresiva_derecha]
+cuerda = { pastilla = 0.17, brillo = 1.2 }
+
+[timbres.progresiva_solista]
+cuerda = { pastilla = 0.2, vibrato = 0.007 }
+
 [instrumentos.guitarra_izquierda]
-base = "guitarra_antigua_izquierda"
-distorsion = 0.6
-volumen = 0.12
+onda = "progresiva_izquierda"
+distorsion = 0.42
+altavoz = 4300
+reverberacion = 0.12
+volumen = 0.094
 
 [instrumentos.flauta]
 volumen = 0.45
 
 [instrumentos.guitarra_derecha]
-base = "guitarra_antigua_derecha"
-distorsion = 0.6
-volumen = 0.08
+onda = "progresiva_derecha"
+distorsion = 0.42
+altavoz = 4300
+reverberacion = 0.12
+volumen = 0.086
 
 # Cuerdas de cinta, como un melotrón: su cola larga une los acordes sueltos en un colchón.
 [instrumentos.melotron]
@@ -173,8 +188,13 @@ volumen = 0.18
 bombeo = 0
 
 [instrumentos.guitarra_solista]
-base = "guitarra_antigua_solista"
-volumen = 0.2
+onda = "progresiva_solista"
+distorsion = 0.5
+altavoz = 3900
+relajacion = 0.08
+reverberacion = 0.3
+catedral = 0.1
+volumen = 0.274
 
 [instrumentos.sinte_respuesta]
 base = "sinte_solista"
