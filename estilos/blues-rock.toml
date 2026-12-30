@@ -43,28 +43,43 @@ forma = [
 ]
 subida = 0
 
-[instrumentos.guitarra_derecha]
-base = "guitarra_antigua_derecha"
-
 [instrumentos.organo]
 volumen = 0.16
 tremolo = 0.4
 
+# Las guitarras de rock con el amplificador poco forzado: se ensucia al tocar fuerte y se limpia al
+# tocar suave.
+[timbres.blues_ritmica]
+cuerda = { pastilla = 0.15, brillo = 1.15 }
+
+[timbres.blues_solista]  # la pastilla del mástil, cálida, y un vibrato ancho
+cuerda = { pastilla = 0.28, vibrato = 0.008 }
+
+[timbres.blues_respuesta]
+cuerda = { pastilla = 0.17, vibrato = 0.008 }
+
 [instrumentos.guitarra_izquierda]
-base = "guitarra_antigua_izquierda"
-distorsion = 0.35
-volumen = 0.235
+onda = "blues_ritmica"
+distorsion = 0.28
+altavoz = 3800
+relajacion = 0.07
+reverberacion = 0.12
+volumen = 0.165
 
 [instrumentos.guitarra_solista]
-base = "guitarra_antigua_solista"
-distorsion = 0.45
-volumen = 0.205
+onda = "blues_solista"
+distorsion = 0.4
+altavoz = 3800
+octavas = 0  # aquí la melodía ya es grave: una octava menos chocaría con el bajo
+relajacion = 0.08
+volumen = 0.226
 
 [instrumentos.guitarra_respuesta]
 base = "guitarra_solista"
-distorsion = 0.35
-volumen = 0.17
+onda = "blues_respuesta"  # más nasal, para que no se confunda con la solista
+distorsion = 0.32
 paneo = 0.45
+volumen = 0.167
 
 [voces]
 acordes = ["guitarra_izquierda", "organo"]
