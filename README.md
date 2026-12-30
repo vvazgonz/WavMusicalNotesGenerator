@@ -65,9 +65,9 @@ python main.py --coro                       # coro celestial en cualquier estilo
 python main.py --modo armonicos             # idea original: armónicos de una fundamental
 ```
 
-Cada pieza sortea tonalidad, tempo y progresiones de acordes, y sigue la forma A-A-B-A: un motivo de un compás se presenta, se repite con otro final, contrasta en B con su contorno invertido y regresa adornado. La melodía usa notas del acorde en los tiempos fuertes, prefiere los pasos cortos y termina en la tónica. La acompañan acordes, bajo y batería, que siguen las mismas progresiones y el mismo tempo.
+Cada pieza sortea tonalidad, tempo y progresiones de acordes, y sigue la forma A-A-B-A: un motivo de un compás se presenta, se repite con otro final, contrasta en B con su contorno invertido y regresa adornado. `blues-rock` usa, en su lugar, una [vuelta de doce compases](#blues-de-doce-compases). La melodía usa notas del acorde en los tiempos fuertes, prefiere los pasos cortos y termina en la tónica. La acompañan acordes, bajo y batería, que siguen las mismas progresiones y el mismo tempo.
 
-Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y soplo para el saxofón de la melodía (o FM para el piano eléctrico), suma de armónicos para los acordes, Karplus-Strong para el bajo y ruido y barridos para la batería. La mezcla es estéreo, con reverberación y pequeñas imprecisiones que imitan a un intérprete.
+Todo el sonido se sintetiza en el propio programa: armónicos con resonancias y soplo para el saxofón de la melodía (o FM para el piano eléctrico), suma de armónicos para los acordes, Karplus-Strong para el bajo, cuerdas pulsadas con amplificador para las guitarras de rock, y ruido y barridos para la batería. La mezcla es estéreo, con reverberación y pequeñas imprecisiones que imitan a un intérprete.
 
 ## Canciones
 
@@ -98,7 +98,7 @@ climax = 1
 
 Si solo hay una forma, basta con su lista: `forma = ["intro", "A", "B", "A"]`. Todas deben tener al menos una A, y o todas llevan intro o ninguna. Las de un estilo sustituyen a las heredadas. Añadir, quitar o reordenar formas cambia la que toca a cada semilla.
 
-El programa muestra el número de la forma que ha tocado, `--forma 2` elige una concreta y `--listar` las enseña todas. La forma 1 de cada estilo incluido es la que tenían todas sus canciones en la 1.0.0.
+El programa muestra el número de la forma que ha tocado, `--forma 2` elige una concreta y `--listar` las enseña todas. La forma 1 de cada estilo incluido, menos `blues-rock`, es la que tenían todas sus canciones en la 1.0.0.
 
 También muestra qué intro ha tocado, y `--intro bajo` elige una concreta. Si un estilo define sus intros, sustituyen a las heredadas. El instrumento de los solos se elige con `solo` en `[voces]`.
 
@@ -131,11 +131,15 @@ arreglos = ["clasico", "tenso"]  # los que se sortean, de los definidos en [arre
 
 Desde la 2.0.0, una misma semilla puede sonar distinta:
 
-- **Canciones:** cada una sortea su forma. En todos los estilos menos `rock` y `blues-rock`, con `--forma 1` suenan como en la 1.0.0.
-- **Canciones de `rock`:** suenan distintas también con `--forma 1`, porque tienen guitarras, transiciones y arreglos nuevos.
-- **`blues-rock`:** cambia entero, también las piezas cortas: ahora va en vueltas de doce compases.
-- **Piezas cortas:** no cambian, salvo en `rock`, que conserva las notas pero cambia de guitarras.
-- **Álbumes:** la misma semilla elige las mismas canciones, pero cada una sortea su forma.
+| Estilos | Piezas cortas | Canciones |
+|---|---|---|
+| Los once que no son de rock | iguales | iguales con `--forma 1`; sin ella, cada una sortea su forma |
+| `balada-rock`, `hard-rock`, `metal`, `punk`, `rock-and-roll`, `rock-progresivo` y `surf` | las mismas notas, con guitarras nuevas | las mismas notas con `--forma 1`, con guitarras nuevas |
+| `grunge` | igual que los anteriores, y con guitarra limpia en la primera estrofa | lo mismo, con `--forma 1` |
+| `rock` | las mismas notas, con guitarras nuevas | distintas, porque tienen además transiciones y arreglos |
+| `blues-rock` | distintas: ahora va en vueltas de doce compases | distintas |
+
+Las favoritas guardadas con la 1.0.0 usan la forma 1. Los álbumes eligen las mismas canciones, salvo con `blues-rock`, pero cada una sortea su forma.
 
 Para recuperar el sonido antiguo, usa la versión 1.0.0. Puedes tenerla en otra carpeta sin tocar esta:
 
@@ -210,7 +214,7 @@ remate = "plato"           # un plato al cambiar de sección y al final
 respuesta = "saxofon"      # segunda melodía, que contesta en los huecos de la primera
 ```
 
-El remate suena donde la batería. La respuesta calla en la primera A y en los solos; en una intro o en las capas, hay que nombrarla.
+El remate suena donde la batería. La respuesta calla en los solos y, salvo en `blues-rock`, en la primera A; en una intro o en las capas, hay que nombrarla.
 
 Los patrones duran un compás, con pulsos de 0 a 3.99, o dos, si alguno pasa de 4: `bombo = [[0, 2, 4, 5.5, 6]]`.
 
@@ -270,6 +274,7 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 - `musica/melodia.py` y `musica/acompanamiento.py`: composición de cada voz.
 - `musica/pieza.py`: reparto entre instrumentos y humanización.
 - `musica/arreglos.py` y `musica/transiciones.py`: cómo se toca una canción y cómo pasa de una sección a otra.
+- `musica/blues.py`, `musica/vueltas.py` y `musica/gestos.py`: notas de blues, vueltas de doce compases y notas estiradas.
 - `musica/partitura.py`: el evento, la nota que comparten composición y sonido.
 - `musica/ondas.py`: síntesis de los timbres incluidos.
 - `musica/timbres.py`: timbres descritos en los TOML y muestras.
@@ -284,7 +289,7 @@ Si compartes un estilo con muestras, incluye los `.wav` y comprueba que puedes r
 ## Tests
 
 ```sh
-python -m unittest                     # todos, en menos de un minuto
+python -m unittest                     # todos; tarda unos minutos
 python -m unittest tests.test_errores  # solo una parte
 ```
 
